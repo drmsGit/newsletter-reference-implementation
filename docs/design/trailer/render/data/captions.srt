@@ -1,0 +1,284 @@
+1
+00:00:01,290 --> 00:00:02,490
+One campaign.
+
+2
+00:00:02,770 --> 00:00:05,490
+A hundred and twenty-three recipients.
+
+3
+00:00:05,980 --> 00:00:08,180
+Each with content picked for them.
+
+4
+00:00:09,010 --> 00:00:10,920
+Could you say why they got it?
+
+5
+00:00:14,670 --> 00:00:17,740
+Most companies end up
+choosing between two things.
+
+6
+00:00:18,200 --> 00:00:21,050
+A tool that's easy, until they outgrow it.
+
+7
+00:00:21,520 --> 00:00:24,930
+And a system that's powerful,
+until they try to change it.
+
+8
+00:00:30,680 --> 00:00:35,240
+But AI has changed what a company,
+or its agency, can build for itself.
+
+9
+00:00:35,850 --> 00:00:37,470
+So what if it kept the core?
+
+10
+00:00:37,860 --> 00:00:42,890
+Its content, its campaigns, its rules,
+what it knows about its recipients.
+
+11
+00:00:43,580 --> 00:00:46,460
+And everything around it were
+parts you could replace?
+
+12
+00:00:50,680 --> 00:00:58,037
+A CRM, a shop, a warehouse, an analytics tool:
+other systems reach the core through the API,
+
+13
+00:00:58,087 --> 00:01:01,740
+each with its own key
+and its own permissions.
+
+14
+00:01:05,610 --> 00:01:10,040
+This is a reference for building a
+communication system you control.
+
+15
+00:01:14,670 --> 00:01:16,680
+A manager starts with content.
+
+16
+00:01:17,160 --> 00:01:21,000
+Written once, kept in one place,
+and scored by what it's about.
+
+17
+00:01:23,700 --> 00:01:26,730
+A campaign doesn't copy
+it; it points to it.
+
+18
+00:01:27,420 --> 00:01:31,260
+When one headline has to
+change, only that email changes.
+
+19
+00:01:33,660 --> 00:01:36,210
+Now personalise it with a decision slot.
+
+20
+00:01:36,860 --> 00:01:41,690
+It picks content for each recipient,
+from content a person marked ready.
+
+21
+00:01:42,380 --> 00:01:45,740
+Same email, three recipients,
+three different picks.
+
+22
+00:01:46,290 --> 00:01:48,300
+And every pick can be explained.
+
+23
+00:01:53,970 --> 00:01:55,980
+AI can suggest and draft.
+
+24
+00:01:59,320 --> 00:02:04,180
+A person ticks what to use, and can
+tweak anything before it goes out.
+
+25
+00:02:08,470 --> 00:02:10,580
+A machine proposes a send?
+
+26
+00:02:11,150 --> 00:02:14,110
+Up to a limit you set,
+it goes out on its own.
+
+27
+00:02:16,000 --> 00:02:18,320
+Anything bigger waits for a yes.
+
+28
+00:02:19,690 --> 00:02:22,220
+Before a send goes out, it is frozen.
+
+29
+00:02:22,630 --> 00:02:28,917
+So afterwards you can open any recipient's
+message and see exactly which content they got,
+
+30
+00:02:28,968 --> 00:02:31,030
+and why each piece was picked.
+
+31
+00:02:34,680 --> 00:02:38,431
+Their clicks come back as
+signals that fade with time,
+
+32
+00:02:38,481 --> 00:02:40,120
+and shape the next pick.
+
+33
+00:02:44,680 --> 00:02:48,320
+Behind the screens, a
+developer keeps it growing,
+
+34
+00:02:48,370 --> 00:02:50,730
+by hand or with an AI assistant.
+
+35
+00:02:51,490 --> 00:02:54,540
+Not by asking a vendor,
+but by adding a file.
+
+36
+00:02:56,690 --> 00:03:01,310
+For a new content block, the developer
+adds a manifest and a template.
+
+37
+00:03:01,890 --> 00:03:04,220
+It appears in the editor automatically.
+
+38
+00:03:08,670 --> 00:03:11,790
+A new strategy to decide who sees what.
+
+39
+00:03:12,430 --> 00:03:15,500
+One file, written by
+whoever knows the data.
+
+40
+00:03:20,670 --> 00:03:23,600
+A new AI task, not only for content.
+
+41
+00:03:24,210 --> 00:03:29,860
+The developer defines what it may read and return;
+the wording of the prompt belongs to the manager.
+
+42
+00:03:32,670 --> 00:03:36,610
+Even the delivery provider
+is a part, not a foundation.
+
+43
+00:03:37,200 --> 00:03:41,686
+Email or push, any sending
+service: a file and a few lines,
+
+44
+00:03:41,736 --> 00:03:46,530
+and the company changes who sends,
+without touching a campaign.
+
+45
+00:03:48,680 --> 00:03:50,890
+The reason stays with the code.
+
+46
+00:03:51,560 --> 00:03:53,955
+Files point to the decisions behind them,
+
+47
+00:03:54,005 --> 00:03:58,010
+including the rules for working with
+AI, all in the same repository.
+
+48
+00:04:00,680 --> 00:04:03,790
+One campaign: an email
+for some recipients,
+
+49
+00:04:03,840 --> 00:04:08,200
+a push notification for others,
+each shaped for its channel.
+
+50
+00:04:12,370 --> 00:04:13,340
+Audiences.
+
+51
+00:04:13,390 --> 00:04:14,030
+Brands.
+
+52
+00:04:14,080 --> 00:04:14,790
+Roles.
+
+53
+00:04:14,840 --> 00:04:15,830
+Consent.
+
+54
+00:04:15,880 --> 00:04:17,560
+A record of who did what.
+
+55
+00:04:17,830 --> 00:04:20,380
+All in one place, all of it yours.
+
+56
+00:04:22,480 --> 00:04:23,680
+See what it does.
+
+57
+00:04:24,200 --> 00:04:25,810
+Change it with a file.
+
+58
+00:04:26,430 --> 00:04:27,630
+Keep the core.
+
+59
+00:04:28,860 --> 00:04:31,750
+Building a communication
+system you control.
+
+60
+00:04:32,250 --> 00:04:34,160
+Always adapting to your business.
+
+61
+00:04:36,070 --> 00:04:37,815
+A playbook that explains it.
+
+62
+00:04:37,965 --> 00:04:39,380
+Working code behind it.
+
+63
+00:04:41,250 --> 00:04:42,170
+Interested?
+
+64
+00:04:42,220 --> 00:04:43,420
+Let's talk.

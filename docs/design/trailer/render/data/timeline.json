@@ -40,42 +40,36 @@
   {
    "id": "S05",
    "start": 74,
-   "end": 82,
+   "end": 83,
    "title": "Content"
   },
   {
    "id": "S06",
-   "start": 82,
-   "end": 92,
+   "start": 83,
+   "end": 93,
    "title": "A campaign points to it"
   },
   {
    "id": "S07",
-   "start": 92,
-   "end": 112,
-   "title": "One slot, three readers, three picks"
+   "start": 93,
+   "end": 113,
+   "title": "One decision slot, three recipients, three picks"
   },
   {
    "id": "S08",
-   "start": 112,
-   "end": 134,
-   "title": "AI proposes, a person decides"
-  },
-  {
-   "id": "S09",
-   "start": 134,
-   "end": 144,
-   "title": "The send is planned first"
+   "start": 113,
+   "end": 139,
+   "title": "AI proposes, a person stays in control"
   },
   {
    "id": "S10",
-   "start": 144,
-   "end": 156,
-   "title": "Exactly what each person got"
+   "start": 139,
+   "end": 154,
+   "title": "Frozen, so you can see exactly what each recipient got"
   },
   {
    "id": "S11",
-   "start": 156,
+   "start": 154,
    "end": 164,
    "title": "The signal comes back"
   },
@@ -143,433 +137,857 @@
  "voice": {
   "S01": {
    "start": 1.2,
-   "dur": 8.31
+   "dur": 9.78
   },
   "S02": {
    "start": 14.6,
-   "dur": 11.84
+   "dur": 10.4
   },
   "S03": {
    "start": 30.6,
-   "dur": 15.0
+   "dur": 15.92
   },
   "S03b": {
    "start": 50.6,
-   "dur": 10.82
+   "dur": 11.2
   },
   "S04": {
    "start": 65.5,
-   "dur": 4.27
+   "dur": 5.36
   },
   "S05": {
    "start": 74.6,
-   "dur": 6.97
+   "dur": 6.72
   },
   "S06": {
-   "start": 82.6,
-   "dur": 7.71
+   "start": 83.6,
+   "dur": 7.92
   },
   "S07": {
-   "start": 92.6,
-   "dur": 13.42
+   "start": 93.6,
+   "dur": 14.8
   },
   "S08": {
-   "start": 112.8,
-   "dur": 19.68
-  },
-  "S09": {
-   "start": 134.6,
-   "dur": 7.76
+   "start": 113.8,
+   "dur": 24.58
   },
   "S10": {
-   "start": 144.6,
-   "dur": 7.71
+   "start": 139.6,
+   "dur": 11.52
   },
   "S11": {
-   "start": 156.6,
-   "dur": 5.29
+   "start": 154.6,
+   "dur": 5.68
   },
   "S12": {
    "start": 164.6,
-   "dur": 9.47
+   "dur": 10.0
   },
   "S13": {
    "start": 176.6,
-   "dur": 5.39
+   "dur": 7.84
   },
   "S14": {
    "start": 188.6,
-   "dur": 5.76
+   "dur": 6.96
   },
   "S15": {
    "start": 200.6,
-   "dur": 8.03
+   "dur": 9.36
   },
   "S16": {
    "start": 212.6,
-   "dur": 13.14
+   "dur": 14.0
   },
   "S16b": {
    "start": 228.6,
-   "dur": 9.15
+   "dur": 9.6
   },
   "S17": {
    "start": 240.6,
-   "dur": 6.87
+   "dur": 7.84
   },
   "S18": {
    "start": 252.3,
-   "dur": 7.15
+   "dur": 8.32
   },
   "S19": {
    "start": 262.4,
-   "dur": 4.85
+   "dur": 4.94
   },
   "S20": {
    "start": 268.8,
-   "dur": 4.97
+   "dur": 14.24
   }
  },
  "parts": {
+  "S01": [
+   {
+    "start": 1.2,
+    "dur": 7.28
+   },
+   {
+    "start": 8.9,
+    "dur": 2.08
+   }
+  ],
   "S08": [
    {
-    "start": 112.8,
-    "dur": 2.0897732426303857
+    "start": 113.8,
+    "dur": 2.24
    },
    {
-    "start": 120.0,
-    "dur": 2.1826530612244897
+    "start": 119.2,
+    "dur": 5.04
    },
    {
-    "start": 128.3,
-    "dur": 4.179569160997732
+    "start": 128.4,
+    "dur": 2.24
+   },
+   {
+    "start": 131.1,
+    "dur": 3.12
+   },
+   {
+    "start": 135.9,
+    "dur": 2.48
    }
   ],
   "S19": [
    {
     "start": 262.4,
-    "dur": 1.021655328798186
+    "dur": 1.28
    },
    {
     "start": 264.2,
-    "dur": 1.1145351473922902
+    "dur": 1.68
    },
    {
-    "start": 266.0,
-    "dur": 1.2538548752834466
+    "start": 266.3,
+    "dur": 1.04
+   }
+  ],
+  "S20": [
+   {
+    "start": 268.8,
+    "dur": 5.6
+   },
+   {
+    "start": 276.0,
+    "dur": 3.44
+   },
+   {
+    "start": 281.2,
+    "dur": 1.84
+   }
+  ]
+ },
+ "sents": {
+  "S01": [
+   {
+    "text": "One campaign.",
+    "t0": 1.29,
+    "t1": 2.35,
+    "take": 0
+   },
+   {
+    "text": "A hundred and twenty-three recipients.",
+    "t0": 2.77,
+    "t1": 5.54,
+    "take": 0
+   },
+   {
+    "text": "Each with content picked for them.",
+    "t0": 5.98,
+    "t1": 8.23,
+    "take": 0
+   },
+   {
+    "text": "Could you say why they got it?",
+    "t0": 9.01,
+    "t1": 10.97,
+    "take": 1
+   }
+  ],
+  "S02": [
+   {
+    "text": "Most companies end up choosing between two things.",
+    "t0": 14.67,
+    "t1": 17.79,
+    "take": 0
+   },
+   {
+    "text": "A tool that's easy, until they outgrow it.",
+    "t0": 18.2,
+    "t1": 21.1,
+    "take": 0
+   },
+   {
+    "text": "And a system that's powerful, until they try to change it.",
+    "t0": 21.52,
+    "t1": 24.98,
+    "take": 0
+   }
+  ],
+  "S03": [
+   {
+    "text": "But AI has changed what a company, or its agency, can build for itself.",
+    "t0": 30.68,
+    "t1": 35.29,
+    "take": 0
+   },
+   {
+    "text": "So what if it kept the core?",
+    "t0": 35.85,
+    "t1": 37.52,
+    "take": 0
+   },
+   {
+    "text": "Its content, its campaigns, its rules, what it knows about its recipients.",
+    "t0": 37.86,
+    "t1": 42.94,
+    "take": 0
+   },
+   {
+    "text": "And everything around it were parts you could replace?",
+    "t0": 43.58,
+    "t1": 46.51,
+    "take": 0
+   }
+  ],
+  "S03b": [
+   {
+    "text": "A CRM, a shop, a warehouse, an analytics tool: other systems reach the core through the API, each with its own key and its own permissions.",
+    "t0": 50.68,
+    "t1": 61.79,
+    "take": 0
+   }
+  ],
+  "S04": [
+   {
+    "text": "This is a reference for building a communication system you control.",
+    "t0": 65.61,
+    "t1": 70.09,
+    "take": 0
+   }
+  ],
+  "S05": [
+   {
+    "text": "A manager starts with content.",
+    "t0": 74.67,
+    "t1": 76.73,
+    "take": 0
+   },
+   {
+    "text": "Written once, kept in one place, and scored by what it's about.",
+    "t0": 77.16,
+    "t1": 81.05,
+    "take": 0
+   }
+  ],
+  "S06": [
+   {
+    "text": "A campaign doesn't copy it; it points to it.",
+    "t0": 83.7,
+    "t1": 86.78,
+    "take": 0
+   },
+   {
+    "text": "When one headline has to change, only that email changes.",
+    "t0": 87.42,
+    "t1": 91.31,
+    "take": 0
+   }
+  ],
+  "S07": [
+   {
+    "text": "Now personalise it with a decision slot.",
+    "t0": 93.66,
+    "t1": 96.26,
+    "take": 0
+   },
+   {
+    "text": "It picks content for each recipient, from content a person marked ready.",
+    "t0": 96.86,
+    "t1": 101.74,
+    "take": 0
+   },
+   {
+    "text": "Same email, three recipients, three different picks.",
+    "t0": 102.38,
+    "t1": 105.79,
+    "take": 0
+   },
+   {
+    "text": "And every pick can be explained.",
+    "t0": 106.29,
+    "t1": 108.35,
+    "take": 0
+   }
+  ],
+  "S08": [
+   {
+    "text": "AI can suggest and draft.",
+    "t0": 113.97,
+    "t1": 116.03,
+    "take": 0
+   },
+   {
+    "text": "A person ticks what to use, and can tweak anything before it goes out.",
+    "t0": 119.32,
+    "t1": 124.23,
+    "take": 1
+   },
+   {
+    "text": "A machine proposes a send?",
+    "t0": 128.47,
+    "t1": 130.63,
+    "take": 2
+   },
+   {
+    "text": "Up to a limit you set, it goes out on its own.",
+    "t0": 131.15,
+    "t1": 134.16,
+    "take": 3
+   },
+   {
+    "text": "Anything bigger waits for a yes.",
+    "t0": 136.0,
+    "t1": 138.37,
+    "take": 4
+   }
+  ],
+  "S10": [
+   {
+    "text": "Before a send goes out, it is frozen.",
+    "t0": 139.69,
+    "t1": 142.27,
+    "take": 0
+   },
+   {
+    "text": "So afterwards you can open any recipient's message and see exactly which content they got, and why each piece was picked.",
+    "t0": 142.63,
+    "t1": 151.08,
+    "take": 0
+   }
+  ],
+  "S11": [
+   {
+    "text": "Their clicks come back as signals that fade with time, and shape the next pick.",
+    "t0": 154.68,
+    "t1": 160.17,
+    "take": 0
+   }
+  ],
+  "S12": [
+   {
+    "text": "Behind the screens, a developer keeps it growing, by hand or with an AI assistant.",
+    "t0": 164.68,
+    "t1": 170.78,
+    "take": 0
+   },
+   {
+    "text": "Not by asking a vendor, but by adding a file.",
+    "t0": 171.49,
+    "t1": 174.59,
+    "take": 0
+   }
+  ],
+  "S13": [
+   {
+    "text": "For a new content block, the developer adds a manifest and a template.",
+    "t0": 176.69,
+    "t1": 181.36,
+    "take": 0
+   },
+   {
+    "text": "It appears in the editor automatically.",
+    "t0": 181.89,
+    "t1": 184.27,
+    "take": 0
+   }
+  ],
+  "S14": [
+   {
+    "text": "A new strategy to decide who sees what.",
+    "t0": 188.67,
+    "t1": 191.84,
+    "take": 0
+   },
+   {
+    "text": "One file, written by whoever knows the data.",
+    "t0": 192.43,
+    "t1": 195.55,
+    "take": 0
+   }
+  ],
+  "S15": [
+   {
+    "text": "A new AI task, not only for content.",
+    "t0": 200.67,
+    "t1": 203.65,
+    "take": 0
+   },
+   {
+    "text": "The developer defines what it may read and return; the wording of the prompt belongs to the manager.",
+    "t0": 204.21,
+    "t1": 209.91,
+    "take": 0
+   }
+  ],
+  "S16": [
+   {
+    "text": "Even the delivery provider is a part, not a foundation.",
+    "t0": 212.67,
+    "t1": 216.66,
+    "take": 0
+   },
+   {
+    "text": "Email or push, any sending service: a file and a few lines, and the company changes who sends, without touching a campaign.",
+    "t0": 217.2,
+    "t1": 226.58,
+    "take": 0
+   }
+  ],
+  "S16b": [
+   {
+    "text": "The reason stays with the code.",
+    "t0": 228.68,
+    "t1": 230.94,
+    "take": 0
+   },
+   {
+    "text": "Files point to the decisions behind them, including the rules for working with AI, all in the same repository.",
+    "t0": 231.56,
+    "t1": 238.06,
+    "take": 0
+   }
+  ],
+  "S17": [
+   {
+    "text": "One campaign: an email for some recipients, a push notification for others, each shaped for its channel.",
+    "t0": 240.68,
+    "t1": 248.25,
+    "take": 0
+   }
+  ],
+  "S18": [
+   {
+    "text": "Audiences.",
+    "t0": 252.37,
+    "t1": 253.22,
+    "take": 0
+   },
+   {
+    "text": "Brands.",
+    "t0": 253.39,
+    "t1": 253.91,
+    "take": 0
+   },
+   {
+    "text": "Roles.",
+    "t0": 254.08,
+    "t1": 254.61,
+    "take": 0
+   },
+   {
+    "text": "Consent.",
+    "t0": 254.84,
+    "t1": 255.55,
+    "take": 0
+   },
+   {
+    "text": "A record of who did what.",
+    "t0": 255.88,
+    "t1": 257.61,
+    "take": 0
+   },
+   {
+    "text": "All in one place, all of it yours.",
+    "t0": 257.83,
+    "t1": 260.43,
+    "take": 0
+   }
+  ],
+  "S19": [
+   {
+    "text": "See what it does.",
+    "t0": 262.48,
+    "t1": 263.62,
+    "take": 0
+   },
+   {
+    "text": "Change it with a file.",
+    "t0": 264.2,
+    "t1": 265.86,
+    "take": 1
+   },
+   {
+    "text": "Keep the core.",
+    "t0": 266.43,
+    "t1": 267.13,
+    "take": 2
+   }
+  ],
+  "S20": [
+   {
+    "text": "Building a communication system you control.",
+    "t0": 268.86,
+    "t1": 271.8,
+    "take": 0
+   },
+   {
+    "text": "Always adapting to your business.",
+    "t0": 272.25,
+    "t1": 274.21,
+    "take": 0
+   },
+   {
+    "text": "A playbook that explains it.",
+    "t0": 276.07,
+    "t1": 277.865,
+    "take": 1
+   },
+   {
+    "text": "Working code behind it.",
+    "t0": 277.965,
+    "t1": 279.43,
+    "take": 1
+   },
+   {
+    "text": "Interested?",
+    "t0": 281.25,
+    "t1": 281.94,
+    "take": 2
+   },
+   {
+    "text": "Let's talk.",
+    "t0": 282.22,
+    "t1": 283.03,
+    "take": 2
    }
   ]
  },
  "cues": [
   {
-   "s": 1.2,
-   "e": 2.04,
+   "s": 1.29,
+   "e": 2.49,
    "t": "One campaign."
   },
   {
-   "s": 2.09,
-   "e": 4.45,
-   "t": "A hundred and twenty-three readers."
+   "s": 2.77,
+   "e": 5.49,
+   "t": "A hundred and twenty-three recipients."
   },
   {
-   "s": 4.5,
-   "e": 6.99,
-   "t": "Three hundred and sixty-nine choices."
+   "s": 5.98,
+   "e": 8.18,
+   "t": "Each with content picked for them."
   },
   {
-   "s": 7.04,
-   "e": 9.46,
-   "t": "Could you say why each one was made?"
+   "s": 9.01,
+   "e": 10.92,
+   "t": "Could you say why they got it?"
   },
   {
-   "s": 14.6,
-   "e": 18.18,
+   "s": 14.67,
+   "e": 17.74,
    "t": "Most companies end up choosing between two things."
   },
   {
-   "s": 18.23,
-   "e": 21.23,
+   "s": 18.2,
+   "e": 21.05,
    "t": "A tool that's easy, until they outgrow it."
   },
   {
-   "s": 21.28,
-   "e": 26.39,
-   "t": "And a system that's powerful, until they try to change it, or leave it."
+   "s": 21.52,
+   "e": 24.93,
+   "t": "And a system that's powerful, until they try to change it."
   },
   {
-   "s": 30.6,
-   "e": 35.72,
+   "s": 30.68,
+   "e": 35.24,
    "t": "But AI has changed what a company, or its agency, can build for itself."
   },
   {
-   "s": 35.77,
-   "e": 40.6,
-   "t": "So what if it kept the core, its content, its campaigns, its rules,"
+   "s": 35.85,
+   "e": 37.47,
+   "t": "So what if it kept the core?"
   },
   {
-   "s": 40.65,
-   "e": 45.55,
-   "t": "its consent, and everything around it were a part you could replace?"
+   "s": 37.86,
+   "e": 42.89,
+   "t": "Its content, its campaigns, its rules, what it knows about its recipients."
   },
   {
-   "s": 50.6,
-   "e": 54.18,
-   "t": "A CRM, a shop, a warehouse, an analytics tool:"
+   "s": 43.58,
+   "e": 46.46,
+   "t": "And everything around it were parts you could replace?"
   },
   {
-   "s": 54.23,
-   "e": 57.74,
-   "t": "other systems reach the core through the API,"
+   "s": 50.68,
+   "e": 58.037,
+   "t": "A CRM, a shop, a warehouse, an analytics tool: other systems reach the core through the API,"
   },
   {
-   "s": 57.79,
-   "e": 61.37,
+   "s": 58.087,
+   "e": 61.74,
    "t": "each with its own key and its own permissions."
   },
   {
-   "s": 65.5,
-   "e": 69.72,
+   "s": 65.61,
+   "e": 70.04,
    "t": "This is a reference for building a communication system you control."
   },
   {
-   "s": 74.6,
-   "e": 76.8,
+   "s": 74.67,
+   "e": 76.68,
    "t": "A manager starts with content."
   },
   {
-   "s": 76.85,
-   "e": 81.52,
+   "s": 77.16,
+   "e": 81.0,
    "t": "Written once, kept in one place, and scored by what it's about."
   },
   {
-   "s": 82.6,
-   "e": 85.91,
+   "s": 83.7,
+   "e": 86.73,
    "t": "A campaign doesn't copy it; it points to it."
   },
   {
-   "s": 85.96,
-   "e": 90.26,
+   "s": 87.42,
+   "e": 91.26,
    "t": "When one headline has to change, only that email changes."
   },
   {
-   "s": 92.6,
-   "e": 95.41,
-   "t": "Now one email with a slot in the middle."
+   "s": 93.66,
+   "e": 96.21,
+   "t": "Now personalise it with a decision slot."
   },
   {
-   "s": 95.46,
-   "e": 100.19,
-   "t": "The slot picks for each reader, from content a person marked ready."
+   "s": 96.86,
+   "e": 101.69,
+   "t": "It picks content for each recipient, from content a person marked ready."
   },
   {
-   "s": 100.24,
-   "e": 103.69,
-   "t": "Same email, three readers, three different picks."
+   "s": 102.38,
+   "e": 105.74,
+   "t": "Same email, three recipients, three different picks."
   },
   {
-   "s": 103.74,
-   "e": 105.97,
+   "s": 106.29,
+   "e": 108.3,
    "t": "And every pick can be explained."
   },
   {
-   "s": 112.8,
-   "e": 114.84,
+   "s": 113.97,
+   "e": 115.98,
    "t": "AI can suggest and draft."
   },
   {
-   "s": 120.0,
-   "e": 122.13,
-   "t": "A person decides what goes out."
+   "s": 119.32,
+   "e": 124.18,
+   "t": "A person ticks what to use, and can tweak anything before it goes out."
   },
   {
-   "s": 128.3,
-   "e": 132.43,
-   "t": "Even when a machine asks to send, someone has to say yes."
+   "s": 128.47,
+   "e": 130.58,
+   "t": "A machine proposes a send?"
   },
   {
-   "s": 134.6,
-   "e": 137.87,
-   "t": "Before anything leaves, the system plans the send,"
+   "s": 131.15,
+   "e": 134.11,
+   "t": "Up to a limit you set, it goes out on its own."
   },
   {
-   "s": 137.92,
-   "e": 142.31,
-   "t": "shows how many people it can reach, and freezes what they will get."
+   "s": 136.0,
+   "e": 138.32,
+   "t": "Anything bigger waits for a yes."
   },
   {
-   "s": 144.6,
-   "e": 147.42,
-   "t": "Afterwards, open any reader's message:"
+   "s": 139.69,
+   "e": 142.22,
+   "t": "Before a send goes out, it is frozen."
   },
   {
-   "s": 147.47,
-   "e": 152.26,
-   "t": "the content they received, and the reason each piece was picked."
+   "s": 142.63,
+   "e": 148.917,
+   "t": "So afterwards you can open any recipient's message and see exactly which content they got,"
   },
   {
-   "s": 156.6,
-   "e": 160.21,
+   "s": 148.968,
+   "e": 151.03,
+   "t": "and why each piece was picked."
+  },
+  {
+   "s": 154.68,
+   "e": 158.431,
    "t": "Their clicks come back as signals that fade with time,"
   },
   {
-   "s": 160.26,
-   "e": 161.84,
+   "s": 158.481,
+   "e": 160.12,
    "t": "and shape the next pick."
   },
   {
-   "s": 164.6,
-   "e": 168.23,
+   "s": 164.68,
+   "e": 168.32,
    "t": "Behind the screens, a developer keeps it growing,"
   },
   {
-   "s": 168.28,
-   "e": 170.64,
+   "s": 168.37,
+   "e": 170.73,
    "t": "by hand or with an AI assistant."
   },
   {
-   "s": 170.69,
-   "e": 174.02,
+   "s": 171.49,
+   "e": 174.54,
    "t": "Not by asking a vendor, but by adding a file."
   },
   {
-   "s": 176.6,
-   "e": 178.07,
-   "t": "A new content block:"
+   "s": 176.69,
+   "e": 181.31,
+   "t": "For a new content block, the developer adds a manifest and a template."
   },
   {
-   "s": 178.12,
-   "e": 180.04,
-   "t": "a manifest and a template."
+   "s": 181.89,
+   "e": 184.22,
+   "t": "It appears in the editor automatically."
   },
   {
-   "s": 180.09,
-   "e": 181.94,
-   "t": "It appears in the editor."
+   "s": 188.67,
+   "e": 191.79,
+   "t": "A new strategy to decide who sees what."
   },
   {
-   "s": 188.6,
-   "e": 191.06,
-   "t": "A new way to decide who sees what:"
+   "s": 192.43,
+   "e": 195.5,
+   "t": "One file, written by whoever knows the data."
   },
   {
-   "s": 191.11,
-   "e": 194.31,
-   "t": "one file, written by whoever knows the data."
+   "s": 200.67,
+   "e": 203.6,
+   "t": "A new AI task, not only for content."
   },
   {
-   "s": 200.6,
-   "e": 201.54,
-   "t": "A new AI task."
-  },
-  {
-   "s": 201.59,
-   "e": 208.58,
+   "s": 204.21,
+   "e": 209.86,
    "t": "The developer defines what it may read and return; the wording of the prompt belongs to the manager."
   },
   {
-   "s": 212.6,
-   "e": 216.66,
+   "s": 212.67,
+   "e": 216.61,
    "t": "Even the delivery provider is a part, not a foundation."
   },
   {
-   "s": 216.71,
-   "e": 219.27,
-   "t": "Email or push, any sending service:"
+   "s": 217.2,
+   "e": 221.686,
+   "t": "Email or push, any sending service: a file and a few lines,"
   },
   {
-   "s": 219.32,
-   "e": 223.6,
-   "t": "a file and a few lines, and the company changes who sends,"
+   "s": 221.736,
+   "e": 226.53,
+   "t": "and the company changes who sends, without touching a campaign."
   },
   {
-   "s": 223.65,
-   "e": 225.69,
-   "t": "without touching a campaign."
-  },
-  {
-   "s": 228.6,
-   "e": 230.58,
+   "s": 228.68,
+   "e": 230.89,
    "t": "The reason stays with the code."
   },
   {
-   "s": 230.63,
-   "e": 233.26,
+   "s": 231.56,
+   "e": 233.955,
    "t": "Files point to the decisions behind them,"
   },
   {
-   "s": 233.31,
-   "e": 237.7,
+   "s": 234.005,
+   "e": 238.01,
    "t": "including the rules for working with AI, all in the same repository."
   },
   {
-   "s": 240.6,
-   "e": 241.45,
-   "t": "One campaign:"
+   "s": 240.68,
+   "e": 243.79,
+   "t": "One campaign: an email for some recipients,"
   },
   {
-   "s": 241.5,
-   "e": 245.48,
-   "t": "an email for some readers, a push notification for others,"
+   "s": 243.84,
+   "e": 248.2,
+   "t": "a push notification for others, each shaped for its channel."
   },
   {
-   "s": 245.53,
-   "e": 247.42,
-   "t": "each shaped for its channel."
-  },
-  {
-   "s": 252.3,
-   "e": 253.04,
+   "s": 252.37,
+   "e": 253.34,
    "t": "Audiences."
   },
   {
-   "s": 253.09,
-   "e": 253.6,
+   "s": 253.39,
+   "e": 254.03,
    "t": "Brands."
   },
   {
-   "s": 253.65,
-   "e": 254.08,
+   "s": 254.08,
+   "e": 254.79,
    "t": "Roles."
   },
   {
-   "s": 254.13,
-   "e": 254.71,
+   "s": 254.84,
+   "e": 255.83,
    "t": "Consent."
   },
   {
-   "s": 254.76,
-   "e": 256.7,
+   "s": 255.88,
+   "e": 257.56,
    "t": "A record of who did what."
   },
   {
-   "s": 256.75,
-   "e": 259.4,
+   "s": 257.83,
+   "e": 260.38,
    "t": "All in one place, all of it yours."
   },
   {
-   "s": 262.4,
-   "e": 263.37,
+   "s": 262.48,
+   "e": 263.68,
    "t": "See what it does."
   },
   {
    "s": 264.2,
-   "e": 265.26,
+   "e": 265.81,
    "t": "Change it with a file."
   },
   {
-   "s": 266.0,
-   "e": 267.2,
+   "s": 266.43,
+   "e": 267.63,
    "t": "Keep the core."
   },
   {
-   "s": 268.8,
-   "e": 271.59,
+   "s": 268.86,
+   "e": 271.75,
    "t": "Building a communication system you control."
   },
   {
-   "s": 271.64,
-   "e": 273.72,
+   "s": 272.25,
+   "e": 274.16,
    "t": "Always adapting to your business."
+  },
+  {
+   "s": 276.07,
+   "e": 277.815,
+   "t": "A playbook that explains it."
+  },
+  {
+   "s": 277.965,
+   "e": 279.38,
+   "t": "Working code behind it."
+  },
+  {
+   "s": 281.25,
+   "e": 282.17,
+   "t": "Interested?"
+  },
+  {
+   "s": 282.22,
+   "e": 283.42,
+   "t": "Let's talk."
   }
  ],
  "code": {
@@ -595,11 +1013,27 @@
   },
   "backend/app/delivery/providers/factory.py": {
    "lang": "diff",
-   "text": "@@ -7,6 +7,8 @@ message about a malformed request, which is a poor way to find out somebody\n configured a push send with an email provider.\n \"\"\"\n \n+from app.delivery.providers.example_mail import ExampleMailProvider\n+from app.delivery.providers.example_push import ExamplePushProvider\n from app.delivery.providers.mock import MockProvider\n from app.delivery.providers.resend import ResendProvider\n \n@@ -25,6 +27,10 @@ def get_provider(provider_name: str, from_address: str | None = None,\n         # A per-send verified sender overrides the RESEND_FROM env default;\n         # None keeps the adapter's env fallback (mock ignores it entirely).\n         provider = ResendProvider(from_address=from_address)\n+    elif provider_name == \"example_mail\":\n+        provider = ExampleMailProvider(from_address=from_address)\n+    elif provider_name == \"example_push\":\n+        provider = ExamplePushProvider()\n     else:\n         raise ValueError(f\"Unsupported provider: {provider_name}\")\n \n@@ -42,6 +48,8 @@ def get_provider(provider_name: str, from_address: str | None = None,\n PROVIDER_LABELS = {\n     \"mock\": \"mock (nothing is sent)\",\n     \"resend\": \"resend (real)\",\n+    \"example_mail\": \"example_mail (nothing is sent)\",\n+    \"example_push\": \"example_push (nothing is sent)\",\n }\n #: Which adapters need a sender address. A push has no from-address, so\n #: offering the field is noise; a letter would need a return address, which is\n@@ -66,6 +74,8 @@ def providers_for_channel(channel: str) -> list[dict]:\n             # ADR-182 point 4: without it, clicks credit no category.\n             \"click_content_attribution\": cls.click_content_attribution,\n         }\n-        for name, cls in ((\"mock\", MockProvider), (\"resend\", ResendProvider))\n+        for name, cls in ((\"mock\", MockProvider), (\"resend\", ResendProvider),\n+                          (\"example_mail\", ExampleMailProvider),\n+                          (\"example_push\", ExamplePushProvider))\n         if cls().supports(channel)\n     ]"
+   "text": "@@ -7,6 +7,8 @@\n configured a push send with an email provider.\n \"\"\"\n \n+from app.delivery.providers.example_email_provider import ExampleEmailProvider\n+from app.delivery.providers.example_push_provider import ExamplePushProvider\n from app.delivery.providers.mock import MockProvider\n from app.delivery.providers.resend import ResendProvider\n \n@@ -25,6 +27,10 @@\n         # A per-send verified sender overrides the RESEND_FROM env default;\n         # None keeps the adapter's env fallback (mock ignores it entirely).\n         provider = ResendProvider(from_address=from_address)\n+    elif provider_name == \"example_email_provider\":\n+        provider = ExampleEmailProvider(from_address=from_address)\n+    elif provider_name == \"example_push_provider\":\n+        provider = ExamplePushProvider()\n     else:\n         raise ValueError(f\"Unsupported provider: {provider_name}\")\n \n@@ -40,8 +46,8 @@\n #: purpose — \"no real email\" was accurate while email was the only channel and\n #: became wrong the moment a push could be planned through it.\n PROVIDER_LABELS = {\n-    \"mock\": \"mock (nothing is sent)\",\n-    \"resend\": \"resend (real)\",\n+    \"mock\": \"mock (test provider)\",\n+    \"resend\": \"real email service\",\n }\n #: Which adapters need a sender address. A push has no from-address, so\n #: offering the field is noise; a letter would need a return address, which is\n@@ -66,6 +72,8 @@\n             # ADR-182 point 4: without it, clicks credit no category.\n             \"click_content_attribution\": cls.click_content_attribution,\n         }\n-        for name, cls in ((\"mock\", MockProvider), (\"resend\", ResendProvider))\n+        for name, cls in ((\"mock\", MockProvider), (\"resend\", ResendProvider),\n+                          (\"example_email_provider\", ExampleEmailProvider),\n+                          (\"example_push_provider\", ExamplePushProvider))\n         if cls().supports(channel)\n     ]"
   },
   "backend/app/delivery/providers/example_push.py": {
    "lang": "python",
    "text": "\"\"\"An example push adapter: the shape of a provider, not a vendor.\n\nThrowaway, for the trailer's pre-production check. It sends nothing: it logs\nwhat it was handed, as the mock does, and declares that it carries push only.\nA real adapter calls its vendor's API in `send` (see resend.py).\n\"\"\"\n\nimport json\nimport logging\nimport uuid\n\nfrom app.delivery.providers.base import DeliveryProvider, SendResult\nfrom app.rendering.renderers.base import RenderedArtifact\n\nlogger = logging.getLogger(__name__)\n\n\nclass ExamplePushProvider(DeliveryProvider):\n\n    channels = frozenset({\"push\"})\n    click_content_attribution = False\n    reaches_real_inboxes = False\n\n    def send(self, address: str, artifact: RenderedArtifact) -> SendResult:\n        logger.info(\n            \"example_push send: to=%s fields=%s\",\n            address, json.dumps(artifact.fields or {}, ensure_ascii=False),\n        )\n        return SendResult(\n            success=True,\n            provider_message_id=f\"example-push-{uuid.uuid4()}\",\n            message=\"accepted\",\n        )"
+  },
+  "backend/app/ai/tasks/reactivation_weekly.py": {
+   "lang": "python",
+   "text": "\"\"\"Task: suggest an audience to reach this week, to win back recipients who have gone quiet.\n\nThe dev-owned scaffold only: it declares what the task reads, what shape it\nreturns, and what it costs at worst. The prompt itself is not here: it lives in\nsettings, owned and versioned by the manager (ADR-140 §4).\n\nPII: the model sees the names of the main topics and nothing about any\nrecipient.\n\"\"\"\n\nfrom sqlalchemy.orm import Session\n\nfrom app.ai.tasks.base import TaskMeta\nfrom app.content.db_models import CategoryDB\n\nTASK_KEY = \"reactivation_weekly\"\nMAX_OUTPUT_TOKENS = 300\n\nDEFAULT_PROMPT = \"\"\"You suggest one audience for an email newsletter to reach this week.\n\nCreate an audience that should be targeted this week to win back recipients who\nhave gone quiet, built from the topics below. Name it, and say in one sentence\nwhich topics it uses and why.\n\nReturn exactly this format, nothing else:\n\nAUDIENCE: <name>\nTOPICS: <topic>, <topic>\nWHY: <one sentence>\n\nThe topics:\n{topics}\n\"\"\"\n\nMETA = TaskMeta(\n    key=TASK_KEY,\n    label=\"Reactivation weekly\",\n    description=(\n        \"Suggests an audience to reach this week, from the names of the main \"\n        \"topics. The manager decides whether to use it; nothing is applied \"\n        \"automatically.\"\n    ),\n    default_prompt=DEFAULT_PROMPT,\n    max_output_tokens=MAX_OUTPUT_TOKENS,\n    held_form=False,\n)\n\n\ndef gather_inputs(db: Session) -> str:\n    \"\"\"The task's declared input: the names of the main topics.\"\"\"\n    topics = db.query(CategoryDB).filter(CategoryDB.type == \"main\").order_by(CategoryDB.name)\n    return \"\\n\".join(f\"- {topic.name}\" for topic in topics)\n\n\ndef render_prompt(template: str, topics: str) -> str:\n    \"\"\"The manager's prompt with the declared input filled in.\"\"\"\n    return template.replace(\"{topics}\", topics)"
+  },
+  "backend/app/delivery/providers/example_email_provider.py": {
+   "lang": "python",
+   "text": "\"\"\"An example email adapter: the shape of a provider, not a vendor.\n\nIt carries email only. A real adapter calls its sending service in `send`\n(see resend.py).\n\"\"\"\n\nimport logging\nimport uuid\n\nfrom app.delivery.providers.base import DeliveryProvider, SendResult\nfrom app.rendering.renderers.base import RenderedArtifact\n\nlogger = logging.getLogger(__name__)\n\n\nclass ExampleEmailProvider(DeliveryProvider):\n\n    channels = frozenset({\"email\"})\n    click_content_attribution = False\n    reaches_real_inboxes = False\n\n    def __init__(self, from_address: str | None = None):\n        self.from_address = from_address\n\n    def send(self, address: str, artifact: RenderedArtifact) -> SendResult:\n        logger.info(\n            \"example_email_provider send: to=%s subject=%s bytes=%d\",\n            address, (artifact.envelope or {}).get(\"subject\"), len(artifact.body or \"\"),\n        )\n        return SendResult(\n            success=True,\n            provider_message_id=f\"example-{uuid.uuid4()}\",\n            message=\"accepted\",\n        )"
+  },
+  "backend/app/delivery/providers/example_push_provider.py": {
+   "lang": "python",
+   "text": "\"\"\"An example push adapter: the shape of a provider, not a vendor.\n\nIt carries push only. A real adapter calls its sending service in `send`\n(see resend.py).\n\"\"\"\n\nimport json\nimport logging\nimport uuid\n\nfrom app.delivery.providers.base import DeliveryProvider, SendResult\nfrom app.rendering.renderers.base import RenderedArtifact\n\nlogger = logging.getLogger(__name__)\n\n\nclass ExamplePushProvider(DeliveryProvider):\n\n    channels = frozenset({\"push\"})\n    click_content_attribution = False\n    reaches_real_inboxes = False\n\n    def send(self, address: str, artifact: RenderedArtifact) -> SendResult:\n        logger.info(\n            \"example_push_provider send: to=%s fields=%s\",\n            address, json.dumps(artifact.fields or {}, ensure_ascii=False),\n        )\n        return SendResult(\n            success=True,\n            provider_message_id=f\"example-push-{uuid.uuid4()}\",\n            message=\"accepted\",\n        )"
+  },
+  "backend/app/ai/tasks/audience_selection.py": {
+   "lang": "python",
+   "text": "\"\"\"Task: propose an audience for a campaign from the topics the platform already holds.\n\nThe dev-owned scaffold only: it declares what the task reads and what it costs at worst. The prompt itself is not here: it lives in settings, owned and versioned by the manager (ADR-140 §4).\n\"\"\"\n\nfrom app.ai.tasks.base import TaskMeta\n\nTASK_KEY = \"audience_selection\"\nMAX_OUTPUT_TOKENS = 300\n\nDEFAULT_PROMPT = \"\"\"You propose one audience for an email campaign.\n\nUsing the topics below, name an audience of recipients who are likely to care about the campaign, and say in one sentence why.\n\nReturn exactly this format, nothing else:\n\nAUDIENCE: <name>\nTOPICS: <topic>, <topic>\nWHY: <one sentence>\n\nThe topics:\n{topics}\n\"\"\"\n\nMETA = TaskMeta(\n    key=TASK_KEY,\n    label=\"Audience selection\",\n    description=\"Proposes an audience for a campaign from the names of the main topics. The manager decides whether to use it.\",\n    default_prompt=DEFAULT_PROMPT,\n    max_output_tokens=MAX_OUTPUT_TOKENS,\n    held_form=False,\n)"
   }
  },
  "files": {

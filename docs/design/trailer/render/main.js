@@ -4,7 +4,8 @@ let STAGE, CAP, BLACK;
 const CAPTIONS_ON = !/caps=0/.test(location.search);
 async function boot() {
   D = await (await fetch("data/timeline.json")).json();
-  await Promise.all([...new Set([...Object.keys(FALLBACK), ...EXTRA])].map(loadCapture));
+  await Promise.all(CAPTURES.map(loadCapture));
+  for (let i = DEFS.length - 1; i >= 0; i--) if (!scene(DEFS[i].id)) DEFS.splice(i, 1);   // a scene the storyboard no longer has (S09) draws nothing
   DEFS.sort((x, y) => scene(x.id).start - scene(y.id).start);
   STAGE = document.getElementById("stage");
   CAP = document.getElementById("cap");

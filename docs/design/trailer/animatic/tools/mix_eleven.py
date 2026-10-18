@@ -18,16 +18,17 @@ SR = 44100
 NARR, MUSIC, SFX, OUT = (Path(p) for p in sys.argv[1:5])
 OUT.mkdir(parents=True, exist_ok=True)
 
-DUR = [("S01", 14), ("S02", 16), ("S03", 20), ("S03b", 14), ("S04", 10), ("S05", 8), ("S06", 10), ("S07", 20),
-       ("S08", 22), ("S09", 10), ("S10", 12), ("S11", 8), ("S12", 12), ("S13", 12), ("S14", 12), ("S15", 12),
-       ("S16", 16), ("S16b", 12), ("S17", 12), ("S18", 10), ("S19", 6), ("S20", 18)]
+DUR = [("S01", 14), ("S02", 16), ("S03", 20), ("S03b", 14), ("S04", 10), ("S05", 9), ("S06", 10), ("S07", 20),
+       ("S08", 26), ("S10", 15), ("S11", 10), ("S12", 12), ("S13", 12), ("S14", 12), ("S15", 12),
+       ("S16", 16), ("S16b", 12), ("S17", 12), ("S18", 10), ("S19", 6), ("S20", 18)]   # S09 retired 2026-10-18
 T0, c = {}, 0
 for sid, d in DUR:
     T0[sid] = c
     c += d
 TOTAL = c
 LEAD = {"S01": 1.2, "S04": 1.5, "S18": 0.3, "S19": 0.4, "S20": 0.8}
-SPLIT = {"S08": (0.8, 8.0, 16.3), "S19": (0.4, 2.2, 4.0)}
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from takes import SPLIT  # noqa: E402   (the takes inside a scene, shared with narrate_tts.py and render/captions.py)
 N = int((TOTAL + 2) * SR)
 
 
@@ -97,18 +98,19 @@ def pan(x, p):
     return np.stack([x[:, 0] * np.cos(a), x[:, 1] * np.sin(a)], axis=1) * np.sqrt(2)
 
 
-for t, gain in ((3.0, 0.7), (5.8, 0.7), (8.6, 0.8), (23.5, 0.6), (64.0, 0.9), (179.0, 0.8), (191.0, 0.8), (203.0, 0.8),
-                (215.0, 0.8), (221.0, 0.8), (266.0, 1.0)):
-    put(sfx, t, hit, gain)                                           # hook, "Powerful", the title, the file drops, the third line
+# The film's own hits, ticks and whooshes come from TICKS_JSON (render/ticks.mjs: the scenes announce them, so they follow the picture and
+# the voice); the lists below are the fallback for a mix made without the frame project.
+DEFAULT_HITS = [(2.8, 0.7), (7.4, 0.7), (9.0, 0.8), (23.5, 0.6), (64.0, 0.9), (179.0, 0.8), (191.0, 0.8), (203.0, 0.8), (215.0, 0.8), (221.0, 0.8), (266.3, 1.0)]
+DEFAULT_WHOOSH = [(162.8, 0.8), (226.5, 0.5)]
 DEFAULT_TICKS = [36.0, 40.5, 44.5, 52.0, 54.5, 57.0, 59.5, 108.0, 113.5, 120.5, 130.0, 153.0] + [252.3 + k for k in range(10)]
-# TICKS_JSON: {"ticks": [seconds, ...]} written by the frame project (render/ticks.mjs), one tick per press and cut on screen
-TICKS = json.loads(Path(os.environ["TICKS_JSON"]).read_text(encoding="utf-8"))["ticks"] if os.environ.get("TICKS_JSON") else DEFAULT_TICKS
+SPEC = json.loads(Path(os.environ["TICKS_JSON"]).read_text(encoding="utf-8")) if os.environ.get("TICKS_JSON") else {}
+for t, gain in (SPEC.get("hits") or DEFAULT_HITS):
+    put(sfx, t, hit, gain)                                           # the hook, "Powerful", the title, the file drops, the third line
+TICKS = SPEC["ticks"] if "ticks" in SPEC else DEFAULT_TICKS
 for i, t in enumerate(TICKS):
     put(sfx, t, pan(tick, -0.4 if i % 2 else 0.4), 0.7)               # plugs, doorways, previews, Approve, Release, the montage cuts
-for t, gain in ((157.0, 0.45), (159.0, 0.6), (161.0, 0.8)):
-    put(sfx, t, tick, gain)                                          # the signal comes back
-put(sfx, 162.8, whoosh, 0.8)                                         # the hard cut into the dark
-put(sfx, 226.5, whoosh, 0.5)                                         # the swell into the next act
+for t, gain in (SPEC.get("whooshes") or DEFAULT_WHOOSH):
+    put(sfx, t, whoosh, gain)                                        # the hard cut into the dark, the swell into the next act
 
 # ------------------------------------------------------------------ narration
 nar = np.zeros(N, dtype=np.float32)

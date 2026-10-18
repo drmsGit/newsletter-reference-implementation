@@ -2,9 +2,10 @@
 
   python3 build-data.py
 
-Reads (all in docs/design/trailer): STORYBOARD.md (scene times), animatic/tools/placed.json (where each narration line
-starts and how long it is), animatic/captions.srt (the burned-in captions), PREPRODUCTION-CHECKS*.md (the exact files of
-the four file drops, for the developer scenes) and product.json (the name). Nothing here is hand-typed timing.
+Reads (all in docs/design/trailer): STORYBOARD.md (scene times), data/placed.json (where each narration take starts and how
+long it is: the last mix's, copied here), data/captions.srt and data/sentences.json (cut from those takes by captions.py),
+PREPRODUCTION-CHECKS*.md (the exact files of the file drops, for the developer scenes) and product.json (the name).
+Nothing here is hand-typed timing.
 """
 import json
 import re
@@ -40,15 +41,19 @@ def srt_time(s):
     return int(h) * 3600 + int(m) * 60 + int(sec) + int(ms) / 1000
 
 
+# data/captions.srt and data/sentences.json are what captions.py cut from the placed takes (their real pauses); the animatic's
+# captions.srt is the first animatic's and has other timing
 cues = []
-for block in (TRAILER / "animatic/captions.srt").read_text(encoding="utf-8").strip().split("\n\n"):
+caps = OUT / "captions.srt"
+sents = json.loads((OUT / "sentences.json").read_text(encoding="utf-8")) if (OUT / "sentences.json").exists() else {}
+for block in (caps if caps.exists() else TRAILER / "animatic/captions.srt").read_text(encoding="utf-8").strip().split("\n\n"):
     lines = block.split("\n")
     a, b = lines[1].split(" --> ")
     cues.append({"s": srt_time(a), "e": srt_time(b), "t": " ".join(lines[2:])})
 
 # the exact files of the drops, from the checks' appendices: "### A. `path`" followed by a fenced block
 code = {}
-for fn in ("PREPRODUCTION-CHECKS.md", "PREPRODUCTION-CHECKS-2.md"):
+for fn in ("PREPRODUCTION-CHECKS.md", "PREPRODUCTION-CHECKS-2.md", "PREPRODUCTION-CHECKS-3.md"):
     txt = (TRAILER / fn).read_text(encoding="utf-8")
     for m in re.finditer(r"^### [A-G]\. `([^`]+)`[^\n]*\n(?:.*?\n)*?```(\w*)\n(.*?)```", txt, flags=re.M | re.S):
         path, lang, body = m.group(1), m.group(2), m.group(3)
@@ -74,6 +79,6 @@ files = {
 }
 product = json.loads((ROOT / "product.json").read_text(encoding="utf-8"))
 data = {"fps": 24, "size": [1920, 1080], "total": scenes[-1]["end"], "name": product["name"],
-        "scenes": scenes, "voice": voice, "parts": parts, "cues": cues, "code": code, "files": files}
+        "scenes": scenes, "voice": voice, "parts": parts, "sents": sents, "cues": cues, "code": code, "files": files}
 (OUT / "timeline.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 print("scenes", len(scenes), "| voice lines", len(voice), "| parts", {k: len(v) for k, v in parts.items()}, "| cues", len(cues), "| code files", list(code))

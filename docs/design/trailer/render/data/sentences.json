@@ -1,0 +1,386 @@
+{
+ "S01": [
+  {
+   "text": "One campaign.",
+   "t0": 1.29,
+   "t1": 2.35,
+   "take": 0
+  },
+  {
+   "text": "A hundred and twenty-three recipients.",
+   "t0": 2.77,
+   "t1": 5.54,
+   "take": 0
+  },
+  {
+   "text": "Each with content picked for them.",
+   "t0": 5.98,
+   "t1": 8.23,
+   "take": 0
+  },
+  {
+   "text": "Could you say why they got it?",
+   "t0": 9.01,
+   "t1": 10.97,
+   "take": 1
+  }
+ ],
+ "S02": [
+  {
+   "text": "Most companies end up choosing between two things.",
+   "t0": 14.67,
+   "t1": 17.79,
+   "take": 0
+  },
+  {
+   "text": "A tool that's easy, until they outgrow it.",
+   "t0": 18.2,
+   "t1": 21.1,
+   "take": 0
+  },
+  {
+   "text": "And a system that's powerful, until they try to change it.",
+   "t0": 21.52,
+   "t1": 24.98,
+   "take": 0
+  }
+ ],
+ "S03": [
+  {
+   "text": "But AI has changed what a company, or its agency, can build for itself.",
+   "t0": 30.68,
+   "t1": 35.29,
+   "take": 0
+  },
+  {
+   "text": "So what if it kept the core?",
+   "t0": 35.85,
+   "t1": 37.52,
+   "take": 0
+  },
+  {
+   "text": "Its content, its campaigns, its rules, what it knows about its recipients.",
+   "t0": 37.86,
+   "t1": 42.94,
+   "take": 0
+  },
+  {
+   "text": "And everything around it were parts you could replace?",
+   "t0": 43.58,
+   "t1": 46.51,
+   "take": 0
+  }
+ ],
+ "S03b": [
+  {
+   "text": "A CRM, a shop, a warehouse, an analytics tool: other systems reach the core through the API, each with its own key and its own permissions.",
+   "t0": 50.68,
+   "t1": 61.79,
+   "take": 0
+  }
+ ],
+ "S04": [
+  {
+   "text": "This is a reference for building a communication system you control.",
+   "t0": 65.61,
+   "t1": 70.09,
+   "take": 0
+  }
+ ],
+ "S05": [
+  {
+   "text": "A manager starts with content.",
+   "t0": 74.67,
+   "t1": 76.73,
+   "take": 0
+  },
+  {
+   "text": "Written once, kept in one place, and scored by what it's about.",
+   "t0": 77.16,
+   "t1": 81.05,
+   "take": 0
+  }
+ ],
+ "S06": [
+  {
+   "text": "A campaign doesn't copy it; it points to it.",
+   "t0": 83.7,
+   "t1": 86.78,
+   "take": 0
+  },
+  {
+   "text": "When one headline has to change, only that email changes.",
+   "t0": 87.42,
+   "t1": 91.31,
+   "take": 0
+  }
+ ],
+ "S07": [
+  {
+   "text": "Now personalise it with a decision slot.",
+   "t0": 93.66,
+   "t1": 96.26,
+   "take": 0
+  },
+  {
+   "text": "It picks content for each recipient, from content a person marked ready.",
+   "t0": 96.86,
+   "t1": 101.74,
+   "take": 0
+  },
+  {
+   "text": "Same email, three recipients, three different picks.",
+   "t0": 102.38,
+   "t1": 105.79,
+   "take": 0
+  },
+  {
+   "text": "And every pick can be explained.",
+   "t0": 106.29,
+   "t1": 108.35,
+   "take": 0
+  }
+ ],
+ "S08": [
+  {
+   "text": "AI can suggest and draft.",
+   "t0": 113.97,
+   "t1": 116.03,
+   "take": 0
+  },
+  {
+   "text": "A person ticks what to use, and can tweak anything before it goes out.",
+   "t0": 119.32,
+   "t1": 124.23,
+   "take": 1
+  },
+  {
+   "text": "A machine proposes a send?",
+   "t0": 128.47,
+   "t1": 130.63,
+   "take": 2
+  },
+  {
+   "text": "Up to a limit you set, it goes out on its own.",
+   "t0": 131.15,
+   "t1": 134.16,
+   "take": 3
+  },
+  {
+   "text": "Anything bigger waits for a yes.",
+   "t0": 136.0,
+   "t1": 138.37,
+   "take": 4
+  }
+ ],
+ "S10": [
+  {
+   "text": "Before a send goes out, it is frozen.",
+   "t0": 139.69,
+   "t1": 142.27,
+   "take": 0
+  },
+  {
+   "text": "So afterwards you can open any recipient's message and see exactly which content they got, and why each piece was picked.",
+   "t0": 142.63,
+   "t1": 151.08,
+   "take": 0
+  }
+ ],
+ "S11": [
+  {
+   "text": "Their clicks come back as signals that fade with time, and shape the next pick.",
+   "t0": 154.68,
+   "t1": 160.17,
+   "take": 0
+  }
+ ],
+ "S12": [
+  {
+   "text": "Behind the screens, a developer keeps it growing, by hand or with an AI assistant.",
+   "t0": 164.68,
+   "t1": 170.78,
+   "take": 0
+  },
+  {
+   "text": "Not by asking a vendor, but by adding a file.",
+   "t0": 171.49,
+   "t1": 174.59,
+   "take": 0
+  }
+ ],
+ "S13": [
+  {
+   "text": "For a new content block, the developer adds a manifest and a template.",
+   "t0": 176.69,
+   "t1": 181.36,
+   "take": 0
+  },
+  {
+   "text": "It appears in the editor automatically.",
+   "t0": 181.89,
+   "t1": 184.27,
+   "take": 0
+  }
+ ],
+ "S14": [
+  {
+   "text": "A new strategy to decide who sees what.",
+   "t0": 188.67,
+   "t1": 191.84,
+   "take": 0
+  },
+  {
+   "text": "One file, written by whoever knows the data.",
+   "t0": 192.43,
+   "t1": 195.55,
+   "take": 0
+  }
+ ],
+ "S15": [
+  {
+   "text": "A new AI task, not only for content.",
+   "t0": 200.67,
+   "t1": 203.65,
+   "take": 0
+  },
+  {
+   "text": "The developer defines what it may read and return; the wording of the prompt belongs to the manager.",
+   "t0": 204.21,
+   "t1": 209.91,
+   "take": 0
+  }
+ ],
+ "S16": [
+  {
+   "text": "Even the delivery provider is a part, not a foundation.",
+   "t0": 212.67,
+   "t1": 216.66,
+   "take": 0
+  },
+  {
+   "text": "Email or push, any sending service: a file and a few lines, and the company changes who sends, without touching a campaign.",
+   "t0": 217.2,
+   "t1": 226.58,
+   "take": 0
+  }
+ ],
+ "S16b": [
+  {
+   "text": "The reason stays with the code.",
+   "t0": 228.68,
+   "t1": 230.94,
+   "take": 0
+  },
+  {
+   "text": "Files point to the decisions behind them, including the rules for working with AI, all in the same repository.",
+   "t0": 231.56,
+   "t1": 238.06,
+   "take": 0
+  }
+ ],
+ "S17": [
+  {
+   "text": "One campaign: an email for some recipients, a push notification for others, each shaped for its channel.",
+   "t0": 240.68,
+   "t1": 248.25,
+   "take": 0
+  }
+ ],
+ "S18": [
+  {
+   "text": "Audiences.",
+   "t0": 252.37,
+   "t1": 253.22,
+   "take": 0
+  },
+  {
+   "text": "Brands.",
+   "t0": 253.39,
+   "t1": 253.91,
+   "take": 0
+  },
+  {
+   "text": "Roles.",
+   "t0": 254.08,
+   "t1": 254.61,
+   "take": 0
+  },
+  {
+   "text": "Consent.",
+   "t0": 254.84,
+   "t1": 255.55,
+   "take": 0
+  },
+  {
+   "text": "A record of who did what.",
+   "t0": 255.88,
+   "t1": 257.61,
+   "take": 0
+  },
+  {
+   "text": "All in one place, all of it yours.",
+   "t0": 257.83,
+   "t1": 260.43,
+   "take": 0
+  }
+ ],
+ "S19": [
+  {
+   "text": "See what it does.",
+   "t0": 262.48,
+   "t1": 263.62,
+   "take": 0
+  },
+  {
+   "text": "Change it with a file.",
+   "t0": 264.2,
+   "t1": 265.86,
+   "take": 1
+  },
+  {
+   "text": "Keep the core.",
+   "t0": 266.43,
+   "t1": 267.13,
+   "take": 2
+  }
+ ],
+ "S20": [
+  {
+   "text": "Building a communication system you control.",
+   "t0": 268.86,
+   "t1": 271.8,
+   "take": 0
+  },
+  {
+   "text": "Always adapting to your business.",
+   "t0": 272.25,
+   "t1": 274.21,
+   "take": 0
+  },
+  {
+   "text": "A playbook that explains it.",
+   "t0": 276.07,
+   "t1": 277.865,
+   "take": 1
+  },
+  {
+   "text": "Working code behind it.",
+   "t0": 277.965,
+   "t1": 279.43,
+   "take": 1
+  },
+  {
+   "text": "Interested?",
+   "t0": 281.25,
+   "t1": 281.94,
+   "take": 2
+  },
+  {
+   "text": "Let's talk.",
+   "t0": 282.22,
+   "t1": 283.03,
+   "take": 2
+  }
+ ]
+}

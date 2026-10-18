@@ -22,9 +22,26 @@ const EVENTS = [];       // times (film seconds) of presses and cuts: where the 
 let CUR = null;          // the scene being built
 const IMG = {};          // image registry: id -> {src, real}
 
+const HITS = [];         // [film second, gain]: where the mix puts a low hit (ticks.mjs writes them next to the ticks)
+const hit = (t, gain = 0.8) => HITS.push([Math.round(t * 100) / 100, gain]);
+const WHOOSH = [];       // [film second, gain]: where the mix puts a whoosh (the cut into the dark, the swell into the next act)
+const whoosh = (t, gain = 0.8) => WHOOSH.push([Math.round(t * 100) / 100, gain]);
+
 const scene = id => D.scenes.find(s => s.id === id);
 const voice = id => D.voice[id];                       // {start, dur}
 const part = (id, i) => D.parts[id][i];                // {start, dur}
+const sents = id => D.sents[id];                       // [{text, t0, t1, take}] in film seconds, from the real pauses of the narration
+// The film second at which `phrase` is being said. The sentence it sits in is timed from the audio; inside it the phrase is
+// placed in proportion to its characters, which is good to about a quarter of a second. A phrase that is not in the scene's
+// narration throws, so a typo cannot go unnoticed. With `end` the second at which the phrase has been said.
+const say = (id, phrase, end = false) => {
+  const low = phrase.toLowerCase();
+  for (const s of D.sents[id]) {
+    const i = s.text.toLowerCase().indexOf(low);
+    if (i >= 0) return s.t0 + (s.t1 - s.t0) * (i + (end ? phrase.length : 0)) / s.text.length;
+  }
+  throw new Error(`say: "${phrase}" is not in the narration of ${id}`);
+};
 const cueTime = (id, text) => {                        // start of the caption cue of a scene that contains `text`
   const s = scene(id);
   const c = D.cues.find(c => c.s >= s.start - 0.01 && c.s <= s.end && c.t.toLowerCase().includes(text.toLowerCase()));
@@ -32,41 +49,26 @@ const cueTime = (id, text) => {                        // start of the caption c
 };
 
 // ---------------------------------------------------------------- captures of the real app (layers)
-// A capture is captures/<id>.png (1440x810 CSS px at 2x, or taller). Until it exists, an older audit capture or a
-// design render stands in, so the pipeline can be tested; the final render must use only real captures.
-const AUDIT = "../../ux-audit-2026-10-17/screenshots/";
-const REND = "../../renders/";
-const FALLBACK = {
-  "c01-deliveries-list": AUDIT + "29-deliveries.jpg", "c02-slot-list": AUDIT + "32-slots.jpg", "c03-slot-detail": AUDIT + "33-slot-detail.jpg",
-  "c04-as-sent": AUDIT + "31-as-sent.jpg", "c05-slot-reasons": AUDIT + "33-slot-detail.jpg",
-  "c06-content-search": AUDIT + "14-records.jpg", "c07-record-categories": AUDIT + "15-record-detail.jpg",
-  "c08-editor-chips": AUDIT + "05-variant-editor.jpg", "c09-override-before": AUDIT + "05-variant-editor.jpg", "c10-override-after": AUDIT + "05-variant-editor.jpg",
-  "c11-slot-settings": AUDIT + "05-variant-editor.jpg", "c12-preview-reader-a": AUDIT + "06-preview.jpg", "c12-preview-reader-b": AUDIT + "06-preview.jpg", "c12-preview-reader-c": AUDIT + "06-preview.jpg",
-  "c13-new-record-dialog": AUDIT + "16-new-record.jpg", "c14-record-draft-source": AUDIT + "15-record-detail.jpg", "c15-draft-proposal": AUDIT + "15-record-detail.jpg",
-  "c16-record-saved": AUDIT + "15-record-detail.jpg", "c17-new-blank-variant": AUDIT + "04-campaign-detail.jpg", "c18-prepare-from-topic": AUDIT + "05-variant-editor.jpg",
-  "c19-topic-review": AUDIT + "05-variant-editor.jpg", "c20-built-stack": AUDIT + "05-variant-editor.jpg", "c21-approvals-request": REND + "01-approvals-light.png",
-  "c22-approvals-approved": REND + "01-approvals-light.png", "c23-send-step1": AUDIT + "11-send.jpg", "c24-send-plan": AUDIT + "11-send.jpg", "c25-send-ready": REND + "26-send-ready.png",
-  "c26-results": REND + "20-campaigns.png", "c27-add-module-quote": AUDIT + "05-variant-editor.jpg", "c28-quote-fields": AUDIT + "05-variant-editor.jpg",
-  "c29-strategy-list": REND + "23-editor-slot.png", "c30-strategy-chosen": REND + "23-editor-slot.png", "c31-ai-prompts-list": AUDIT + "41-ai-prompts.jpg",
-  "c32-ai-prompt-detail": AUDIT + "42-ai-prompt-detail.jpg", "c33-send-picker-email": AUDIT + "11-send.jpg", "c34-send-picker-push": AUDIT + "11-send.jpg",
-  "c35-campaign-two-variants": AUDIT + "04-campaign-detail.jpg", "c36-push-editor": AUDIT + "58-push-editor.jpg", "c37-push-preview": AUDIT + "60-push-preview.jpg",
-  "c38-approvals-history": REND + "40-decision-history.png", "c39-monitoring": AUDIT + "12-monitoring.jpg", "c40-audiences-rules": AUDIT + "21-audiences.jpg",
-  "c41-recipients-list": AUDIT + "27-recipients.jpg", "c42-brand-profile": AUDIT + "35-profiles.jpg", "c43-personalisation": AUDIT + "38-personalisation.jpg",
-  "c44-roles": AUDIT + "46-roles.jpg", "c45-integration-matrix": AUDIT + "50-integration-detail.jpg", "c46-ai-prompts": AUDIT + "41-ai-prompts.jpg",
-  "drawn-stranded-send": REND + "30-delivery-stranded.png",
-};
+// A capture is captures/<id>.png (1440x810 CSS px at 2x, or taller), taken from the app at a recorded commit (captures/CAPTURE-LOG.md).
+// The film uses only these: a missing one draws a grey placeholder with its id, so a gap is seen at once and never filled by an old image.
+const CAPTURES = [
+  "c06-content-search", "c07-record-full", "c47a-campaign-preview-button", "c47-preview-modules", "c09-override-before", "c10-override-after",
+  "c48-personalise-button", "c11-slot-settings", "c12-preview-reader-a", "c12-preview-reader-b", "c12-preview-reader-c", "c03-slot-detail",
+  "c13-new-record-dialog", "c14-record-draft-source", "c15-draft-proposal", "c18-prepare-from-topic", "c19-topic-review", "c20-built-stack",
+  "c50-integration-unattended", "c21-approvals-request", "c22-approvals-approved", "c04-as-sent-127", "c05-slot-reasons", "c49-recipient-interests",
+  "c27-add-module-quote", "c28-quote-fields", "c29-strategy-list", "c31-ai-prompts-list-before", "c31-ai-prompts-list", "c32-ai-prompt-detail",
+  "c33-send-picker-email", "c34-send-picker-push", "c35-campaign-two-variants", "c36-push-editor", "c37-push-preview",
+  "c40b-audiences-screen", "c42-brand-profile", "c44-roles-list", "c41-recipients-list", "c38-approvals-history", "c39-monitoring",
+  "c01-deliveries-list", "c43-personalisation", "c45-integration-matrix",
+];
 function probe(src) {
   return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 }
-// until a capture of a scene's id is final, a named variant of it stands in
 const ALIAS = {};
-const EXTRA = ["c04-as-sent-127", "c44-roles-list", "c40-audiences-rules"];   // captures used that no fallback exists for
 async function loadCapture(id) {
-  let i = await probe(`captures/${ALIAS[id] || id}.png`);
-  let real = true;
-  if (!i && FALLBACK[id]) { i = await probe(FALLBACK[id]); real = false; }
+  const i = await probe(`captures/${ALIAS[id] || id}.png`);
   if (i) { try { await i.decode(); } catch (e) { /* decoded lazily */ } }
-  IMG[id] = i ? { src: i.src, real, w: i.naturalWidth, h: i.naturalHeight } : null;
+  IMG[id] = i ? { src: i.src, real: true, w: i.naturalWidth, h: i.naturalHeight } : null;
 }
 // A layer: a wrapper of 1440 css px width holding the capture, moved and scaled as a whole (the camera).
 function layer(parent, id, opts = {}) {

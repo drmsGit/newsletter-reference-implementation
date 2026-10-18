@@ -25,7 +25,8 @@ for m in re.finditer(r"^### (S\d\d[a-z]?) · (\d+:\d\d) to (\d+:\d\d) · ([^·\n
     scenes.append((m.group(1), secs(m.group(2)), secs(m.group(3)), m.group(4).strip()))
 
 pat = r"\*\*(S\d\d[a-z]?)\*\* \[[^\]]*\]\n([^\n]+)"
-lines = {m.group(1): m.group(2).strip() for m in re.finditer(pat, vo.split("## Script A")[1].split("## Script B")[0])}
+lines = {m.group(1): re.sub(r"\[[^\]]*\]\s*", "", m.group(2)).strip()      # ElevenLabs audio tags are not for this voice
+         for m in re.finditer(pat, vo.split("## Script A")[1].split("## Script B")[0])}
 
 rows = []
 for sid, a, b, title in scenes:

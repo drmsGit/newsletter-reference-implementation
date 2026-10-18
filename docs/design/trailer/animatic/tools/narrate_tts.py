@@ -11,6 +11,11 @@ environment. Every synthesised line is cached under DIR/cache by a hash of the p
 direction and the neighbouring lines, so only a changed line is paid for again. `--only` re-reads chosen scenes.
 `--budget-chars` refuses a run that would send more than that many characters (default 6000, about two passes)
 unless `--yes` is given. Direction (tone) comes from `voice-direction.json` and is used by OpenAI only.
+
+Audio tags (added 2026-10-18): VOICEOVER.md carries ElevenLabs delivery tags in square brackets, for example
+"[curious] Could you say why they got it?". They are sent only to ElevenLabs and only when its config says
+`"audio_tags": true` (Eleven v3 or newer; v2 would not understand them). For every other voice, and for v2, they are
+stripped before anything is sent or cached, and word counts and the neighbouring-line context never contain them.
 """
 import argparse
 import json
@@ -24,10 +29,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tts_providers import TTSError, apply_pronunciations, make_provider  # noqa: E402
+from takes import SPLIT, plain, takes  # noqa: E402
 
 TRAILER = Path(__file__).resolve().parents[2]          # docs/design/trailer
 LEAD = {"S01": 1.2, "S04": 1.5, "S18": 0.3, "S19": 0.4, "S20": 0.8}   # equal to score.py
-SPLIT = {"S08": (0.8, 8.0, 16.3), "S19": (0.4, 2.2, 4.0)}               # sentence anchors, equal to score.py
+# The takes inside a scene (SPLIT, GROUPS) live in takes.py, shared with mix_eleven.py and render/captions.py.
 
 # Approximate prices, for the dry run only. ElevenLabs: Diede's screenshot of its API price list, 2026-10-17.
 # OpenAI: a community figure, about 1.5 cents per minute; check the official page.
@@ -39,6 +45,15 @@ OPENAI_PER_MIN_USD = 0.015
 def secs(t):
     m, s = t.split(":")
     return int(m) * 60 + int(s)
+
+
+def apply_speech_edits(text, edits):
+    """Exact substring swaps in the spoken text only, for punctuation that makes a voice pause where it should not, for
+    example {"its rules, what it knows": "its rules what it knows"} (config key `speech_edits`). The words stay the same, and
+    captions keep the written text."""
+    for old, new in (edits or {}).items():
+        text = text.replace(old, new)
+    return text
 
 
 def load_script():
@@ -57,8 +72,7 @@ def build_pieces(scenes, lines):
     for sid, a0, b0 in scenes:
         if sid in SPLIT:
             anchors = SPLIT[sid]
-            sents = [x.strip() for x in re.split(r"(?<=[.])\s+", lines[sid]) if x.strip()]
-            for i, (sent, anc) in enumerate(zip(sents, anchors)):
+            for i, (sent, anc) in enumerate(zip(takes(sid, lines[sid]), anchors)):
                 nxt = anchors[i + 1] if i + 1 < len(anchors) else (b0 - a0)
                 pieces.append((f"{sid}_{i + 1}", sid, sent, nxt - anc - 0.3))
         else:
@@ -108,7 +122,8 @@ def main():
     direction_all = json.loads(Path(args.direction).read_text(encoding="utf-8")) if Path(args.direction).exists() else {}
     provider = make_provider(args.provider, cfg)
     free = args.provider == "kokoro"
-    only = {s.strip() for s in args.only.split(",") if s.strip()}
+    keep_tags = args.provider == "elevenlabs" and bool(cfg.get("audio_tags"))
+    only ={s.strip() for s in args.only.split(",") if s.strip()}
 
     out = Path(args.out)
     for sub in ("wav-native", "wav44", "cache"):
@@ -130,19 +145,19 @@ def main():
     for i, (name, sid, text, window) in enumerate(pieces):
         if only and sid not in only:
             continue
-        prev_text = pieces[i - 1][2] if i > 0 else ""
-        next_text = pieces[i + 1][2] if i + 1 < len(pieces) else ""
-        spoken = apply_pronunciations(text, pron)
+        prev_text = plain(pieces[i - 1][2]) if i > 0 else ""
+        next_text = plain(pieces[i + 1][2]) if i + 1 < len(pieces) else ""
+        spoken = apply_speech_edits(apply_pronunciations(text if keep_tags else plain(text), pron), cfg_all.get("speech_edits"))
         key = provider.cache_key(spoken, direction_for(sid), prev_text, next_text, base_speed if provider.supports_speed else None)
         todo.append({"name": name, "sid": sid, "text": text, "spoken": spoken, "window": window, "prev": prev_text,
                      "next": next_text, "key": key, "cached": (out / "cache" / f"{key}.wav").exists()})
 
     new_chars = sum(len(t["spoken"]) for t in todo if not t["cached"])
     all_chars = sum(len(t["spoken"]) for t in todo)
-    words = sum(len(t["text"].split()) for t in todo)
+    words = sum(len(plain(t["text"]).split()) for t in todo)
     minutes = words / 150.0
     print(f"provider {args.provider}: {len(todo)} lines, {all_chars} characters, {sum(t['cached'] for t in todo)} already cached, "
-          f"{new_chars} characters to send, about {minutes:.1f} minutes of speech")
+          f"{new_chars} characters to send, about {minutes:.1f} minutes of speech; audio tags {'sent' if keep_tags else 'stripped'}")
     if not free:
         print(f"  approximate cost of a full pass: OpenAI about ${minutes * OPENAI_PER_MIN_USD:.2f} (community figure); "
               f"ElevenLabs multilingual v2/v3 about ${all_chars / 1000 * ELEVEN_V2_V3_PER_1K_USD:.2f}, "
