@@ -274,7 +274,7 @@
    },
    {
     "start": 276.0,
-    "dur": 3.44
+    "dur": 3.84
    },
    {
     "start": 281.2,
@@ -645,13 +645,13 @@
    {
     "text": "A playbook that explains it.",
     "t0": 276.07,
-    "t1": 277.865,
+    "t1": 277.76,
     "take": 1
    },
    {
     "text": "Working code behind it.",
-    "t0": 277.965,
-    "t1": 279.43,
+    "t0": 278.23,
+    "t1": 279.83,
     "take": 1
    },
    {
@@ -971,12 +971,12 @@
   },
   {
    "s": 276.07,
-   "e": 277.815,
+   "e": 277.71,
    "t": "A playbook that explains it."
   },
   {
-   "s": 277.965,
-   "e": 279.38,
+   "s": 278.23,
+   "e": 279.78,
    "t": "Working code behind it."
   },
   {

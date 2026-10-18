@@ -268,11 +268,11 @@ system you control.
 Always adapting to your business.
 
 61
-00:04:36,070 --> 00:04:37,815
+00:04:36,070 --> 00:04:37,710
 A playbook that explains it.
 
 62
-00:04:37,965 --> 00:04:39,380
+00:04:38,230 --> 00:04:39,780
 Working code behind it.
 
 63
