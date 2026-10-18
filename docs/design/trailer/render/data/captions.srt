@@ -255,7 +255,7 @@ See what it does.
 Change it with a file.
 
 58
-00:04:26,430 --> 00:04:27,630
+00:04:26,420 --> 00:04:27,620
 Keep the core.
 
 59
