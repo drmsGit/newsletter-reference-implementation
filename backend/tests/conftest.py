@@ -469,6 +469,21 @@ REAL_VENDOR_HOSTS = ("api.resend.com", "api.anthropic.com")
 
 
 @pytest.fixture(autouse=True)
+def _system_mail_is_mock(monkeypatch):
+    """Sign-in codes take the dev path in tests, whatever `.env` says.
+
+    A demo machine's `.env` sets `SYSTEM_MAIL_PROVIDER=resend` (2026-11-26).
+    The vendor guard below stops the mail, but then delivery counts as failed
+    and every test that signs in through `request_login_code` gets no code. A
+    test that needs a real provider sets it itself, after this runs."""
+    monkeypatch.setenv("SYSTEM_MAIL_PROVIDER", "mock")
+    monkeypatch.delenv("AUTH_DEV_SHOW_CODE", raising=False)
+    # Same for the public address: the demo's tunnel host would otherwise reach
+    # every rendered link and image, and tests assume the development default.
+    monkeypatch.delenv("PUBLIC_BASE_URL", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _no_real_vendor_calls(monkeypatch):
     """Refuse any `httpx.post` to a real vendor, whatever `.env` holds.
 
