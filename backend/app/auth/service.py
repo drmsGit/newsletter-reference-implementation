@@ -593,6 +593,29 @@ def dev_code_visible() -> bool:
     return system_mail_provider() == "mock"
 
 
+#: Domains that can never receive mail (RFC 2606 and RFC 6761): the second-level
+#: names reserved for documentation, and the reserved top-level names.
+RESERVED_MAIL_DOMAINS = frozenset({"example.com", "example.net", "example.org"})
+RESERVED_MAIL_TLDS = frozenset({"example", "test", "invalid", "localhost"})
+
+
+def undeliverable_address(email: str) -> bool:
+    """Whether the address is on a reserved domain that can never receive mail.
+
+    Such an account's code takes the dev path, logged and never sent, even when
+    a real provider is configured (ADR-151 addendum 2026-11-26). It is how a
+    test or demo account signs in on an instance that mails its real operators:
+    sending would only bounce off a domain that cannot exist and cost the
+    sender reputation, and the log is the one place the code could be read.
+    """
+    domain = normalise_email(email).rpartition("@")[2].rstrip(".")
+    if not domain:
+        return False
+    if domain.rpartition(".")[2] in RESERVED_MAIL_TLDS:
+        return True
+    return any(domain == reserved or domain.endswith("." + reserved) for reserved in RESERVED_MAIL_DOMAINS)
+
+
 def cookie_secure() -> bool:
     """Whether the session cookie carries `Secure`. **Defaults to True.**
 
@@ -638,7 +661,7 @@ def deliver_code(email: str, code: str) -> CodeDelivery:
     not a stack trace — and the caller answers identically either way so the
     form stays enumeration-resistant.
     """
-    if dev_code_visible():
+    if dev_code_visible() or undeliverable_address(email):
         logger.warning("auth: DEV sign-in code for %s is %s", email, code)
         return CodeDelivery.dev_not_attempted
 

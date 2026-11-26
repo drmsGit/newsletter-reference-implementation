@@ -659,6 +659,51 @@ class TestDevCodePath:
         )
 
 
+class TestReservedDomainsAreNeverMailed:
+    """A test account on a reserved domain signs in from the log, even when
+    real system mail is on (ADR-151 addendum 2026-11-26). Everyone else is
+    still mailed."""
+
+    @pytest.mark.parametrize("address", [
+        "claude@demo.test", "a@example.com", "B@Example.ORG", "x@mail.example.net",
+        "someone@example.invalid", "dev@host.localhost", "a@shop.example", "a@demo.test.",
+    ])
+    def test_reserved_addresses(self, address):
+        assert auth.undeliverable_address(address) is True
+
+    @pytest.mark.parametrize("address", [
+        "operator@company.de", "a@example.co", "a@notexample.com", "a@testing.de",
+        "a@example.com.evil.de", "", "no-at-sign",
+    ])
+    def test_real_addresses(self, address):
+        assert auth.undeliverable_address(address) is False
+
+    def _provider_spy(self, monkeypatch):
+        from app.delivery.providers import factory
+
+        calls: list[str] = []
+
+        class Provider:
+            def send(self, to, artifact):
+                calls.append(to)
+                return type("Result", (), {"success": True, "message": ""})()
+
+        monkeypatch.setattr(factory, "get_provider", lambda *a, **k: Provider())
+        monkeypatch.setenv("SYSTEM_MAIL_PROVIDER", "resend")
+        monkeypatch.delenv("AUTH_DEV_SHOW_CODE", raising=False)
+        return calls
+
+    def test_a_reserved_address_never_reaches_the_provider(self, monkeypatch):
+        calls = self._provider_spy(monkeypatch)
+        assert auth.deliver_code("claude@demo.test", "123456") is auth.CodeDelivery.dev_not_attempted
+        assert calls == []
+
+    def test_a_real_address_is_still_mailed(self, monkeypatch):
+        calls = self._provider_spy(monkeypatch)
+        assert auth.deliver_code("operator@company.de", "123456") is auth.CodeDelivery.sent
+        assert calls == ["operator@company.de"]
+
+
 class TestCsrfIsActuallyEnforced:
     """The guard, exercised over HTTP rather than in isolation.
 

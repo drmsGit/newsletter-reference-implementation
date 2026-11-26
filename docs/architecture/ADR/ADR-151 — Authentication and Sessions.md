@@ -283,6 +283,42 @@ settings. It is a person's change, under `settings.manage`.
 **What it buys.** The lengths a works council or auditor requires can be set
 without a code change, and tightening them takes effect at once.
 
+## Addendum 2026-11-26 — a reserved test domain signs in from the log
+
+Prompted by the pilot demo of 2026-12-01, decided by the user on 2026-11-26.
+The Decision and the addenda above stand as written. This addendum records one
+exception to which addresses system mail is sent to.
+
+**1. The need.** The demo instance mails sign-in codes for real
+(`SYSTEM_MAIL_PROVIDER=resend`), so its operator can sign in without anyone
+handing them a code. The same instance is tested by an agent between
+rehearsals. Until now the only way to test it without mailing the operator was
+to restart it in mock mode and back, which is easy to forget in either
+direction.
+
+**2. The rule.** An address on a domain that can never receive mail takes the
+dev path: its code is written to the server log and no provider is called, even
+when a real provider is configured. Reserved means the RFC 2606 and RFC 6761
+names: `example.com`, `example.net`, `example.org` and their subdomains, and
+every name under the top-level `.example`, `.test`, `.invalid` and `.localhost`.
+`undeliverable_address` in `backend/app/auth/service.py` decides it, and
+`deliver_code` checks it next to `dev_code_visible`. Every other address is
+mailed exactly as before.
+
+**3. Why it opens nothing.** Mail to such a domain could only bounce, which
+costs the sender reputation that the system-mail note in `backend/app/auth/service.py` protects. The
+code still reaches nobody over HTTP: `request_login_code` returns it only to its
+caller, and point 2's response rule renders it nowhere. Reading it needs the
+server log, which already shows every code in mock mode. An account on such a
+domain exists only if an Admin created it. Delivery already runs after the
+response (the 2026-09-29 addendum), so skipping the send changes no response
+time a caller can see.
+
+**4. Consequence.** A test account such as `claude@demo.test` can be kept on
+any instance, including one with real system mail. An adopter who does not want
+log-readable codes on their production instance simply creates no account on
+a reserved domain.
+
 ## Related ADRs
 
 ### Depends On
