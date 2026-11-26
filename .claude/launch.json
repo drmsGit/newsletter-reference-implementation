@@ -12,6 +12,16 @@
       "autoPort": false
     },
     {
+      "name": "demo",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && venv/bin/uvicorn main:app --port 8000"
+      ],
+      "port": 8000,
+      "autoPort": false
+    },
+    {
       "name": "client",
       "runtimeExecutable": "bash",
       "runtimeArgs": [
