@@ -5,8 +5,8 @@ title: >-
   when needed — and usable in audience rules?
 status: To Do
 assignee: []
-created_date: '2026-10-06 19:25'
-updated_date: '2026-10-09 17:15'
+created_date: '2026-10-06T19:25:00Z'
+updated_date: '2026-11-30T15:36:06Z'
 labels:
   - backend
   - needs-adr
@@ -50,4 +50,15 @@ ordinal: 300350
 2026-10-06: overlaps task-120 ('Sales and transaction data from the CRM or DWH — probably a playbook chapter rather than an implementation'); read it in the same session.
 
 2026-10-09: interview planned, not started. The plan, the first feedback on the pull-versus-store hypothesis and the full cluster and question list (A principle, B content time and merge context, C proof and privacy, D selection time and audience rules, E seams and operations) are written down in [[Related Data Access - design interview]] (docs/architecture/interview-prep). It runs when this task is picked up: re-verify the pre-read facts in that file, then start Cluster A question 1, one question at a time. Read task-119 and task-120 in the same session. Coupling: task-136 (retention) - carve out the retention of the values used in a send, because delivery records may have to copy merge values (ADR-183 point 7, ADR-154). Gap found: no task owns the content-side merge context (ADR-005, ADR-183 point 7, the drift table in playbook-strategy) - decide at the close whether to widen this task or file a sibling. Boundary: product data that feeds decision slots belongs to the content-selection design session.
+
+2026-11-30: a second worked case, from a pilot prospect (named only in the user's private demo notes; the client is not named here on purpose). A regulated B2C business with several brands in one CRM, introducing a CDP that so far only exports static segments to its current email tool, where every export becomes a new segment someone wires into a journey by hand. The current email tool needs a local table for every field it uses, so much of the CRM is copied into it. The user asked which values must be stored in the platform, which stay in the CDP, and which are pulled before the send. The split drafted for the demo, using the Store / Carry / Pull patterns of [[Related Data Access - design interview]]:
+
+- **Store (the minimal projection, ADR-121, ADR-126), needed at every send and fail-closed:** a composite customer identifier (brand key + customer number) as `external_id`, because the plain customer id is empty; the brand key as the brand membership; email address and opt-in/opt-out per brand and channel (ADR-163); first and last name (the source's salutation field is empty, so the formal salutation falls back to its generic case, ADR-199); and an account flag that probably marks protected or blocked accounts, stored as an exclusion. A regulated sender must keep blocked people out of personally addressed advertising, so this flag belongs in stage 3 of the ADR-163 exclusion stack, not in an audience rule. Today it has no home there: stage 3 reads only provider-sourced suppression (ADR-195), and until it does, the source can only withhold the person or send them as opted out. Mobile number and push settings come in later, as addressability, when those channels are live.
+- **Leave in the CDP (selection time), handed over as a set of `external_id`s:** registration date, birthdate, play frequency, last and highest win, sales data, quotas. This is the "CRM answers who is in segment X once" shape from the interview's first feedback, and it already works as a push: an integration key fills an audience group through `POST /api/audience-groups/{id}/members/...` and fires the send within its ceiling (task-341).
+- **Hand over as interests, not as raw data:** a per-person product ranking becomes category preferences (`POST /recipients/preferences`). This is the bridge from who to what, and it suggests the CDP's derived scores may matter more to the decision layer than its raw attributes.
+- **Never into the platform:** credit-check status and identity-verification data (birth name, place of birth, nationality), plus regional data unless content ever differs by region. Minimisation is the argument against a "sync everything" projection.
+- **Pull once per send (content time, global, not per person):** jackpot amounts, draw results. The cheapest version needs no pull mechanism at all: the source updates a content record through the content API just before the send. Per-person values (last win, current tickets) are Carry or per-person Pull, and sit close to transactional mail (ADR-195).
+- **An SSO login key** the source uses for deep links into the profile and for unsubscribe: storing it makes the email tool hold a credential. The platform's own unsubscribe token (ADR-191) removes one use; profile deep links are better minted short-lived by the source. Neither Store nor Pull: a finding for the interview's cluster C (proof and privacy).
+
+What this adds to the open decision: in this case nearly all selection data stays in the source, and the projection is smaller than `RecipientDB.attributes` invites. The one stored field the platform cannot enforce today is the blocking flag, which makes "a source-supplied exclusion in stage 3" a candidate requirement next to the attribute question.
 <!-- SECTION:NOTES:END -->
