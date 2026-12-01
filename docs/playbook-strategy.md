@@ -832,6 +832,14 @@ Recorded in [[ADR-194 — Brand Profiles Carry an Email's Look, Texts and Legal 
 4. **No "living" decisions** (picks recomputed in the background) until AI-driven slots make send-time decisions expensive.
 5. **The working name is reopened, positioning first.** A product with the same name was found in the same market the same day. The positioning statement comes first, then a naming round; the November presentations run under a neutral working name. The details stay in the confidential naming record.
 
+### 2026-12-01 — The first pilot is wanted for summer 2027; until then the base product and the own install
+
+**Context:** the pilot demo of 2026-12-01 ([[DEMO-2026-12-01]]) went to a multi-brand B2C client that has just introduced a CDP. The client is named only in the confidential talk guide, not here. They want a pilot and favour it strongly, but they need time to learn their new CDP first. Their questions in the call (data location, automated triggering, push and in-app, IT effort, web interest, content across brands, block changes) were answered there and checked against the code. **Decided by the user:**
+1. **The pilot starts no earlier than the end of Q1 2027, more likely summer 2027.** In Q2 2027 come planning and business-case workshops with the client, before implementation starts.
+2. **The client hosts the platform themselves from the start.** We never host an instance for them, so we are not their processor. The self-hosting effort is discussed with their IT in 2027. The install script (task-374) and the run reference deployment (task-347) are what that talk needs.
+3. **Client-specific integration is part of the implementation project, not product work before it.** That means automated sends triggered from the CDP, push and in-app through their provider, and the two-way data exchange with the CDP, including web interest. Web interest comes in through the CDP; the platform gets no web tracker of its own.
+4. **Until the pilot, the working focus is to finish the base product and to get the own website and install running** (2026-10-11, point 3), so the own launch can line up with the client's go-live.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*
