@@ -1,10 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Route, Routes } from 'react-router'
+import { Link, Route, Routes } from 'react-router'
 
 import CampaignDetail from './CampaignDetail'
 import Campaigns from './Campaigns'
-import { jsonResponse, page, renderWithProviders, stubFetch } from '../test-utils'
+import { jsonResponse, makeQueryClient, page, renderWithProviders, stubFetch } from '../test-utils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -84,6 +84,58 @@ describe('the campaign list', () => {
     )
     fireEvent.click(await screen.findByText('Spring'))
     expect(await screen.findByRole('heading', { name: 'Variant A' })).toBeInTheDocument()
+  })
+})
+
+describe('campaign result column visibility', () => {
+  const complaintFigures = {
+    recipients: 10, sent: 9, delivered: 8, failed: 0, excluded: 1, excluded_by_stage: { consent: 1 },
+    bounced: 0, complaints: 1, clicks_total: 0, unique_clickers: 0, click_rate: 0, unsubscribes: 0,
+  }
+  const complaintResults = {
+    campaign: complaintFigures,
+    variants: [{ id: 3, name: 'Variant A', channel: 'email', ...complaintFigures }],
+    unsubscribes_counted_since: STAMP,
+    unsubscribes_partial: false,
+  }
+
+  it('keeps a reported complaint visible with Delivery folded', async () => {
+    stubFetch({
+      'GET /campaigns/1/composition': () => jsonResponse(COMPOSITION),
+      'GET /campaigns/1/results': () => jsonResponse(complaintResults),
+    })
+    renderDetail()
+
+    expect(await screen.findByRole('columnheader', { name: 'Complaints' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Delivery' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('columnheader', { name: 'Recipients' })).not.toBeInTheDocument()
+  })
+
+  it('starts with Delivery folded after switching to a cached campaign', async () => {
+    const nextComposition = { ...COMPOSITION, campaign: { ...COMPOSITION.campaign, id: 2, name: 'Autumn' } }
+    const client = makeQueryClient()
+    client.setQueryData(['campaigns', 2, 'composition'], nextComposition)
+    client.setQueryData(['campaigns', 2, 'results'], complaintResults)
+    stubFetch({
+      'GET /campaigns/1/composition': () => jsonResponse(COMPOSITION),
+      'GET /campaigns/1/results': () => jsonResponse(complaintResults),
+      'GET /campaigns/2/composition': () => jsonResponse(nextComposition),
+      'GET /campaigns/2/results': () => jsonResponse(complaintResults),
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/campaigns/:id" element={<><Link to="/campaigns/2">Open Autumn</Link><CampaignDetail /></>} />
+      </Routes>,
+      { route: '/campaigns/1', client },
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delivery' }))
+    expect(screen.getByRole('columnheader', { name: 'Recipients' })).toBeVisible()
+    fireEvent.click(screen.getByRole('link', { name: 'Open Autumn' }))
+    expect(await screen.findByRole('heading', { name: 'Autumn' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Delivery' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('columnheader', { name: 'Complaints' })).toBeVisible()
+    expect(screen.queryByRole('columnheader', { name: 'Recipients' })).not.toBeInTheDocument()
   })
 })
 
