@@ -5,12 +5,14 @@ title: >-
   take, and what if the caller times out first
 status: To Do
 assignee: []
-created_date: '2026-10-11 12:26'
+created_date: '2026-10-11T12:26:00Z'
+updated_date: '2026-12-01T14:10:21Z'
 labels:
   - backend
+milestone: m-1
 dependencies: []
 type: chore
-ordinal: 210100
+ordinal: 200900
 ---
 
 ## Description
@@ -41,3 +43,9 @@ Related: task-127 (bulk send batching and send timing, parked, needs ADR), task-
 - [ ] #2 A caller that times out or disconnects mid-send is tested: the send's outcome and a retry's answer are recorded
 - [ ] #3 The result names whether task-127's worker boundary is needed now, with the numbers
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+<!-- SECTION:NOTES:END -->

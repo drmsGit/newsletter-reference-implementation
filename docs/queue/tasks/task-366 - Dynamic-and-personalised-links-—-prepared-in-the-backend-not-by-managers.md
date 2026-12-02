@@ -1,15 +1,17 @@
 ---
 id: TASK-366
-title: 'Dynamic and personalised links — prepared in the backend, not by managers'
+title: Dynamic and personalised links — prepared in the backend, not by managers
 status: To Do
 assignee: []
-created_date: '2026-10-11 19:10'
+created_date: '2026-10-11T19:10:00Z'
+updated_date: '2026-12-01T14:10:37Z'
 labels:
   - needs-adr
   - backend
+  - nice-2027
 dependencies: []
 type: decision
-ordinal: 305600
+ordinal: 223400
 ---
 
 ## Description
@@ -27,3 +29,9 @@ ordinal: 305600
 
 **Related.** task-365, task-134, task-294; ADR-183, ADR-154, ADR-194.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

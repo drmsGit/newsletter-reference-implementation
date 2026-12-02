@@ -3,12 +3,14 @@ id: TASK-103
 title: A `performance-notes.md` for latent scaling findings.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:35Z'
 labels:
   - docs
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 205600
+ordinal: 222900
 ---
 
 ## Description
@@ -21,4 +23,6 @@ ordinal: 205600
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 324, section "Features", position 56 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->

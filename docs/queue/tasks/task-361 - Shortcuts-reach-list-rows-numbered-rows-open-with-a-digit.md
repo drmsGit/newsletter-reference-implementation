@@ -3,12 +3,14 @@ id: TASK-361
 title: 'Shortcuts reach list rows: numbered rows open with a digit'
 status: To Do
 assignee: []
-created_date: '2026-10-11 10:02'
+created_date: '2026-10-11T10:02:00Z'
+updated_date: '2026-12-01T14:10:30Z'
 labels:
   - frontend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 209900
+ordinal: 221300
 ---
 
 ## Description
@@ -37,3 +39,9 @@ Keyboard accessibility as a whole is its own later session (agent memory: layout
 - [ ] #2 The row numbers show as hints while the hint key is held
 - [ ] #3 Digits typed into a field are never taken as shortcuts
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

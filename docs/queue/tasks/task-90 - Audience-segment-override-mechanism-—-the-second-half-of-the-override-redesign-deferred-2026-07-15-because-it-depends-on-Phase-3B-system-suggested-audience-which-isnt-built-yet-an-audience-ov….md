@@ -6,13 +6,14 @@ title: >-
   (system-suggested audience), which isn't built yet: an audience ov…
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-08 22:25'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:42Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 204300
+ordinal: 401100
 ---
 
 ## Description
@@ -27,4 +28,6 @@ ordinal: 204300
 Migrated 2026-09-27 from `docs/backlog.md` line 256, section "Features", position 43 in that section (top = do next). The description is the original entry, verbatim.
 
 2026-10-08 queue cleanup (backlog-sequencer run 3, verified by hand): the blocker named here is resolved. Phase 3B (the content-driven system-suggested audience, with recalculate) is marked done in the docs/playbook-strategy.md section 6 status table. The audience/segment override mechanism itself is still unbuilt.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

@@ -3,14 +3,15 @@ id: TASK-324
 title: 'Double opt-in has no entry point: nothing in the platform receives a signup'
 status: To Do
 assignee: []
-created_date: '2026-10-09 11:26'
-updated_date: '2026-10-11 20:44'
+created_date: '2026-10-09T11:26:00Z'
+updated_date: '2026-12-01T14:10:20Z'
 labels:
   - needs-adr
   - backend
+milestone: m-0
 dependencies: []
 type: decision
-ordinal: 300010
+ordinal: 200500
 ---
 
 ## Description
@@ -34,4 +35,6 @@ Related: task-56 (unsubscribe, the other half), task-135 (suppression and the CR
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-10-11, the user set the November 2026 presentations as the focus (docs/business/PRESENTATIONS-2026-11.md): at least the decision on double opt-in is wanted before the presentations (the build is for the own project later). Moved to the head of the Needs-ADR range.
+
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 <!-- SECTION:NOTES:END -->

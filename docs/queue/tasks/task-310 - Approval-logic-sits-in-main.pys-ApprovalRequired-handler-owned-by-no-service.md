@@ -1,14 +1,16 @@
 ---
 id: TASK-310
-title: 'Approval logic sits in main.py''s ApprovalRequired handler, owned by no service'
+title: Approval logic sits in main.py's ApprovalRequired handler, owned by no service
 status: To Do
 assignee: []
-created_date: '2026-10-08 22:45'
+created_date: '2026-10-08T22:45:00Z'
+updated_date: '2026-12-01T14:10:34Z'
 labels:
   - backend
+  - nice-2027
 dependencies: []
 type: chore
-ordinal: 205670
+ordinal: 222600
 ---
 
 ## Description
@@ -28,3 +30,9 @@ None of that is in `backend/app/approvals/service.py`. `main.py` is about 930 li
 
 **Not covered by task-237.** That task audits raw SQL strings and file paths; this is an ownership problem. ADR-142 section 4 governs the inbox.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

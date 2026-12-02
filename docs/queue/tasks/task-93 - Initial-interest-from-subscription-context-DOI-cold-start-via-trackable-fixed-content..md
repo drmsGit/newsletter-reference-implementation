@@ -5,12 +5,14 @@ title: >-
   fixed content.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:43Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 204600
+ordinal: 401600
 ---
 
 ## Description
@@ -23,4 +25,6 @@ ordinal: 204600
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 262, section "Features", position 46 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

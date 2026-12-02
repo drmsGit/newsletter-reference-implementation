@@ -6,8 +6,9 @@ Run `python3 .claude/scripts/queue_check.py` from the repo root. It reads every 
 It checks, mechanically:
 - a Done task still in `tasks/`, or an open one in `completed/`
 - duplicate task IDs, and filenames that disagree with their ID
-- duplicate ordinals, and ordinals outside the Bugs / Features / Needs ADR ranges
-- `needs-adr` tasks outside the Needs ADR range, and the reverse
+- duplicate ordinals, and ordinals outside the Bugs / Features / Needs ADR / After go-live ranges
+- `needs-adr` tasks in the Bugs range, and tasks in the Needs ADR range without the label (since 2026-12-01 a decision may sit in Features or After go-live, to follow `docs/business/ROADMAP-2027.md`'s timeline)
+- `after-golive` tasks outside the After go-live range (4xxxxx) and the reverse, and `nice-2027` tasks outside Features
 - dependencies, and `task-N` mentions in descriptions or notes, that point at no task
 - statuses, priorities, types and labels the config does not know
 - wikilinks in open tasks that do not resolve in the vault

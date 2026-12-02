@@ -3,12 +3,14 @@ id: TASK-380
 title: 'How-to: connecting a product catalogue so shops pick products by article id'
 status: To Do
 assignee: []
-created_date: '2026-10-15 20:37'
+created_date: '2026-10-15T20:37:00Z'
+updated_date: '2026-12-01T14:10:32Z'
 labels:
   - docs
+  - nice-2027
 dependencies: []
 type: docs
-ordinal: 210500
+ordinal: 221900
 ---
 
 ## Description
@@ -26,3 +28,9 @@ ordinal: 210500
 
 **Related.** task-112, task-120, task-294, task-366, task-364, task-379; ADR-166, ADR-183, ADR-197.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

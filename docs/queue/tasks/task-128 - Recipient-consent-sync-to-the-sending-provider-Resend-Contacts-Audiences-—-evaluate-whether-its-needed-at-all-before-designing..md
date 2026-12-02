@@ -5,14 +5,15 @@ title: >-
   evaluate whether it's needed at all before designing.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-09-27 14:29'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:51Z'
 labels:
   - needs-adr
   - backend
+  - after-golive
 dependencies: []
 type: decision
-ordinal: 301200
+ordinal: 403900
 ---
 
 ## Description
@@ -25,4 +26,6 @@ ordinal: 301200
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 457, section "Needs ADR", position 12 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

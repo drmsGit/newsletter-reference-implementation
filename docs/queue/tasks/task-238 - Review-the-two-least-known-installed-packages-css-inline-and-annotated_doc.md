@@ -3,14 +3,15 @@ id: TASK-238
 title: 'Review the two least-known installed packages: css-inline and annotated_doc'
 status: To Do
 assignee: []
-created_date: '2026-10-01 21:26'
-updated_date: '2026-10-08 19:11'
+created_date: '2026-10-01T21:26:00Z'
+updated_date: '2026-12-01T14:10:21Z'
 labels:
   - backend
+milestone: m-1
 dependencies: []
 priority: p3
 type: chore
-ordinal: 208900
+ordinal: 201000
 ---
 
 ## Description
@@ -25,3 +26,9 @@ ordinal: 208900
 - [ ] #2 For annotated_doc: the requiring parent package and the PyPI-to-repository link are confirmed
 - [ ] #3 The outcome is recorded on this task; no inventory file is added to docs unless the user asks
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+<!-- SECTION:NOTES:END -->

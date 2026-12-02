@@ -3,15 +3,16 @@ id: TASK-348
 title: 'Preference center: a page where a recipient chooses what they get'
 status: To Do
 assignee: []
-created_date: '2026-10-10 21:16'
-updated_date: '2026-10-11 10:02'
+created_date: '2026-10-10T21:16:00Z'
+updated_date: '2026-12-01T14:10:32Z'
 labels:
   - backend
   - frontend
+  - nice-2027
 dependencies: []
 priority: parked
 type: feature
-ordinal: 209500
+ordinal: 222000
 ---
 
 ## Description
@@ -37,4 +38,6 @@ Parked: it must be prioritised before anything else happens to it.
 - **deselecting** a category sets its affinity to 0, so the platform stops choosing it for them;
 - **selecting** a category gives it a push (an increase), so it is chosen more.
 Open for its design: whether a deselection is a hard exclusion or a score the engine may still raise again from later clicks; how the push is sized against learned signal (task-86, negative affinities, and the signal layer); and whether these corrections are recorded as signals of their own source, so the audit can tell what the recipient chose from what the engine learned. The categories shown come from the shared taxonomy (ADR-150's 2026-09-15 addendum); ADR-080 keeps the taxonomy human-governed.
+
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->

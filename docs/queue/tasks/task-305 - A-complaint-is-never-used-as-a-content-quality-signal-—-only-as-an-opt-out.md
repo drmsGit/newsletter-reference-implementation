@@ -3,12 +3,14 @@ id: TASK-305
 title: A complaint is never used as a content-quality signal — only as an opt-out
 status: To Do
 assignee: []
-created_date: '2026-10-08 22:21'
+created_date: '2026-10-08T22:21:00Z'
+updated_date: '2026-12-01T14:10:47Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 203950
+ordinal: 402800
 ---
 
 ## Description
@@ -29,3 +31,9 @@ The insight layer deliberately leaves complaints out today. `backend/app/insight
 
 Parked idea, not urgent. Its value appears once real sends have complaint volume. Source: task-70 (user, via the Delivery, Providers, Recipients interview prep and the business-interview baseline section F2).
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
+<!-- SECTION:NOTES:END -->

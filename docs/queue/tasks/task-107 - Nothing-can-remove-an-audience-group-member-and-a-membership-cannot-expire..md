@@ -5,13 +5,14 @@ title: >-
   (removal and the reason exist since task-295)
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-08 19:05'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:47Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 206000
+ordinal: 402700
 ---
 
 ## Description
@@ -36,4 +37,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 364, section "Features", positio
 2026-09-27: related — task-217 (a membership records no reason; external automation must say why this recipient).
 
 2026-10-06, task-293 interview: removing a member exists (DELETE /api/audience-groups/{id}/members/{recipient_id}) and the React editor will offer it, audited (task-295, task-297) — the title's 'nothing can remove a member' is stale. Expiry was not chosen: groups are temporary by design (ADR-123), so a hand-add lives as long as its group; the expiry question stays open, if it is wanted at all.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

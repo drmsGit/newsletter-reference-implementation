@@ -6,14 +6,15 @@ title: >-
   highly-engaged recipients (`operational_signals_for…
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-01 20:54'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:42Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 priority: p3
 type: feature
-ordinal: 204900
+ordinal: 401200
 ---
 
 ## Description
@@ -26,4 +27,6 @@ ordinal: 204900
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 273, section "Features", position 49 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

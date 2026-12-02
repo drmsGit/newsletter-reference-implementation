@@ -6,13 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-06T19:25:00Z'
-updated_date: '2026-11-30T15:36:06Z'
+updated_date: '2026-12-01T14:10:39Z'
 labels:
   - backend
   - needs-adr
+  - after-golive
 dependencies: []
 type: decision
-ordinal: 300350
+ordinal: 400300
 ---
 
 ## Description
@@ -61,4 +62,6 @@ ordinal: 300350
 - **An SSO login key** the source uses for deep links into the profile and for unsubscribe: storing it makes the email tool hold a credential. The platform's own unsubscribe token (ADR-191) removes one use; profile deep links are better minted short-lived by the source. Neither Store nor Pull: a finding for the interview's cluster C (proof and privacy).
 
 What this adds to the open decision: in this case nearly all selection data stays in the source, and the projection is smaller than `RecipientDB.attributes` invites. The one stored field the platform cannot enforce today is the blocking flag, which makes "a source-supplied exclusion in stage 3" a candidate requirement next to the attribute question.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

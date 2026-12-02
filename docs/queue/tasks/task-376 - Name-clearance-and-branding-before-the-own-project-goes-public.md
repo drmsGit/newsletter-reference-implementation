@@ -3,13 +3,14 @@ id: TASK-376
 title: Name clearance and branding before the own project goes public
 status: To Do
 assignee: []
-created_date: '2026-10-11 20:44'
-updated_date: '2026-10-11 20:56'
+created_date: '2026-10-11T20:44:00Z'
+updated_date: '2026-12-01T14:10:24Z'
 labels:
   - docs
+milestone: m-1
 dependencies: []
 type: decision
-ordinal: 201150
+ordinal: 201700
 ---
 
 ## Description
@@ -22,4 +23,6 @@ ordinal: 201150
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-10-11, later the same day: the user reopened the name, positioning first (task-375 before this). A naming round follows the positioning statement. The November presentations run under a neutral working name, switched in product.json with backend/scripts/rename_product.py (dry run first) before them; the user picks that working name. Details in the confidential naming record.
+
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 <!-- SECTION:NOTES:END -->

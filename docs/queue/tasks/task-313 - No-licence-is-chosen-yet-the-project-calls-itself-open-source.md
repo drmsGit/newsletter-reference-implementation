@@ -1,15 +1,16 @@
 ---
 id: TASK-313
-title: 'No licence is chosen, yet the project calls itself open-source'
+title: No licence is chosen, yet the project calls itself open-source
 status: To Do
 assignee: []
-created_date: '2026-10-09 07:06'
-updated_date: '2026-10-11 20:44'
+created_date: '2026-10-09T07:06:00Z'
+updated_date: '2026-12-01T14:10:19Z'
 labels:
   - docs
+milestone: m-0
 dependencies: []
 type: decision
-ordinal: 201130
+ordinal: 200200
 ---
 
 ## Description
@@ -40,4 +41,6 @@ A business decision, recorded in `docs/business/decisions/`, not an ADR. Then ad
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-10-11, the user set the November 2026 presentations as the focus (docs/business/PRESENTATIONS-2026-11.md): licensing options are what the agencies will ask about first.
+
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 <!-- SECTION:NOTES:END -->

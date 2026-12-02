@@ -1,14 +1,16 @@
 ---
 id: TASK-398
-title: 'Manager screens speak in labels, not internal names'
+title: Manager screens speak in labels, not internal names
 status: To Do
 assignee: []
-created_date: '2026-10-17 16:13'
+created_date: '2026-10-17T16:13:00Z'
+updated_date: '2026-12-01T14:10:29Z'
 labels:
   - frontend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 211200
+ordinal: 220900
 ---
 
 ## Description
@@ -23,3 +25,9 @@ From the UX audit of 2026-10-17 (docs/design/ux-audit-2026-10-17/FINDINGS.md, UX
 - [ ] #2 The exact machine form of a reason stays available behind a disclosure
 - [ ] #3 No manager-facing help text shows an internal field name or an ADR number
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

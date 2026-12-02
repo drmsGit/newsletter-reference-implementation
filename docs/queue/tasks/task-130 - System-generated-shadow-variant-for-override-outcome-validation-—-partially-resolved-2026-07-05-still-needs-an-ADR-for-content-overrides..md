@@ -5,14 +5,15 @@ title: >-
   resolved 2026-07-05, still needs an ADR for content overrides.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-09-27 14:29'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:46Z'
 labels:
   - needs-adr
   - backend
+  - after-golive
 dependencies: []
 type: decision
-ordinal: 301400
+ordinal: 402300
 ---
 
 ## Description
@@ -25,4 +26,6 @@ ordinal: 301400
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 461, section "Needs ADR", position 14 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

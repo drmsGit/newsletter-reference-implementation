@@ -5,13 +5,15 @@ title: >-
   set
 status: To Do
 assignee: []
-created_date: '2026-10-08 22:46'
+created_date: '2026-10-08T22:46:00Z'
+updated_date: '2026-12-01T14:10:35Z'
 labels:
   - needs-adr
   - backend
+  - nice-2027
 dependencies: []
 type: decision
-ordinal: 305400
+ordinal: 222700
 ---
 
 ## Description
@@ -34,3 +36,9 @@ ordinal: 305400
 - (b) Keep it report-only, and rely on the next slimmer sweep.
 - (c) Block F401 in `app/` only, excluding tests and scripts.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

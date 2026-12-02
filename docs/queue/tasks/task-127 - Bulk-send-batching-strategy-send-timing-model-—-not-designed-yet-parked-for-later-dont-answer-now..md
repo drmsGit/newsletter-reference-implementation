@@ -5,14 +5,15 @@ title: >-
   for later (don't answer now).
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-09-27 14:29'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:41Z'
 labels:
   - needs-adr
   - backend
+  - after-golive
 dependencies: []
 type: decision
-ordinal: 301100
+ordinal: 400900
 ---
 
 ## Description
@@ -25,4 +26,6 @@ ordinal: 301100
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 455, section "Needs ADR", position 11 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

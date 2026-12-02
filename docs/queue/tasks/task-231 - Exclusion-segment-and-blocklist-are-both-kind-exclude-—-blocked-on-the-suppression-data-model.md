@@ -5,16 +5,17 @@ title: >-
   suppression data model
 status: To Do
 assignee: []
-created_date: '2026-09-27 14:20'
-updated_date: '2026-10-01 20:54'
+created_date: '2026-09-27T14:20:00Z'
+updated_date: '2026-12-01T14:10:23Z'
 labels:
   - needs-adr
   - backend
+milestone: m-1
 dependencies:
   - TASK-135
 priority: p2
 type: decision
-ordinal: 302200
+ordinal: 201300
 ---
 
 ## Description
@@ -33,4 +34,6 @@ Source: [[Manager Workflow - design interview]] → What Cluster 4 produced (Q4.
 
 <!-- SECTION:NOTES:BEGIN -->
 Logged 2026-09-27 from the "What Cluster N produced" sections of the two design interviews, each gap re-verified against the code that day. The plan was reviewed and approved by the session that ran the interviews. Parked: not yet ranked by anyone.
+
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 <!-- SECTION:NOTES:END -->

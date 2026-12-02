@@ -4,11 +4,13 @@ title: A planned send says plainly that nothing has gone out until step 4 is pre
 status: To Do
 assignee: []
 created_date: '2026-11-26T12:39:21Z'
+updated_date: '2026-12-01T14:10:25Z'
 labels:
   - frontend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 211300
+ordinal: 220000
 ---
 
 ## Description
@@ -29,3 +31,9 @@ Not a duplicate: task-396 tells a campaign's status from its delivery's status, 
 - [ ] #2 The step-4 button names what happens for every provider, a mock send included (it is no longer only 'Send to N')
 - [ ] #3 A component test covers the planned-not-fired state for a mock and for a real provider
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

@@ -5,14 +5,15 @@ title: >-
   yet.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-16 14:47'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:22Z'
 labels:
   - needs-adr
   - backend
+milestone: m-1
 dependencies: []
 type: decision
-ordinal: 300150
+ordinal: 201100
 ---
 
 ## Description
@@ -35,4 +36,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 489, section "Needs ADR", positi
 2026-10-09 (business interview BF-SUB1, decided by the user; ADR-191 2026-10-09 addendum): every marketing mail carries an unsubscribe link whose token resolves through its delivery execution and brand rows (backend/app/subscriptions/service.py around :52-62). Any retention clean-up of delivery records must keep that lookup working for a minimum period; the period is to be set here.
 
 2026-10-16, from task-365 (the user: "when erasure is designed, ask that question again"). An open question to put to the user when erasure is designed, before deciding anything: since ADR-199 each delivery record keeps the personalised texts a recipient got (delivery_executions.delivery_record, key "personal", e.g. "Dear Ms Müller,"). Under ADR-154 point 2's default the executions are deleted with the person, which covers it. But should a company that takes the documented variation and keeps id-keyed activity be required to clear these values too? A sentence saying so was drafted into ADR-154's 2026-10-16 addendum and removed as undecided. See backend/app/privacy/README.md for what erasure must reach.
+
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 <!-- SECTION:NOTES:END -->

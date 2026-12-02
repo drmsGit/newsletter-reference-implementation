@@ -3,12 +3,14 @@ id: TASK-379
 title: 'How-to: keeping content records in step across brands'
 status: To Do
 assignee: []
-created_date: '2026-10-15 20:04'
+created_date: '2026-10-15T20:04:00Z'
+updated_date: '2026-12-01T14:10:26Z'
 labels:
   - docs
+  - nice-2027
 dependencies: []
 type: docs
-ordinal: 210400
+ordinal: 220200
 ---
 
 ## Description
@@ -18,3 +20,9 @@ ordinal: 210400
 
 **Related.** task-112, task-364 (the how-to on analytics), ADR-197, ADR-183, ADR-166, ADR-150.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

@@ -5,6 +5,7 @@
 > [[PRESENTATIONS-2026-11]]. This file stays as the record of the scope set
 > on 2026-08-22; its list of open gates and its view of the React client
 > are out of date (see `LAUNCH-GATES.md` for the gates).
+> Since 2026-12-01 the working plan is [[ROADMAP-2027]].
 
 Written 2026-08-22. Answers the ambiguity between BRIEF.md's two readings of
 "beta," using `docs/business/LAUNCH-GATES.md`, `POSITIONING.md`,

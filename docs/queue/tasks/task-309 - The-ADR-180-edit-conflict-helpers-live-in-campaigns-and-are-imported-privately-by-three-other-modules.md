@@ -5,12 +5,14 @@ title: >-
   privately by three other modules
 status: To Do
 assignee: []
-created_date: '2026-10-08 22:45'
+created_date: '2026-10-08T22:45:00Z'
+updated_date: '2026-12-01T14:10:34Z'
 labels:
   - backend
+  - nice-2027
 dependencies: []
 type: chore
-ordinal: 205660
+ordinal: 222500
 ---
 
 ## Description
@@ -27,3 +29,9 @@ ADR-180 (A Lock Is Advisory for a Person and Binding for a Machine) is platform-
 
 **What to do.** Move them to `backend/app/concurrency.py`, beside `backend/app/pagination.py`, which is the same kind of cross-cutting helper. Make `_expected` public under a real name, drop the duplicate `_stale`, and remove the function-local imports. The existing optimistic-concurrency tests (task-110 and the content, audience and override edits) cover the move.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

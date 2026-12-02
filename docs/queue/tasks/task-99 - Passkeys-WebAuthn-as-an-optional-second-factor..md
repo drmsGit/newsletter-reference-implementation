@@ -3,12 +3,14 @@ id: TASK-99
 title: Passkeys / WebAuthn as an optional second factor.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:48Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 205200
+ordinal: 403000
 ---
 
 ## Description
@@ -21,4 +23,6 @@ ordinal: 205200
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 279, section "Features", position 52 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

@@ -3,14 +3,15 @@ id: TASK-66
 title: Paid social is not declared as a channel yet.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-11 18:49'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:40Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 priority: parked
 type: feature
-ordinal: 201900
+ordinal: 400700
 ---
 
 ## Description
@@ -27,4 +28,6 @@ ordinal: 201900
 Migrated 2026-09-27 from `docs/backlog.md` line 206, section "Features", position 19 in that section (top = do next). The description is the original entry, verbatim.
 
 2026-10-11, the user: parked, like task-59, until there is a real need (and provider) to test against.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

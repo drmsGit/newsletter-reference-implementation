@@ -23,7 +23,8 @@ commercial product. Learnings feed the separate Condor use case.
     sorts by priority first, so always pass `--sort ordinal`:
     `backlog task list --status "To Do" --sort ordinal --plain`.
   - The old sections are ordinal ranges: 1xxxxx Bugs, 2xxxxx Features,
-    3xxxxx Needs ADR, 5xxxxx Done. Bugs outrank features of similar importance.
+    3xxxxx Needs ADR, 4xxxxx after go-live or only on demand (tier C of
+    `docs/business/ROADMAP-2027.md`, since 2026-12-01), 5xxxxx Done. Bugs outrank features of similar importance.
     Ordinals step by 100, so a new item slots between neighbours without
     renumbering them.
   - `priority` (P0–P3) is set only where an entry states one; `Parked` means

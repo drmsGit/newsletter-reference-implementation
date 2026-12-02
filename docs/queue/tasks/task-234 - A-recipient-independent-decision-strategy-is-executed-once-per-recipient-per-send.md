@@ -5,14 +5,15 @@ title: >-
   send
 status: To Do
 assignee: []
-created_date: '2026-09-29 18:29'
-updated_date: '2026-10-01 20:54'
+created_date: '2026-09-29T18:29:00Z'
+updated_date: '2026-12-01T14:10:25Z'
 labels:
   - backend
+milestone: m-2
 dependencies: []
 priority: p3
 type: chore
-ordinal: 205950
+ordinal: 202100
 ---
 
 ## Description
@@ -24,3 +25,9 @@ ordinal: 205950
 
 **Shape of the fix, not decided:** resolve a recipient-independent slot once per send and reuse the result for every recipient in it — a per-send cache keyed by slot, or resolving such slots before the recipient loop. Must keep the existing semantics that a shared resolution row is updated in place rather than duplicated (`decision/service.py:91`), and must not change when a personalised strategy (`requires_recipient=True`) is evaluated. **Unverified:** whether any other strategy with `requires_recipient=False` has side effects per call that callers rely on.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+<!-- SECTION:NOTES:END -->

@@ -3,15 +3,16 @@ id: TASK-312
 title: Retiring the frozen Jinja UI is undecided — no ADR records when or how it goes
 status: To Do
 assignee: []
-created_date: '2026-10-09 07:02'
-updated_date: '2026-10-09 07:03'
+created_date: '2026-10-09T07:02:00Z'
+updated_date: '2026-12-01T14:10:24Z'
 labels:
   - needs-adr
   - frontend
   - backend
+milestone: m-1
 dependencies: []
 type: decision
-ordinal: 305500
+ordinal: 201600
 ---
 
 ## Description
@@ -32,3 +33,9 @@ ordinal: 305500
 3. **The server-rendered sign-in, users and roles pages.** The React client signs in through its own JSON routes (`/auth/session/...` in `backend/app/auth/router.py`), so the `/ui/login` page is Jinja-only. User and role management under `/ui` need React screens, or a decision that they stay a platform-admin page, before Jinja can go.
 4. **Record it** as an ADR, through the adr-author agent: a decision about the end of the second plane, which ADR-170 left open.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+<!-- SECTION:NOTES:END -->

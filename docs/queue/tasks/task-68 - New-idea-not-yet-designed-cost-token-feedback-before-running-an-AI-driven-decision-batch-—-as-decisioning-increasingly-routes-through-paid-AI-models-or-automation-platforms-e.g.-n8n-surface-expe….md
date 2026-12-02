@@ -6,13 +6,14 @@ title: >-
   automation platforms (e.g. n8n), surface expe…
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-11 19:15'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:49Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 202100
+ordinal: 403200
 ---
 
 ## Description
@@ -27,4 +28,6 @@ ordinal: 202100
 Migrated 2026-09-27 from `docs/backlog.md` line 212, section "Features", position 21 in that section (top = do next). The description is the original entry, verbatim.
 
 2026-10-11, the user changed the scope: no cost display before running a batch is needed; running Condor in production showed how cheap the calls are. What is wanted instead is basic spend monitoring under Settings: what was spent today, yesterday and in the current budget period (the period exists since task-345, ADR-144 addendum 2026-10-11; settings.ai_budget_status already reports the period). An AI action that cannot run because of the spending limit keeps showing its warning, as today.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

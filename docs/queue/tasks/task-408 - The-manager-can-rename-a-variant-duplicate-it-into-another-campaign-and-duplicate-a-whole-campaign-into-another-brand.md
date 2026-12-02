@@ -6,11 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-01T08:21:56Z'
+updated_date: '2026-12-01T14:10:26Z'
 labels:
   - frontend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 211350
+ordinal: 220100
 ---
 
 ## Description
@@ -38,3 +40,9 @@ ordinal: 211350
 - [ ] #3 A campaign can be duplicated from the manager into its own or another brand, offering only the modes and brands GET /campaigns/{campaign_id}/duplicate-options returns
 - [ ] #4 After a cross-brand copy the manager sees the copied content records and every link that came across verbatim (url_carriers), so none is missed
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

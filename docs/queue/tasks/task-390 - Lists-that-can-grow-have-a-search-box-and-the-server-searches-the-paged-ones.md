@@ -1,18 +1,20 @@
 ---
 id: TASK-390
-title: 'Lists that can grow have a search box, and the server searches the paged ones'
+title: Lists that can grow have a search box, and the server searches the paged ones
 status: To Do
 assignee: []
-created_date: '2026-10-17 10:34'
+created_date: '2026-10-17T10:34:00Z'
+updated_date: '2026-12-01T14:10:27Z'
 labels:
   - frontend
   - backend
+  - nice-2027
 dependencies:
   - TASK-372
 references:
   - docs/design/HANDOFF.md
 type: feature
-ordinal: 201104
+ordinal: 220300
 ---
 
 ## Description
@@ -37,3 +39,9 @@ ordinal: 201104
 - [ ] #4 Each search says in the task notes which fields it matches, and tests cover a match that is not on the first page of a paged list
 - [ ] #5 It is recorded whether the ADR-185 envelope needed an addendum for the search term
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

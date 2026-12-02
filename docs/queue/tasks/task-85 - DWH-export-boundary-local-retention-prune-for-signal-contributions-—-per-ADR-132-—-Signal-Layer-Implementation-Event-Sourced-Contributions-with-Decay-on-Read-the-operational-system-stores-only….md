@@ -6,13 +6,14 @@ title: >-
   Decay-on-Read, the operational system stores only…
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-09 18:13'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:44Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 203800
+ordinal: 401700
 ---
 
 ## Description
@@ -27,4 +28,6 @@ ordinal: 203800
 Migrated 2026-09-27 from `docs/backlog.md` line 246, section "Features", position 38 in that section (top = do next). The description is the original entry, verbatim.
 
 2026-10-09 (interview-review triage, AI Layer design interview Q18; ADR-142:153-155 says the two decisions belong together): the fatigue check reads engagement history, so the configured fatigue window must fit inside the retention window chosen here. Whoever sets retention checks the fatigue setting, and vice versa.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

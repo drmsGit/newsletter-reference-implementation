@@ -3,12 +3,14 @@ id: TASK-362
 title: 'Decide which key shows the shortcut hints: Alt, Ctrl, or both'
 status: To Do
 assignee: []
-created_date: '2026-10-11 10:02'
+created_date: '2026-10-11T10:02:00Z'
+updated_date: '2026-12-01T14:10:30Z'
 labels:
   - frontend
+  - nice-2027
 dependencies: []
 type: decision
-ordinal: 210000
+ordinal: 221400
 ---
 
 ## Description
@@ -29,3 +31,9 @@ ordinal: 210000
 <!-- AC:BEGIN -->
 - [ ] #1 The hint key is decided, with its reason, and the code's comment says why
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

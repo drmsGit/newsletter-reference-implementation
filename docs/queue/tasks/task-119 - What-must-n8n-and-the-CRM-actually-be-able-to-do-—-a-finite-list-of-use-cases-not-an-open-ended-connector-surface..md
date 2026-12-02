@@ -5,14 +5,15 @@ title: >-
   not an open-ended connector surface.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-09 18:13'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:39Z'
 labels:
   - needs-adr
   - backend
+  - after-golive
 dependencies: []
 type: decision
-ordinal: 300300
+ordinal: 400400
 ---
 
 ## Description
@@ -29,4 +30,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 414, section "Needs ADR", positi
 2026-10-08 queue cleanup (backlog-sequencer run 3, verified by hand): related since today: task-53 (done 2026-10-08, ADR-166 addendum) lets an integration read back what its write permission covers, through the MACHINE_READS table in backend/app/auth/policy.py. Any finite list of what n8n and the CRM must be able to do can now include reading back recipients, content, campaigns and audiences. Derived data, such as activity and signals, still needs view.
 
 2026-10-09 (interview-review triage, Client Q5): the generated TypeScript client promises only that this checkout's client matches this checkout's server (ADR-170 point 5). Outside integrations get no compatibility promise from it. Whatever contract n8n and the CRM need, including what happens when a response's meaning changes but its shape does not, is part of this task's design.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

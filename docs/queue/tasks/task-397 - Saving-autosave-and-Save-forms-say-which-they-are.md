@@ -3,12 +3,14 @@ id: TASK-397
 title: 'Saving: autosave and Save forms say which they are'
 status: To Do
 assignee: []
-created_date: '2026-10-17 16:13'
+created_date: '2026-10-17T16:13:00Z'
+updated_date: '2026-12-01T14:10:28Z'
 labels:
   - frontend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 211100
+ordinal: 220800
 ---
 
 ## Description
@@ -23,3 +25,9 @@ From the UX audit of 2026-10-17 (docs/design/ux-audit-2026-10-17/FINDINGS.md, UX
 - [ ] #2 A Save button is enabled only when there is a change to save
 - [ ] #3 On a long Save form the Save action stays reachable without scrolling to the end
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

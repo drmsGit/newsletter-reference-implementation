@@ -5,14 +5,16 @@ title: >-
   nowhere
 status: To Do
 assignee: []
-created_date: '2026-10-09 18:13'
+created_date: '2026-10-09T18:13:00Z'
+updated_date: '2026-12-01T14:10:47Z'
 labels:
   - backend
   - frontend
+  - after-golive
 dependencies: []
 priority: parked
 type: feature
-ordinal: 209300
+ordinal: 402600
 ---
 
 ## Description
@@ -22,3 +24,9 @@ ordinal: 209300
 
 Filed on the user's decision in the 2026-10-09 interview-review triage, so the promise stays visible. Parked: it must be prioritised before anything else happens to it.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
+<!-- SECTION:NOTES:END -->

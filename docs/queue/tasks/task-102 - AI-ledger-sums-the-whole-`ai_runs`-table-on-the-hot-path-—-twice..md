@@ -3,12 +3,14 @@ id: TASK-102
 title: AI ledger sums the whole `ai_runs` table on the hot path — twice.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:35Z'
 labels:
   - backend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 205500
+ordinal: 222800
 ---
 
 ## Description
@@ -21,4 +23,6 @@ ordinal: 205500
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 322, section "Features", position 55 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->

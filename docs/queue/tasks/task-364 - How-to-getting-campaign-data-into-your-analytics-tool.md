@@ -3,12 +3,14 @@ id: TASK-364
 title: 'How-to: getting campaign data into your analytics tool'
 status: To Do
 assignee: []
-created_date: '2026-10-11 16:33'
+created_date: '2026-10-11T16:33:00Z'
+updated_date: '2026-12-01T14:10:32Z'
 labels:
   - docs
+  - nice-2027
 dependencies: []
 type: docs
-ordinal: 210200
+ordinal: 221800
 ---
 
 ## Description
@@ -33,3 +35,9 @@ ordinal: 210200
 - [ ] #1 A how-to chapter in docs/ explains the options for getting data into an analytics tool, without building any export
 - [ ] #2 It names where the data lives, the erasure obligation of ADR-154 point 4a, and the retention outlook
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

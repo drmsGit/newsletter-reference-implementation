@@ -5,13 +5,14 @@ title: >-
   "send hygiene / security before sending" concern.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-08 22:25'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:44Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 205700
+ordinal: 401800
 ---
 
 ## Description
@@ -60,4 +61,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 326, section "Features", positio
 2026-09-27: related — task-201 (required-field check before a send fires) and task-228 (post-render per-recipient 'nothing meaningful' skip, whose reason lands with the exclusion reasons).
 
 2026-10-08 queue cleanup (backlog-sequencer run 3, verified by hand): point (1), deduplication, is built: address deduplication is exclusion stage 1 in backend/app/delivery/exclusion.py:148-166, since 2026-09-29 (task-233). Point (3), suppression relayed from bounces, belongs to task-135. Point (2), double-send protection, and the rest still need checking against the send path. Also, the migration glued a second, finished entry onto the end of this description: the AI task registry, marked done 2026-09-18. It is not part of this task.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

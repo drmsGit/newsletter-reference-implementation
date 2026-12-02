@@ -1,14 +1,16 @@
 ---
 id: TASK-393
-title: 'Character shortcuts can be turned off, and pause while a dialog is open'
+title: Character shortcuts can be turned off, and pause while a dialog is open
 status: To Do
 assignee: []
-created_date: '2026-10-17 16:13'
+created_date: '2026-10-17T16:13:00Z'
+updated_date: '2026-12-01T14:10:31Z'
 labels:
   - frontend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 210700
+ordinal: 221500
 ---
 
 ## Description
@@ -23,3 +25,9 @@ From the UX audit of 2026-10-17 (docs/design/ux-audit-2026-10-17/FINDINGS.md, UX
 - [ ] #2 While a modal dialog is open, no shortcut acts on the page behind it
 - [ ] #3 Keys inside focused widgets (lists, menus, text fields) keep working when the shortcuts are off
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

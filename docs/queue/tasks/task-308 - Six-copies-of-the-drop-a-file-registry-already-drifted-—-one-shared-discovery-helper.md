@@ -5,13 +5,14 @@ title: >-
   helper
 status: To Do
 assignee: []
-created_date: '2026-10-08 22:45'
-updated_date: '2026-10-08 22:45'
+created_date: '2026-10-08T22:45:00Z'
+updated_date: '2026-12-01T14:10:34Z'
 labels:
   - backend
+  - nice-2027
 dependencies: []
 type: chore
-ordinal: 205650
+ordinal: 222400
 ---
 
 ## Description
@@ -36,3 +37,9 @@ ordinal: 205650
 
 Do it before task-104 adds the pre-send check registry.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

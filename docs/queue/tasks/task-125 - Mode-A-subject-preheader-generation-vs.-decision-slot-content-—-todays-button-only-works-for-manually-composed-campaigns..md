@@ -5,14 +5,15 @@ title: >-
   only works for manually composed campaigns.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-11 20:44'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:37Z'
 labels:
   - needs-adr
   - backend
+  - nice-2027
 dependencies: []
 type: decision
-ordinal: 300020
+ordinal: 223300
 ---
 
 ## Description
@@ -31,4 +32,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 449, section "Needs ADR", positi
 2026-10-11, the user, from task-60: a wholly different subject per recipient (A gets Welcome to the beach, B gets This city trip was mindblowing) is an AI case, not a rendering one; a few versions are separate variants with their own subject, and a fully dynamic email is an automation case. See the ADR-162 addendum of 2026-10-11.
 
 2026-10-11, the user set the November 2026 presentations as the focus (docs/business/PRESENTATIONS-2026-11.md): the demo shows AI suggestions and decision slots together, and today the suggestion only works for hand-composed campaigns, so this decision is needed before task-367 to task-370.
+
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->

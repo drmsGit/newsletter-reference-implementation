@@ -1,15 +1,16 @@
 ---
 id: TASK-65
-title: 'Which identifier a screen shows, and what it is called.'
+title: Which identifier a screen shows, and what it is called.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-08 22:23'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:36Z'
 labels:
   - frontend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 206900
+ordinal: 223000
 ---
 
 ## Description
@@ -34,4 +35,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 198, section "Features", positio
 - The React client already labels a variant by its name plus its channel, never by the global id: frontend/src/screens/CampaignDetail.tsx:148-151, VariantEditor.tsx:106-108, and ContentDetail.tsx:439-441.
 - The Jinja examples in this entry (campaign_detail.html, the f"Content {id}" titles) no longer matter, because the Jinja UI is frozen (docs/playbook-strategy.md:393).
 - What remains undecided is one identifier convention across the React screens: when an id belongs in a title, and whether a per-campaign index beats an id. That is a question for the separate React visual-design session, which has no task of its own yet. The entry's reasoning (a variant is what gets planned and sent, ADR-160 point 7) still applies there.
+
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->

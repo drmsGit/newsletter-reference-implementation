@@ -1,16 +1,17 @@
 ---
 id: TASK-207
-title: 'The facet model, including a facet-value mapping on duplicate_campaign'
+title: The facet model, including a facet-value mapping on duplicate_campaign
 status: To Do
 assignee: []
-created_date: '2026-09-27 14:20'
-updated_date: '2026-10-08 22:25'
+created_date: '2026-09-27T14:20:00Z'
+updated_date: '2026-12-01T14:10:41Z'
 labels:
   - backend
+  - after-golive
 dependencies: []
 priority: p3
 type: feature
-ordinal: 207200
+ordinal: 401000
 ---
 
 ## Description
@@ -37,4 +38,6 @@ Logged 2026-09-27 from the "What Cluster N produced" sections of the two design 
 2026-10-04 (task-263): the bind picker browses by category until facets exist. When this task lands, facets join the picker and the Content list as a second filter (ADR-175 addendum 2026-10-04). Its Settings-router dependency (task-49 gap C2) may be stale: backend/app/settings/router.py now exists. Verify before relying on it.
 
 2026-10-08 queue cleanup (backlog-sequencer run 3, verified by hand): the dependency named here is resolved. Settings has a JSON router, backend/app/settings/router.py, built with the SPA backend work, so gap C2 no longer exists. The facet model itself is still undesigned and unbuilt. Per the task-263 decisions of 2026-10-04, the bind picker will take facets as a second filter.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

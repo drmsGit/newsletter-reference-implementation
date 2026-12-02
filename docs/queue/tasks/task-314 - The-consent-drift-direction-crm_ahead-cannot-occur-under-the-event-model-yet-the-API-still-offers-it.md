@@ -5,13 +5,15 @@ title: >-
   the API still offers it
 status: To Do
 assignee: []
-created_date: '2026-10-09 07:22'
+created_date: '2026-10-09T07:22:00Z'
+updated_date: '2026-12-01T14:10:37Z'
 labels:
   - needs-adr
   - backend
+  - nice-2027
 dependencies: []
 type: decision
-ordinal: 300180
+ordinal: 223200
 ---
 
 ## Description
@@ -37,3 +39,9 @@ ordinal: 300180
 
 Related: task-135 (suppression and opt-out reasons) and task-246 (consent event notes). The same cleanup could name the "latest event wins" ordering once, which task-307's optional step 4 left undone.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

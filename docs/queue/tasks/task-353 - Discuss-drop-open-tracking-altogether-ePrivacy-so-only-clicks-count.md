@@ -3,13 +3,15 @@ id: TASK-353
 title: 'Discuss: drop open tracking altogether (ePrivacy), so only clicks count'
 status: To Do
 assignee: []
-created_date: '2026-10-10 22:02'
+created_date: '2026-10-10T22:02:00Z'
+updated_date: '2026-12-01T14:10:23Z'
 labels:
   - needs-adr
   - backend
+milestone: m-1
 dependencies: []
 type: decision
-ordinal: 300195
+ordinal: 201500
 ---
 
 ## Description
@@ -63,3 +65,9 @@ ordinal: 300195
 - docs/reference-deployment.md (provider settings);
 - playbook §5, 2026-07-05 (J1).
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+<!-- SECTION:NOTES:END -->

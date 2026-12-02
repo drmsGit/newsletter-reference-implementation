@@ -3,15 +3,17 @@ id: TASK-391
 title: The preview sheet's module list can be dragged to reorder the modules
 status: To Do
 assignee: []
-created_date: '2026-10-17 10:34'
+created_date: '2026-10-17T10:34:00Z'
+updated_date: '2026-12-01T14:10:27Z'
 labels:
   - frontend
+  - nice-2027
 dependencies:
   - TASK-372
 references:
   - docs/design/HANDOFF.md
 type: feature
-ordinal: 201107
+ordinal: 220400
 ---
 
 ## Description
@@ -32,3 +34,9 @@ ordinal: 201107
 - [ ] #4 After a drop the sheet shows the email in the new order; a save over somebody else's newer edit is refused and shown, never merged
 - [ ] #5 Tests cover a move up, a move down, a refused conflict and the envelope staying first
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

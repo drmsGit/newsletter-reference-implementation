@@ -5,14 +5,15 @@ title: >-
   MVP package).
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-10-11 08:42'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:51Z'
 labels:
   - backend
   - frontend
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 204700
+ordinal: 403800
 ---
 
 ## Description
@@ -36,4 +37,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 264, section "Features", positio
 2026-10-11 (ADR-194, decided by the user): the manager app's look no longer gets a separate palette in Settings. It reads accent colour, logo and font from the working brand's default brand profile, with a contrast guard (task-356). Email styling is now brand.css filled from the brand profile's fields (task-354). What remains here is the overall theming structure across stages, if anything.
 
 2026-10-11, revised: only the working brand's LOGO comes from its default profile (task-356). The app's palette and fonts stay one per installation, per the design draft in docs/design/DESIGN.md.
+
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 <!-- SECTION:NOTES:END -->

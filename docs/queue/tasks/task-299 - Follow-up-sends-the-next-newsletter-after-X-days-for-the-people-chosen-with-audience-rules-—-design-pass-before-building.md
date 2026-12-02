@@ -5,14 +5,16 @@ title: >-
   audience rules — design pass before building
 status: To Do
 assignee: []
-created_date: '2026-10-06 20:11'
+created_date: '2026-10-06T20:11:00Z'
+updated_date: '2026-12-01T14:10:38Z'
 labels:
   - backend
   - frontend
   - needs-adr
+  - after-golive
 dependencies: []
 type: decision
-ordinal: 305360
+ordinal: 400200
 ---
 
 ## Description
@@ -37,3 +39,9 @@ ordinal: 305360
 - [ ] #1 The follow-up send is designed with the user, after checking the code and the interviews, and recorded (ADR-169 addendum or final design pass)
 - [ ] #2 Build tasks are filed
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
+<!-- SECTION:NOTES:END -->

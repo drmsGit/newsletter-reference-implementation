@@ -5,14 +5,15 @@ title: >-
   selected where.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
-updated_date: '2026-09-27 14:29'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:20Z'
 labels:
   - needs-adr
   - backend
+milestone: m-1
 dependencies: []
 type: decision
-ordinal: 300700
+ordinal: 200700
 ---
 
 ## Description
@@ -25,4 +26,6 @@ ordinal: 300700
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 445, section "Needs ADR", position 7 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 <!-- SECTION:NOTES:END -->

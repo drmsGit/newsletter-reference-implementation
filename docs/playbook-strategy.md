@@ -840,6 +840,15 @@ Recorded in [[ADR-194 — Brand Profiles Carry an Email's Look, Texts and Legal 
 3. **Client-specific integration is part of the implementation project, not product work before it.** That means automated sends triggered from the CDP, push and in-app through their provider, and the two-way data exchange with the CDP, including web interest. Web interest comes in through the CDP; the platform gets no web tracker of its own.
 4. **Until the pilot, the working focus is to finish the base product and to get the own website and install running** (2026-10-11, point 3), so the own launch can line up with the client's go-live.
 
+### 2026-12-01 — Ready by implementation start, public at go-live; the queue in three tiers
+
+**Context:** the same day's decision set the pilot for summer 2027 and the base product and own install as the focus until then. The queue still carried the order of the November presentations. **Decided by the user:**
+1. **Everything is ready by implementation start** (target 2027-07-01): the starter package as a released version, the own install, the website, the playbook, the brand and the marketing plan.
+2. **The public launch — website, playbook, socials — comes at the pilot's go-live**, so it can show a real case.
+3. **The queue is split in three tiers:** musts by summer, nice-to-haves along the way, and items after go-live or only when a client asks or pays. Items that look droppable are archived only after the user confirms each one.
+
+The plan, its timeline and every task's tier are in [[ROADMAP-2027]].
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*
@@ -964,7 +973,11 @@ Not blocked by code — can be worked on alongside other phases.
 
 ---
 
-### Suggested next steps — updated 2026-10-03
+### Suggested next steps — updated 2026-12-01
+
+The working plan to the summer-2027 pilot is [[ROADMAP-2027]]: tier A by window (December decisions; install and data rules in January–February; what real subscribers need in March–April; release and launch preparation in May–June), tier B along the way, tier C after go-live. The queue's ordinals follow it.
+
+### Suggested next steps — updated 2026-10-03 (superseded by the list above; kept as the record of that day)
 
 The core loop has screens (see the two 2026-10-03 entries in §5). In rough order of value:
 

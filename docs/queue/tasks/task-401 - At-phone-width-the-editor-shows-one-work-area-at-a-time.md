@@ -3,12 +3,14 @@ id: TASK-401
 title: At phone width the editor shows one work area at a time
 status: To Do
 assignee: []
-created_date: '2026-10-17 16:13'
+created_date: '2026-10-17T16:13:00Z'
+updated_date: '2026-12-01T14:10:30Z'
 labels:
   - frontend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 211500
+ordinal: 221200
 ---
 
 ## Description
@@ -22,3 +24,9 @@ From the UX audit of 2026-10-17 (docs/design/ux-audit-2026-10-17/FINDINGS.md, UX
 - [ ] #1 At phone width the editor shows either the module list or one module, with Back between them
 - [ ] #2 The same holds for the other three-column screens, or the task says why not
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+<!-- SECTION:NOTES:END -->

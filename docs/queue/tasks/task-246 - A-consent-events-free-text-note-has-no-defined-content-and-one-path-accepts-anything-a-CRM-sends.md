@@ -5,13 +5,15 @@ title: >-
   anything a CRM sends
 status: To Do
 assignee: []
-created_date: '2026-10-03 09:47'
+created_date: '2026-10-03T09:47:00Z'
+updated_date: '2026-12-01T14:10:23Z'
 labels:
   - backend
   - needs-adr
+milestone: m-1
 dependencies: []
 type: decision
-ordinal: 300170
+ordinal: 201400
 ---
 
 ## Description
@@ -38,3 +40,9 @@ Related: task-136 (retention and erasure), task-225 (override reason as a code),
 - [ ] #2 The CRM sync input enforces that decision
 - [ ] #3 Whether and how notes are minimised on erasure is stated for task-136
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+<!-- SECTION:NOTES:END -->

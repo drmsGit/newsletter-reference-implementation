@@ -18,8 +18,13 @@ import re
 import sys
 from pathlib import Path
 
-# Ordinal ranges are the old docs/backlog.md sections (see CLAUDE.md).
-SECTIONS = {1: "Bugs", 2: "Features", 3: "Needs ADR"}
+# Ordinal ranges are the old docs/backlog.md sections (see CLAUDE.md), plus
+# 4xxxxx for tier C of docs/business/ROADMAP-2027.md (2026-12-01). Since then
+# order follows the roadmap's timeline, so a needs-adr decision may sit in
+# Features (tier A/B) or in the after-go-live range, not only in Needs ADR.
+SECTIONS = {1: "Bugs", 2: "Features", 3: "Needs ADR", 4: "After go-live"}
+NEEDS_ADR_BANDS = {2, 3, 4}
+AFTER_GOLIVE_BAND = 4
 DONE_BAND = 5
 AREA_LABELS = {"backend", "frontend", "docs"}
 TASK_REF = re.compile(r"\btask-(\d+)\b", re.IGNORECASE)
@@ -157,14 +162,24 @@ def check(repo):
             band = ordinal // 100000
             if band not in SECTIONS:
                 errors.append(f"{name(t)}: ordinal {ordinal} is outside the "
-                              f"Bugs / Features / Needs ADR ranges")
+                              f"Bugs / Features / Needs ADR / After go-live ranges")
             ordinals.setdefault(ordinal, []).append(t["id"])
-            needs_adr = "needs-adr" in fm.get("labels", [])
-            if needs_adr and band != 3:
+            task_labels = fm.get("labels", [])
+            needs_adr = "needs-adr" in task_labels
+            if needs_adr and band not in NEEDS_ADR_BANDS:
                 errors.append(f"{name(t)}: labelled needs-adr but ordered in "
                               f"{SECTIONS.get(band, band)}")
             if band == 3 and not needs_adr:
                 errors.append(f"{name(t)}: in the Needs ADR range without the needs-adr label")
+            after_golive = "after-golive" in task_labels
+            if after_golive and band != AFTER_GOLIVE_BAND:
+                errors.append(f"{name(t)}: labelled after-golive but ordered in "
+                              f"{SECTIONS.get(band, band)}")
+            if band == AFTER_GOLIVE_BAND and not after_golive:
+                errors.append(f"{name(t)}: in the After go-live range without the after-golive label")
+            if "nice-2027" in task_labels and band != 2:
+                errors.append(f"{name(t)}: labelled nice-2027 but ordered in "
+                              f"{SECTIONS.get(band, band)}")
 
         if not ttype:
             warnings.append(f"{name(t)}: no type")

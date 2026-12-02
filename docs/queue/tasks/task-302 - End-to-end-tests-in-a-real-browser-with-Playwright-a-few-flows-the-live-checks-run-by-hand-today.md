@@ -5,12 +5,14 @@ title: >-
   checks run by hand today
 status: To Do
 assignee: []
-created_date: '2026-10-08 18:59'
+created_date: '2026-10-08T18:59:00Z'
+updated_date: '2026-12-01T14:10:25Z'
 labels:
   - frontend
+milestone: m-2
 dependencies: []
 type: chore
-ordinal: 205805
+ordinal: 202600
 ---
 
 ## Description
@@ -50,3 +52,9 @@ ordinal: 205805
 - [ ] #2 Sign-in and test data are handled without anything that could exist in a deployment, and only the mock provider is used
 - [ ] #3 It runs locally with one command, and in CI once task-105's workflow exists
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+<!-- SECTION:NOTES:END -->

@@ -5,9 +5,11 @@ title: >-
   name, then reported as one that does not exist, until a page reload
 status: To Do
 assignee: []
-created_date: '2026-10-17 17:34'
+created_date: '2026-10-17T17:34:00Z'
+updated_date: '2026-12-01T14:10:17Z'
 labels:
   - frontend
+milestone: m-0
 dependencies: []
 type: bug
 ordinal: 100400

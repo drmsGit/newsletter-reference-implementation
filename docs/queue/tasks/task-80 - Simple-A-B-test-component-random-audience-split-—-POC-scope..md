@@ -3,13 +3,15 @@ id: TASK-80
 title: Simple A/B test component + random audience split — POC scope.
 status: To Do
 assignee: []
-created_date: '2026-09-27 13:57'
+created_date: '2026-09-27T13:57:00Z'
+updated_date: '2026-12-01T14:10:33Z'
 labels:
   - backend
   - frontend
+  - nice-2027
 dependencies: []
 type: feature
-ordinal: 203300
+ordinal: 222200
 ---
 
 ## Description
@@ -22,4 +24,6 @@ ordinal: 203300
 
 <!-- SECTION:NOTES:BEGIN -->
 Migrated 2026-09-27 from `docs/backlog.md` line 236, section "Features", position 33 in that section (top = do next). The description is the original entry, verbatim.
+
+2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->
