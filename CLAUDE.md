@@ -52,6 +52,12 @@ commercial product. Learnings feed the separate Condor use case.
     them, and run the suite on them. A test that fails because it exposes an
     open bug lands together with that bug's fix, as its failing test first —
     never on its own, which would turn `main` red.
+  - **Since 2026-12-02 this runs hourly** on the Mac mini as the scheduled
+    task `codex-intake`, following `.claude/commands/codex-intake.md`:
+    passing tests land on `main` locally (never pushed), bug fixes wait on
+    `codex-intake/*` branches for review, and work needing a decision waits
+    in `.claude/codex-intake/PROPOSALS.md` (gitignored) for triage. Check
+    those before doing the handoff by hand.
 - `docs/backlog.md` is a signpost to the queue since 2026-09-27. Never add to
   it. The last full version is `git show b70f432^:docs/backlog.md`; the "line
   N" in each migrated task's notes refers to that version. ADRs and agent

@@ -29,6 +29,9 @@ storage/snapshots/*.html
 # Claude Code — local (uncommitted) agent memory
 .claude/agent-memory-local/
 .claude/.DS_Store
+# Hourly Codex intake (/codex-intake): lock, run log, proposals, worktrees
+.claude/codex-intake/
+.claude/worktrees/
 backend/openapi.json
 
 # Codex's local copy of the Claude setup (agents, skills, AGENTS.md). Codex
