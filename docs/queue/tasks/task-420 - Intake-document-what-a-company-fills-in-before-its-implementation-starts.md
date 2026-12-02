@@ -1,0 +1,34 @@
+---
+id: TASK-420
+title: 'Intake document: what a company fills in before its implementation starts'
+status: To Do
+assignee: []
+created_date: '2026-12-02T15:48:48Z'
+labels:
+  - docs
+milestone: m-2
+dependencies:
+  - TASK-294
+  - TASK-374
+documentation:
+  - docs/business/ROADMAP-2027.md
+  - >-
+    docs/architecture/ADR/ADR-201 — An Adopter's Setup Session Changes Only the
+    Installation's Seams.md
+type: docs
+ordinal: 202850
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Roadmap 2027, tier A, raised by the user 2026-12-01. Before an implementation starts, the company fills in one document: its brands and brand profiles, legal details, languages, channels, blocks, categories, roles and who holds them, sending domain, hosting, expected volumes, and the master data it delivers — which CRM fields map to the stored projection, the customer identifier (including a composite key per brand), where opt-in is recorded per brand and channel, which source fields are empty in reality, which flag means never contact, and what the CDP hands over as audiences and as interests. Its master-data questions follow from task-294's decision. The document is the input of the AI-assisted setup session (task-421, ADR-201) and is needed just as much if the company's IT works without an AI. The Q2 2027 workshops with the pilot client are where it gets filled in, so it has to exist by April. Grows out of task-374's sketch.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A template exists with one section per seam ADR-201 names, plus master data, hosting and volumes, each with defined questions
+- [ ] #2 Every question says which file or setting its answer ends up in
+- [ ] #3 The master-data section follows task-294's decision: stored fields, fields left in the source, values carried or pulled
+- [ ] #4 A filled-in example for the own install exists
+<!-- AC:END -->

@@ -6,14 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-06T19:25:00Z'
-updated_date: '2026-12-01T14:10:39Z'
+updated_date: '2026-12-02T15:48:30Z'
 labels:
   - backend
   - needs-adr
-  - after-golive
+milestone: m-1
 dependencies: []
 type: decision
-ordinal: 400300
+ordinal: 201250
 ---
 
 ## Description
@@ -64,4 +64,6 @@ ordinal: 400300
 What this adds to the open decision: in this case nearly all selection data stays in the source, and the projection is smaller than `RecipientDB.attributes` invites. The one stored field the platform cannot enforce today is the blocking flag, which makes "a source-supplied exclusion in stage 3" a candidate requirement next to the attribute question.
 
 2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
+
+2026-12-02: moved from tier C to tier A (January–February 2027) by the user. The intake document for an implementation (task-420) asks for the master data a company must deliver, and its questions follow from this decision: which fields are stored, which stay in the source, which are carried or pulled. Without the minimum CRM fields an implementation cannot start. The client-specific mapping stays in the implementation project; the decision and the generic shape do not.
 <!-- SECTION:NOTES:END -->

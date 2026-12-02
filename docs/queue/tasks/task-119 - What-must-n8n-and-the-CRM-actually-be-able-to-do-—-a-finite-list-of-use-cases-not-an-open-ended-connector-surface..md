@@ -6,14 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:39Z'
+updated_date: '2026-12-02T15:48:30Z'
 labels:
   - needs-adr
   - backend
-  - after-golive
+  - nice-2027
 dependencies: []
 type: decision
-ordinal: 400400
+ordinal: 221980
 ---
 
 ## Description
@@ -32,4 +32,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 414, section "Needs ADR", positi
 2026-10-09 (interview-review triage, Client Q5): the generated TypeScript client promises only that this checkout's client matches this checkout's server (ADR-170 point 5). Outside integrations get no compatibility promise from it. Whatever contract n8n and the CRM need, including what happens when a response's meaning changes but its shape does not, is part of this task's design.
 
 2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
+
+2026-12-02: moved to tier B with task-294's move to tier A; it scopes the integration guide (task-413).
 <!-- SECTION:NOTES:END -->

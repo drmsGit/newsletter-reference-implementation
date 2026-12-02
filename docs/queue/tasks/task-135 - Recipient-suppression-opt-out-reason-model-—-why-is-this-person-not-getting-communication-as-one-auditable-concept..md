@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:22Z'
+updated_date: '2026-12-02T15:48:31Z'
 labels:
   - needs-adr
   - backend
@@ -32,4 +32,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 487, section "Needs ADR", positi
 2026-10-09 (interview review, Audience Q5, decided by the user): 'stop everything from this company' (ADR-191 decision 4) means the company, now and later. Today it writes one opt-out per existing brand x channel (backend/app/subscriptions/service.py:94-96), and fail-closed covers new brands and channels (no consent record, no marketing). The remaining gap belongs here: store the company-wide refusal, and make later automated grants (CRM sync, import) check it. A fresh opt-in by the person themselves still wins.
 
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+
+2026-12-02 (roadmap 2027): include a source-supplied exclusion in stage 3 of the ADR-163 exclusion stack. The pilot prospect's CRM carries an account flag marking protected or blocked accounts, which a regulated sender must keep out of personally addressed advertising; today stage 3 reads only provider-sourced suppression (task-294's 2026-11-30 note).
 <!-- SECTION:NOTES:END -->

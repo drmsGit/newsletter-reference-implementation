@@ -4,7 +4,7 @@ title: 'Sketch: how an installation and an implementation go'
 status: To Do
 assignee: []
 created_date: '2026-10-11T20:44:00Z'
-updated_date: '2026-12-01T14:10:19Z'
+updated_date: '2026-12-02T15:48:50Z'
 labels:
   - docs
 milestone: m-0
@@ -23,4 +23,6 @@ ordinal: 200300
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+
+2026-12-02: the intake document (task-420) grows out of this sketch.
 <!-- SECTION:NOTES:END -->

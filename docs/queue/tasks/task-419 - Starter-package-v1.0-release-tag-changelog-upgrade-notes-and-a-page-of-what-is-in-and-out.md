@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-01T14:10:04Z'
+updated_date: '2026-12-02T15:48:49Z'
 labels:
   - docs
   - backend
@@ -29,3 +30,9 @@ Roadmap 2027, tier A, opened 2026-12-01. The pilot client hosts the platform the
 - [ ] #2 A changelog and upgrade notes exist, including how migrations run
 - [ ] #3 A page lists what the starter package contains and what is left to an implementation project
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-02: v1.0 also ships the intake document (task-420), the AI setup session's instructions (task-421) and ADR-201's list of seams.
+<!-- SECTION:NOTES:END -->

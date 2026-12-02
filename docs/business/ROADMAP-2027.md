@@ -52,7 +52,8 @@ clearance has legal lead time nobody here controls.
 | An integration-fired send measured end to end (the CDP triggers will use this path) | task-363 |
 | Supply-chain review of the least-known packages | task-238 |
 | Deletion and retention policy | task-136 |
-| Suppression and opt-out reason model, and the exclusion/blocklist split it blocks | task-135, task-231 |
+| Suppression and opt-out reason model, and the exclusion/blocklist split it blocks; includes a blocking flag from the source as an exclusion | task-135, task-231 |
+| Customer master data: which fields are stored, which stay in the CRM or CDP, which are carried or pulled. The intake document's questions follow from it — moved from tier C on 2026-12-02 | task-294 |
 | What a consent note may hold; the stance on open tracking | task-246, task-353 |
 | When and how the frozen Jinja UI goes — a package someone else runs should have one UI | task-312 |
 | Naming round and clearance, started as soon as the statement is adopted | task-376 |
@@ -62,22 +63,36 @@ clearance has legal lead time nobody here controls.
 | What | Task |
 |---|---|
 | Benchmark at 10k–100k recipients — a B2C client's IT will ask; it also decides whether batching (task-127) becomes a must | task-106, task-234 |
-| Double opt-in endpoint, built | new |
-| Erasure of a person, built to the policy | new |
-| Abuse protection for a public signup form | new |
-| Sending domain: SPF, DKIM, DMARC, public webhook URL | new |
+| Declared attributes: which CRM fields an installation stores, and how audience rules use them | task-422 |
+| Double opt-in endpoint, built | task-409 |
+| Erasure of a person, built to the policy | task-411 |
+| Abuse protection for a public signup form | task-410 |
+| Sending domain: SPF, DKIM, DMARC, public webhook URL | task-412 |
 | End-to-end browser tests of the core flow, so upgrades can be checked by the client's IT | task-302 |
-| Playbook: two or three client cases mapped to the pillars, the pilot anonymised as one (gate 9) | new |
-| Brand identity, once the name is cleared | new |
+| Playbook: two or three client cases mapped to the pillars, the pilot anonymised as one (gate 9) | task-414 |
+| Brand identity, once the name is cleared | task-416 |
+| Intake document: what a company fills in before its implementation, master data included — ready for the Q2 workshops | task-420 |
 
 ### May–June 2027 — release and launch preparation
 
 | What | Task |
 |---|---|
-| Marketing strategy: messages, channels, content calendar, launch sequence | new |
-| Own website on the own install, signup through double opt-in | new |
-| Playbook written (Phase 4C), ready to publish at go-live | new |
-| Starter package v1.0: release tag, changelog, upgrade notes, a page of what is in and out | new |
+| AI setup session: a prepared prompt that works through the intake document, bounded by ADR-201, tried on the own install in May | task-421 |
+| Marketing strategy: messages, channels, content calendar, launch sequence | task-417 |
+| Own website on the own install, signup through double opt-in | task-418 |
+| Playbook written (Phase 4C), ready to publish at go-live | task-415 |
+| Starter package v1.0: release tag, changelog, upgrade notes, a page of what is in and out, the intake document and the setup instructions | task-419 |
+
+### The setup session, and what it may change
+
+Added 2026-12-02 at the user's suggestion: no click-through wizard, but a
+prepared prompt. The company fills in the intake document (task-420), posts
+it with the prompt to its AI assistant, and the assistant works through it
+and opens a first setup session that turns the starter package into the
+company's setup. Without an AI, the company's IT works through the same
+document. [[ADR-201 — An Adopter's Setup Session Changes Only the Installation's Seams]]
+(proposed) keeps the result upgradeable: the session changes only the
+installation's seams, and a need no seam meets becomes a written gap.
 
 ### Marketing, roughly
 
@@ -97,8 +112,8 @@ Picked up between tier-A work when there is room. None blocks the pilot.
   task-395, task-396, task-397, task-398, task-399, task-400, task-401,
   task-361, task-362, task-393, task-108, task-92.
 - **How-tos:** task-379 first (content across brands — the pilot is
-  multi-brand), then task-364, task-380, and a new integration guide for a
-  website, a CRM and n8n.
+  multi-brand), then task-364, task-380, and the integration guide for a
+  website, a CRM and n8n (task-413, scoped by task-119).
 - **Product:** task-348 (preference centre — decide in April whether the
   client wants it at go-live), task-230 (shareable preview link), task-80
   (A/B; brand profiles make design tests cheap), task-89 (bulk remove).
@@ -111,8 +126,8 @@ Picked up between tier-A work when there is room. None blocks the pilot.
 ## Tier C — after go-live, or when a client asks or pays
 
 **Belongs to an implementation project, not to the product before it:**
-task-59 (inbound push), task-299 (follow-up sends), task-294, task-119,
-task-120, task-84 (CDP, sales and conversion data), task-66, task-335 (more
+task-59 (inbound push), task-299 (follow-up sends), task-120, task-84 (sales and conversion
+data; the client's field mapping itself goes in its intake document), task-66, task-335 (more
 channels).
 
 **By go-live it should be clear whether the starter package needs it, or only
@@ -135,6 +150,11 @@ asked for).
 
 ## Gaps this file opened as tasks
 
-Sending domain; abuse protection for a public form; the double opt-in build;
-the erasure build; the integration guide; playbook cases (4B) and writing
-(4C); brand identity; marketing strategy; the own website; the v1.0 release.
+2026-12-01: sending domain (task-412); abuse protection for a public form
+(task-410); the double opt-in build (task-409); the erasure build
+(task-411); the integration guide (task-413); playbook cases (task-414) and
+writing (task-415); brand identity (task-416); marketing strategy
+(task-417); the own website (task-418); the v1.0 release (task-419).
+
+2026-12-02: the intake document (task-420), the AI setup session
+(task-421), declared attributes (task-422), and ADR-201.
