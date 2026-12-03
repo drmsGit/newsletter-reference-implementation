@@ -849,6 +849,17 @@ Recorded in [[ADR-194 — Brand Profiles Carry an Email's Look, Texts and Legal 
 
 The plan, its timeline and every task's tier are in [[ROADMAP-2027]].
 
+### 2026-12-03 — The code is Apache-2.0, the docs are CC BY 4.0
+
+**Context:** the project called itself open-source without a licence, so nobody outside had any right to reuse it (task-313). [[ROADMAP-2027]] puts the licence first among what agencies and client IT ask. The options were weighed against the business model, where agencies tailor forks, clients self-host, and the revenue is the playbook, the starter package and workshops, never hosting. The comparison was Apache-2.0, MIT, MPL-2.0, AGPL-3.0 and source-available licences (BSL/FSL), each scored against the project's ideals. A check of the installed dependencies found no GPL. Every runtime dependency is permissive, apart from `psycopg2-binary` (LGPL-3.0) and `certifi` (MPL-2.0), both used unmodified, so no dependency ruled out any option. The comparison was written by an AI assistant and is not legal advice. **Decided by the user:**
+1. **The code is licensed under Apache-2.0.** Agencies can deliver tailored forks on any terms, client legal departments know the licence and its explicit patent grant, and §6 grants no trademark rights while the name is not cleared.
+2. **Everything under `docs/`, the playbook and the ADRs included, is licensed under CC BY 4.0.** Agencies may reuse it commercially with attribution, and the credit travels with it. The playbook can still be sold as an edition, since the licence is not exclusive.
+3. **The copyright holder is Diede Slembrouck**, named in `NOTICE` and `docs/LICENSE`.
+4. **AGPL-3.0 was rejected knowingly.** The user weighed that, under Apache-2.0, a large vendor (Salesforce or Selligent were named) could copy code into a closed hosted product without any user ever seeing a licence notice. Apache's notice duty applies only when copies are handed on. AGPL would deter that, but its friction lands on every agency and client IT department, while the vendor case is unlikely. What a vendor would want is the architecture, which lives in the published docs, and copyright protects no ideas under any licence. The protection that is left is the name, which a clone may not carry, and the expertise behind the playbook.
+5. **The door stays open.** While the user is the sole author, future versions can take another licence; released versions keep theirs. If that flexibility should survive outside contributions, a contributor agreement has to be in place before the first one arrives.
+
+The seed texts and the demo images were generated with ChatGPT and ship under these licences. Whether AI output is protected by copyright at all is unsettled. Have the choice checked by a lawyer before the first outside release.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*

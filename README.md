@@ -15,8 +15,8 @@ product. The decisions are the deliverable; the code shows they hold up.
 **Status: a local proof of concept.** It runs on a developer machine against a
 mock email provider by default. Installation, deployment and hosting are
 deliberately not started. "Omnichannel Orchestration Reference" is a neutral
-working title; the product has no brand yet, and no licence has been chosen
-(see below).
+working title; the product has no brand yet. The code is licensed under
+Apache-2.0 and the documentation under CC BY 4.0 (see below).
 
 ## What is here
 
@@ -74,4 +74,10 @@ code and enforces nothing unless the fork's repository requires it.
 
 ## Licence
 
-Not chosen yet; this is an open decision.
+- **Code** (everything outside `docs/`): [Apache License 2.0](LICENSE). Keep
+  [`NOTICE`](NOTICE) with every copy you hand on.
+- **Documentation** (everything under `docs/`, the playbook and the ADRs
+  included): [Creative Commons Attribution 4.0 International](docs/LICENSE).
+
+Neither licence grants rights to the product name. Decided 2026-12-03; the
+reasons are in `docs/playbook-strategy.md`, §5.
