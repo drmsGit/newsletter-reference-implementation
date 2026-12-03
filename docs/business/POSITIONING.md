@@ -1,7 +1,47 @@
 # Positioning — gate state
 
-**Status: no statement adopted.** This is the single named blocker on public
-beta and on Phase 4C (write & publish). It is not blocked on features.
+**Status: statement adopted 2026-12-03** (task-375; decision log in
+`docs/playbook-strategy.md` §5, 2026-12-03). Gate 1 is closed, with one
+condition on public use below.
+
+## The adopted statement (2026-12-03)
+
+> For agencies and freelancers who build email marketing for mid-sized
+> companies, [Product] is a single-tenant platform that runs on the client's
+> own infrastructure and keeps the core in the client's hands: content and
+> campaigns, and each automated content choice with a written reason. The
+> client's CRM stays the customer record; consent is checked before every
+> marketing send, per brand. The sending service and the AI sit behind
+> written contracts, with one real provider and a mock each. The design
+> decisions behind the code are written down, so the agency can tailor it
+> and explain it to the client.
+
+`[Product]` is the name the naming round (task-376) chooses; until then
+`product.json` holds the working title.
+
+**Conditions on public use:**
+- **"tailor" is not said in public until the licence grants that right**
+  (task-313). Until then the last clause ends "…written down, so the agency
+  can explain it to the client."
+- **The demo must not contradict the consent clause:** task-404 (the demo's
+  unsubscriber stays reachable) is fixed before the statement is shown
+  beside a demo.
+- **Wording that may grow only with code:** "per brand" becomes "per brand
+  and channel" when a second channel sends for real; "one real provider and
+  a mock each" changes when a second real provider exists. "Before every
+  marketing send" is deliberate: transactional profiles skip the opt-in
+  check (ADR-195).
+
+**What it answers, and what it does not.** It survived two rounds of
+`positioning-critic` (2026-12-03). The first draft claimed consent stayed
+in the client's system and the CRM was a replaceable part, which
+contradicts [[ADR-120 — CRM as Customer Source of Truth]]: the CRM owns
+consent, the platform enforces it. The remaining strongest objection is
+maturity ("Mautic is licensed, self-hosted and proven today"); it is not
+fatal because the statement claims no maturity, and its differentiators
+(a stored reason per automated pick, a written design record) are ones
+Mautic does not offer. The drafts and both critiques are in the gitignored
+`docs/business/decisions/positioning-drafts-2026-12.md`.
 
 ## What is settled
 The *axis* is decided, even though the sentence is not. Recorded across
@@ -58,3 +98,7 @@ superseding rather than editing when it changes.
   result and **held**: designed-and-accepted does not count as demonstrable, so
   the omni-channel sharpening stays out of the headline. Gate still open — no
   statement adopted.
+- 2026-12-03 — statement adopted (draft D3 of four, after two critic rounds),
+  agencies first as rule 1 says, the demo's "the company keeps the core" as
+  the claim. Gate 1 closed. To change it, supersede: write the new statement
+  with its date above and move this one here.

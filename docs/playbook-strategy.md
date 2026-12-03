@@ -849,6 +849,18 @@ Recorded in [[ADR-194 — Brand Profiles Carry an Email's Look, Texts and Legal 
 
 The plan, its timeline and every task's tier are in [[ROADMAP-2027]].
 
+### 2026-12-03 — The positioning statement is adopted; launch gate 1 closed
+
+**Context:** the critical path to the summer-2027 pilot runs positioning → name → brand identity → website, and no statement had been adopted (task-375). The November agency talks gave no signal on the positioning; the first pilot (2026-12-01) came straight from a multi-brand company, not through an agency. Four drafts were written and stress-tested twice with `positioning-critic`. **Decided by the user:**
+1. **Agencies and freelancers stay the primary audience**, as rule 1 of `POSITIONING.md` says. The company that buys directly is served by the same statement, not addressed first.
+2. **The claim is the pilot demo's opening line: the company keeps the core.** The adopted statement, in `POSITIONING.md`:
+   > For agencies and freelancers who build email marketing for mid-sized companies, [Product] is a single-tenant platform that runs on the client's own infrastructure and keeps the core in the client's hands: content and campaigns, and each automated content choice with a written reason. The client's CRM stays the customer record; consent is checked before every marketing send, per brand. The sending service and the AI sit behind written contracts, with one real provider and a mock each. The design decisions behind the code are written down, so the agency can tailor it and explain it to the client.
+3. **The CRM is not a replaceable part, and consent is enforced, not owned.** The first draft said both, and contradicted [[ADR-120 — CRM as Customer Source of Truth]]; the critic called it fatal.
+4. **Adopted now, with conditions on public use.** "Tailor" is not said publicly until the licence grants it (task-313). Task-404 is fixed before the statement stands beside a demo. "Per brand" grows to "per brand and channel" only when a second channel sends.
+5. **"Multi-brand" is left out of the audience**, though the pilot is multi-brand: it narrowed the audience without a reason.
+
+Gate 1 is closed in `LAUNCH-GATES.md`. The naming round (task-376) can start; the name should carry this statement. Task-375's second half, the playbook's strategy and structure (gate 8), stays open.
+
 ### 2026-12-03 — The code is Apache-2.0, the docs are CC BY 4.0
 
 **Context:** the project called itself open-source without a licence, so nobody outside had any right to reuse it (task-313). [[ROADMAP-2027]] puts the licence first among what agencies and client IT ask. The options were weighed against the business model, where agencies tailor forks, clients self-host, and the revenue is the playbook, the starter package and workshops, never hosting. The comparison was Apache-2.0, MIT, MPL-2.0, AGPL-3.0 and source-available licences (BSL/FSL), each scored against the project's ideals. A check of the installed dependencies found no GPL. Every runtime dependency is permissive, apart from `psycopg2-binary` (LGPL-3.0) and `certifi` (MPL-2.0), both used unmodified, so no dependency ruled out any option. The comparison was written by an AI assistant and is not legal advice. **Decided by the user:**

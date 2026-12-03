@@ -39,7 +39,8 @@ optional starter package, workshops/consulting) — not the software alone.
   chooses provider, residency and retention. We supply the mechanisms.
 
 ## Where it stands
-Public beta blocked on: positioning statement.
+Positioning statement adopted 2026-12-03 (`POSITIONING.md`); which gates
+still block public beta is in `LAUNCH-GATES.md`.
 Early publishing is the SEO strategy — content is not marketing for the
 launch, it is the launch.
 

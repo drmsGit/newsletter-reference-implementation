@@ -4,7 +4,7 @@ title: Positioning statement and playbook strategy, before any own install
 status: To Do
 assignee: []
 created_date: '2026-10-11T20:44:00Z'
-updated_date: '2026-12-01T14:10:18Z'
+updated_date: '2026-12-03T18:01:22Z'
 labels:
   - docs
 milestone: m-0
@@ -25,4 +25,6 @@ ordinal: 200100
 2026-10-11: now also the first step of the naming round (task-376): the user reopened the product name, and the name should carry the positioning.
 
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+
+2026-12-03: positioning statement adopted (draft D3 after two positioning-critic rounds); recorded in docs/business/POSITIONING.md and the playbook decision log §5 (2026-12-03); launch gate 1 closed with conditions (task-313 before 'tailor' goes public, task-404 before it stands beside a demo). Drafts and critiques in the gitignored docs/business/decisions/positioning-drafts-2026-12.md. Still open in this task: the playbook strategy and structure (gate 8). The naming round (task-376) is unblocked.
 <!-- SECTION:NOTES:END -->
