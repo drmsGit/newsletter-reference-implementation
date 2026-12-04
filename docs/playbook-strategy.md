@@ -25,11 +25,11 @@
 
 Derived from recurring client complaints, mostly from companies using Salesforce:
 
-| Client pain | Architectural answer | Key ADRs |
-|---|---|---|
-| "I can't see what and why the system is doing it" | Explainable decision resolution, snapshot reconstruction, signals instead of black-box ML | ADR-085, ADR-062, ADR-110–113 |
-| "Anything complex (dynamic content, AI) needs developers" | Modular, convention-based extension points — drop a file following a contract, the system picks it up (plugin-style, not no-code) | ADR-040/041 (override/guideline layer), decision strategy modules |
-| "Standards don't fit my workflow, I build workarounds everywhere" | Architecture built on principles, not a fixed tech stack — IT can implement in whatever language/stack fits, as long as the contracts are honored | Cross-cutting; modular monolith approach |
+| Client pain                                                       | Architectural answer                                                                                                                              | Key ADRs                                                          |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| "I can't see what and why the system is doing it"                 | Explainable decision resolution, snapshot reconstruction, signals instead of black-box ML                                                         | ADR-085, ADR-062, ADR-110–113                                     |
+| "Anything complex (dynamic content, AI) needs developers"         | Modular, convention-based extension points — drop a file following a contract, the system picks it up (plugin-style, not no-code)                 | ADR-040/041 (override/guideline layer), decision strategy modules |
+| "Standards don't fit my workflow, I build workarounds everywhere" | Architecture built on principles, not a fixed tech stack — IT can implement in whatever language/stack fits, as long as the contracts are honored | Cross-cutting; modular monolith approach                          |
 
 This mapping is the spine of the playbook: every chapter should open with the client quote, then the principle, then the ADR, then code, then the deliberate extension point ("Ausblick"), then a real case study.
 
