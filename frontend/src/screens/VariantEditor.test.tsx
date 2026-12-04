@@ -118,6 +118,36 @@ async function edit(label: string, value: string) {
 }
 
 describe('the variant editor', () => {
+  it('replaces a prior approval link with the blocked run’s own message (task-403)', async () => {
+    const { handlers } = server()
+    const message = 'No published prompt for this task — publish one in Settings.'
+    const heldRun = {
+      run_id: 70, status: 'ok', created_at: T(0), provider: 'mock', model: 'mock-1', prompt_version: 2,
+      input_tokens: 100, output_tokens: 20, reply: '', message: null, pending_action_id: 9,
+      notices: [], options: [{ subject: 'Lisbon awaits', preheader: '' }],
+    }
+    const blockedRun = {
+      ...heldRun, run_id: 71, status: 'blocked', created_at: T(1), prompt_version: null,
+      input_tokens: 0, output_tokens: 0, message, pending_action_id: null, options: [],
+    }
+    let runs: Array<typeof heldRun | typeof blockedRun> = [heldRun]
+    open({
+      ...handlers,
+      'GET /campaigns/variants/3/suggestions': () => jsonResponse(runs),
+      'POST /campaigns/variants/3/suggest-subject': () => {
+        runs = [blockedRun, heldRun]
+        return jsonResponse({ outcome: 'inline', message, ai_run_id: 71, pending_action_id: null })
+      },
+    })
+
+    expect(await screen.findByRole('link', { name: 'Open it in Approvals' })).toHaveAttribute('href', '/approvals/9')
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest with AI' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.queryByRole('link', { name: 'Open it in Approvals' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Use / })).not.toBeInTheDocument()
+  })
+
   it('marks a module a decision slot fills as the slot, by its name (task-372, decision 11)', async () => {
     const { state, handlers } = server()
     // The hero is filled per recipient: the system picks, not a person.
