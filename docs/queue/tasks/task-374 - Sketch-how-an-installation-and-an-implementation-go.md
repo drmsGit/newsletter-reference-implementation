@@ -1,14 +1,16 @@
 ---
 id: TASK-374
 title: 'Sketch: how an installation and an implementation go'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-10-11T20:44:00Z'
-updated_date: '2026-12-03T17:46:30Z'
+updated_date: '2026-12-04T12:08:43Z'
 labels:
   - docs
 milestone: m-0
 dependencies: []
+documentation:
+  - docs/business/INSTALL-AND-IMPLEMENTATION.md
 type: docs
 ordinal: 200300
 ---
@@ -27,4 +29,12 @@ ordinal: 200300
 2026-12-02: the intake document (task-420) grows out of this sketch.
 
 2026-12-03: draft written in docs/business/INSTALL-AND-IMPLEMENTATION.md, checked against the code; under review with the user.
+
+2026-12-04: reviewed with the user. Estimates kept for now (2-4 IT days, 6-12 weeks to first send); they are updated per company. An interactive first-session sheet built from both docs (checkboxes and inputs, nothing stored) is a private artifact: https://claude.ai/artifact/USugxPXqVY98pheArQt2Yq — a feel for how the intake session could run, feeding task-420.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Wrote docs/business/INSTALL-AND-IMPLEMENTATION.md: the shape of an install (one per company, brands inside, self-hosted), where every kind of data lives and what leaves the box, an install table for IT with what is built today and estimates, the implementation steps with who does what, and the gaps (no container image, health endpoint, bulk import, backups, erasure, retention). Checked against the code on 2026-12-03. Estimates are not measured; they are replaced once task-347 has been run.
+<!-- SECTION:FINAL_SUMMARY:END -->
