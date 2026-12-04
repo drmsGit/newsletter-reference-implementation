@@ -2,6 +2,7 @@
   "name": "manager-client",
   "private": true,
   "version": "0.0.0",
+  "license": "Apache-2.0",
   "type": "module",
   "description": "The manager client for this reference architecture. Plain React SPA per ADR-170; dependencies per ADR-173. Deliberately not named after the product, whose name is provisional and lives in product.json at the repository root -- see src/branding.ts.",
   "scripts": {

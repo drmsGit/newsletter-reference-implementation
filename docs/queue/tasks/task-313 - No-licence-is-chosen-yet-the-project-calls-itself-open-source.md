@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-09T07:06:00Z'
-updated_date: '2026-12-03T17:59:45Z'
+updated_date: '2026-12-03T18:04:26Z'
 labels:
   - docs
 milestone: m-0
@@ -61,6 +61,8 @@ Dependency check (2026-12-03): 58 locked Python packages and 608 npm packages. N
 The options were laid out in a comparison page for the user, the Code Licence Guide (https://claude.ai/artifact/2jWJiLrZuBdCFyBMdgtEbo, private). The user chose Apache-2.0 for code and CC BY 4.0 for docs/, with Diede Slembrouck as copyright holder. AGPL-3.0 was considered and rejected; the reasons are in the decision log entry. Not legal advice: a lawyer check before the first outside release is recommended.
 
 LICENSE is the unmodified Apache-2.0 text (appendix included). docs/LICENSE is a short header followed by the unmodified CC BY 4.0 legal code. NOTICE names the holder and both licences, and does not carry the product name, so the rename script never has to touch it.
+
+2026-12-03: follow-up done. frontend/package.json and the root entry of package-lock.json now carry "license": "Apache-2.0" ("private": true stays). npm install --package-lock-only reproduced the same lockfile.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
