@@ -380,3 +380,150 @@ class TestTheSpendGuardsReachBothPlanes:
             db.query(VariantDB).filter(VariantDB.campaign_id == campaign.id).delete()
             db.query(CampaignDB).filter(CampaignDB.id == campaign.id).delete()
             db.commit()
+
+
+class TestAHeldRunThatProducedNothingIsNotHeld:
+    """task-403: held mode raised a request for every run, ok or not.
+
+    A run that was blocked (no published prompt, a cost that could not be
+    verified, over the spend cap) or that the provider failed produced nothing
+    to approve. Its request could only say so, waited until it expired, and
+    each further press raised another. In held mode such a run now answers as
+    inline mode does: the run and its own message, and no request.
+    """
+
+    @pytest.fixture
+    def variant(self, db):
+        from app.campaigns.db_models import CampaignDB, VariantDB
+        from app.campaigns.service import create_campaign
+
+        brand = auth.ensure_default_brand(db)
+        campaign = create_campaign(
+            db, name=f"{TAG}-403-{uuid.uuid4().hex[:6]}",
+            brand_id=brand.id, channel="email",
+        )
+        variant = campaign.variants[0]
+        yield variant
+        db.rollback()
+        db.query(VariantDB).filter(VariantDB.campaign_id == campaign.id).delete()
+        db.query(CampaignDB).filter(CampaignDB.id == campaign.id).delete()
+        db.commit()
+
+    @staticmethod
+    def _ask(db, variant):
+        from app.ai.orchestration import suggest_subject_for_variant
+        from app.audit.service import ACTOR_USER
+
+        return suggest_subject_for_variant(
+            db, variant.id, brand_id=auth.ensure_default_brand(db).id,
+            requested_by_type=ACTOR_USER, requested_by_id=None,
+        )
+
+    @staticmethod
+    def _requests_for(db, run_id):
+        rows = db.query(PendingActionDB).filter(
+            PendingActionDB.subject_type == "ai_run",
+            PendingActionDB.subject_id == run_id,
+        ).all()
+        _CREATED.extend(row.id for row in rows)
+        return rows
+
+    def test_no_published_prompt_raises_no_request(self, db, variant, monkeypatch):
+        """Through the real `run_task`: the state of a fresh install, where
+        nothing is published until someone does it in Settings."""
+        from app.ai import service as ai_service
+        from app.ai.db_models import AIRunDB
+        from app.ai.tasks import subject_preheader as subject_task
+
+        monkeypatch.setattr(ai_service, "get_published_prompt", lambda db, key: None)
+        monkeypatch.setattr(subject_task, "gather_inputs", lambda db, variant_id: "Autumn hikes.")
+        set_task_approval_mode(db, TASK, REQUIRE_APPROVAL)
+
+        result = self._ask(db, variant)
+        try:
+            # Read first, so a request the old code raised is still cleaned up.
+            requests = self._requests_for(db, result.run_id)
+            assert requests == [], "a request was raised for a run that produced nothing to approve"
+            assert result.outcome == "inline", result
+            assert result.pending_action_id is None
+            assert result.message == "No published prompt for this task — publish one in Settings."
+            assert db.get(AIRunDB, result.run_id).status == "blocked"
+        finally:
+            db.rollback()
+            db.query(AIRunDB).filter(AIRunDB.id == result.run_id).delete()
+            db.commit()
+
+    @pytest.mark.parametrize("message", [
+        "Refused before running: the cost of this run could not be verified up front (x). Nothing was spent.",
+        "Refused before running: worst case 900 tokens exceeds the 0 remaining under the 1000 cap. Nothing was spent.",
+        "The provider answered with an error.",
+    ], ids=["cost-not-verifiable", "over-the-cap", "provider-failure"])
+    def test_any_failed_run_raises_no_request(self, db, variant, monkeypatch, message):
+        from app.ai.service import TaskRun
+        from app.ai.tasks import subject_preheader as subject_task
+
+        run_id = 990_000_000 + uuid.uuid4().int % 1_000_000
+        monkeypatch.setattr(
+            subject_task, "suggest",
+            lambda db, variant_id, **_: ([], TaskRun(ok=False, run_id=run_id, message=message)),
+        )
+        set_task_approval_mode(db, TASK, REQUIRE_APPROVAL)
+
+        result = self._ask(db, variant)
+
+        assert self._requests_for(db, run_id) == []
+        assert (result.outcome, result.message, result.run_id) == ("inline", message, run_id)
+
+    def test_a_successful_run_is_still_held_once_and_a_second_ask_is_a_duplicate(
+        self, db, variant, monkeypatch,
+    ):
+        from app.ai.db_models import AIRunDB
+        from app.ai.service import TaskRun
+        from app.ai.tasks import subject_preheader as subject_task
+
+        run = AIRunDB(
+            task_key=TASK, provider="mock", model="mock", status="ok",
+            input_tokens=10, output_tokens=20, target_type="variant", target_id=variant.id,
+            output_text="1. SUBJECT: One\n   PREHEADER: Pre one\n",
+        )
+        db.add(run)
+        db.commit()
+        db.refresh(run)
+        monkeypatch.setattr(
+            subject_task, "suggest",
+            lambda db, variant_id, **_: ([], TaskRun(ok=True, run_id=run.id, text=run.output_text)),
+        )
+        set_task_approval_mode(db, TASK, REQUIRE_APPROVAL)
+        try:
+            first = self._ask(db, variant)
+            second = self._ask(db, variant)
+
+            assert first.outcome == "held" and first.pending_action_id is not None
+            assert second.outcome == "duplicate"
+            requests = self._requests_for(db, run.id)
+            assert [r.id for r in requests] == [first.pending_action_id]
+            assert requests[0].status == PENDING
+        finally:
+            db.rollback()
+            db.query(AuditEventDB).filter(
+                AuditEventDB.subject_type == approvals.SUBJECT,
+                AuditEventDB.subject_id.in_(_CREATED),
+            ).delete(synchronize_session=False)
+            db.query(PendingActionDB).filter(PendingActionDB.id.in_(_CREATED)).delete(synchronize_session=False)
+            _CREATED.clear()
+            db.query(AIRunDB).filter(AIRunDB.id == run.id).delete()
+            db.commit()
+
+    def test_inline_mode_answers_a_failed_run_as_before(self, db, variant, monkeypatch):
+        from app.ai.service import TaskRun
+        from app.ai.tasks import subject_preheader as subject_task
+
+        monkeypatch.setattr(
+            subject_task, "suggest",
+            lambda db, variant_id, **_: ([], TaskRun(ok=False, run_id=990_000_001, message="blocked")),
+        )
+        set_task_approval_mode(db, TASK, None)
+
+        result = self._ask(db, variant)
+
+        assert (result.outcome, result.run_id, result.pending_action_id) == ("inline", 990_000_001, None)

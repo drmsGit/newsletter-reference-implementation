@@ -3,10 +3,11 @@ id: TASK-403
 title: >-
   A held AI subject run that was blocked or failed still raises an approval
   request with nothing in it to approve
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-10-17T17:34:00Z'
-updated_date: '2026-12-01T14:10:17Z'
+updated_date: '2026-12-03T17:58:25Z'
 labels:
   - backend
 milestone: m-0
@@ -33,8 +34,35 @@ Requests already raised for failed runs stay as they are and lapse; nothing need
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In held mode, a run that did not succeed (no published prompt, cost not verifiable, over the spend cap, provider failure) raises no approval request, and the editor shows that run's own message and no link to Approvals
-- [ ] #2 A successful run in held mode still raises exactly one request, and a second ask while it waits still answers duplicate
-- [ ] #3 Inline mode answers a blocked run as it does today, or the change to it is stated in the task notes
-- [ ] #4 A backend test with a held task and no published prompt finds no pending action, and fails when the unconditional request is restored
+- [x] #1 In held mode, a run that did not succeed (no published prompt, cost not verifiable, over the spend cap, provider failure) raises no approval request, and the editor shows that run's own message and no link to Approvals
+- [x] #2 A successful run in held mode still raises exactly one request, and a second ask while it waits still answers duplicate
+- [x] #3 Inline mode answers a blocked run as it does today, or the change to it is stated in the task notes
+- [x] #4 A backend test with a held task and no published prompt finds no pending action, and fails when the unconditional request is restored
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Tests first in backend/tests/test_ai_approval_mode.py: held mode + no published prompt through the real run_task finds no pending action and outcome inline with the run's message (AC 1, AC 4); the other failure kinds (cost not verifiable, over the cap, provider error) via a stubbed failed TaskRun; a successful held run raises one request and a second ask with the same run answers duplicate (AC 2); inline mode unchanged (AC 3).
+2. Fix in backend/app/ai/orchestration.py: after the mode check, a run with ok False returns outcome inline with its run id and message, raising no request. No new Outcome; callers unchanged (the smallest option the task names).
+3. Mutation-check by restoring the unconditional request; run the full backend suite.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03. The smallest option the task names, as recommended and agreed in the session plan.
+
+- `backend/app/ai/orchestration.py`: after the approval-mode check, a run with `ok` False returns `inline` with its run id and its own message, and raises no request. No new `Outcome`; neither caller changed. Inline mode is untouched (the check sits after its early return), so AC 3 holds as "as today".
+- Editor (AC 1, by reading `frontend/src/screens/SubjectSuggestions.tsx`): the status line with "Open it in Approvals" renders only for an outcome other than `inline`; the failed run renders through `Run` as its `run.message` alert. So held mode now looks like inline mode for a blocked run. The Jinja route redirects an `inline` outcome to `?ai_run=`, as for inline mode.
+- Tests in `backend/tests/test_ai_approval_mode.py`, class `TestAHeldRunThatProducedNothingIsNotHeld`: held + no published prompt through the real `run_task` finds no pending action and gets the run's message, run status blocked (AC 1, AC 4); cost not verifiable, over the cap, provider failure via a stubbed failed `TaskRun` (AC 1); a successful held run raises exactly one request and a second ask with the same run answers `duplicate` (AC 2); inline mode with a failed run unchanged (AC 3).
+- Red first: the four failure-path tests failed on the unfixed code. Mutation (the check replaced by `if False`): 4 failed. The red run left four requests in the disposable test database; removed, and the tests now read the requests before asserting so a red run cleans up.
+- Full backend suite: 2248 passed, 1 failed, the known `tests/test_mode_names.py` failure (trailer files, ADR-140 naming), unrelated.
+- Not verified live in the browser: held mode was not switched on in the running app.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+In held mode, an AI subject run that was blocked or failed no longer raises an approval request with nothing to approve. It answers as inline mode does: the run and its own message (for example "No published prompt for this task — publish one in Settings."), no link to Approvals. A successful run is still held once, and a second ask is still a duplicate. Five new backend tests, red before the fix and killed by restoring the unconditional request; full suite 2248 passed with only the known mode-names failure.
+<!-- SECTION:FINAL_SUMMARY:END -->

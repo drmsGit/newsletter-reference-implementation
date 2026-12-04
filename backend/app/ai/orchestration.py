@@ -105,6 +105,14 @@ def suggest_subject_for_variant(
     if get_task_approval_mode(db, subject_task.TASK_KEY) != REQUIRE_APPROVAL:
         return SuggestionResult(outcome="inline", run_id=run.run_id)
 
+    if not run.ok:
+        # A blocked or failed run (no published prompt, cost not verifiable,
+        # over the cap, provider error) has nothing to approve: its request
+        # could only say so, and each press raised another (task-403). It
+        # answers as inline mode does, with the run's own message, so the
+        # person learns the real reason and no approver is asked about nothing.
+        return SuggestionResult(outcome="inline", run_id=run.run_id, message=run.message)
+
     try:
         held = approvals.request_approval(
             db, ai_subject_apply.META.key,
