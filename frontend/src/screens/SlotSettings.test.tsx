@@ -22,7 +22,33 @@ const STRATEGIES = [
       { name: 'preference_score_weight', type: 'number', required: false, default: 10, description: 'Weight of the preference.' },
     ],
   },
+  {
+    // A strategy dropped in as one file, declaring settings of its own (task-402).
+    name: 'freshest', label: 'Freshest', description: 'Newest content first.', requires_recipient: false,
+    candidate_filter_fields: [],
+    config_fields: [{ name: 'max_age_days', type: 'int', required: false, default: 30, description: 'How old a record may be.' }],
+  },
 ]
+
+type Field = { name: string; required: boolean; default: unknown }
+
+/**
+ * What the server does to a section (backend/app/decision/strategies/base.py
+ * `_normalize_section`): a key the strategy does not declare is refused,
+ * a declared key left out takes its default.
+ */
+function normalize(section: string, fields: Field[], incoming: Record<string, unknown> | null | undefined) {
+  const given = incoming ?? {}
+  const unknown = Object.keys(given).filter((key) => !fields.some((f) => f.name === key))
+  if (unknown.length) throw new Error(`${section} has key(s) not declared by this strategy: ${unknown.join(', ')}`)
+  const result: Record<string, unknown> = {}
+  for (const field of fields) {
+    if (field.name in given) result[field.name] = given[field.name]
+    else if (field.required) throw new Error(`${section} is missing required key '${field.name}'`)
+    else if (field.default != null) result[field.name] = field.default
+  }
+  return Object.keys(result).length ? result : null
+}
 
 /** A server that keeps the slot's state and checks its version (ADR-180 point 2). */
 function server(options: { unbound?: boolean; channel?: string } = {}) {
@@ -69,7 +95,18 @@ function server(options: { unbound?: boolean; channel?: string } = {}) {
     'PATCH /campaigns/decision-slots/5': async (request: Request) => {
       writes.push(request.clone())
       if (stale(request, state.slot.updated_at)) return jsonResponse({ detail: 'changed' }, 409)
-      Object.assign(state.slot, await request.json(), { updated_at: T(++clock) })
+      // As the PATCH route does: a section not sent is taken from the stored
+      // slot, and both are checked against the (possibly new) strategy.
+      const body = await request.json()
+      const merged = { ...state.slot, ...body }
+      const meta = STRATEGIES.find((s) => s.name === merged.decision_strategy)!
+      try {
+        merged.candidate_filter = normalize('candidate_filter', meta.candidate_filter_fields, merged.candidate_filter as never)
+        merged.strategy_config = normalize('strategy_config', meta.config_fields, merged.strategy_config as never)
+      } catch (error) {
+        return jsonResponse({ detail: (error as Error).message }, 400)
+      }
+      Object.assign(state.slot, merged, { updated_at: T(++clock) })
       return jsonResponse(state.slot)
     },
     'POST /campaigns/modules/12/decision-slot': (request: Request) => {
@@ -133,13 +170,47 @@ describe('a slot on its module', () => {
     expect(await writes[0].json()).toEqual({ candidate_filter: { category_ids: [1, 2] } })
   })
 
-  it('changes the strategy, sending only the strategy', async () => {
-    const { handlers, writes } = server()
+  // task-402: a switch used to send only the name, and the server refused the
+  // stored settings the new strategy does not declare. The stub above refuses
+  // them the same way, so these fail against a name-only send.
+  it('changes to a strategy that takes no settings, keeping the categories both take', async () => {
+    const { handlers, writes, state } = server()
     open(handlers)
     fireEvent.click(await screen.findByRole('button', { name: /Recipient Top Score/ }))
     fireEvent.click(await screen.findByRole('option', { name: 'Top Score' }))
     await waitFor(() => expect(writes).toHaveLength(1))
-    expect(await writes[0].json()).toEqual({ decision_strategy: 'top_score' })
+    expect(await writes[0].json()).toEqual({
+      decision_strategy: 'top_score', candidate_filter: { category_ids: [1] }, strategy_config: {},
+    })
+    expect(await screen.findByRole('button', { name: /^Top Score/ })).toBeInTheDocument()
+    expect(screen.queryByLabelText('preference score weight')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(state.slot.decision_strategy).toBe('top_score')
+  })
+
+  it('changes to a dropped-in strategy that declares settings of its own', async () => {
+    const { handlers, state } = server()
+    open(handlers)
+    fireEvent.click(await screen.findByRole('button', { name: /Recipient Top Score/ }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Freshest' }))
+    expect(await screen.findByLabelText('max age days')).toHaveValue('30')
+    expect(screen.queryByRole('checkbox', { name: 'Food' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(state.slot).toMatchObject({ decision_strategy: 'freshest', candidate_filter: null, strategy_config: { max_age_days: 30 } })
+  })
+
+  it('says a switch drops what the new strategy does not take, and a switch back finds the defaults', async () => {
+    const { handlers, state } = server()
+    state.slot.strategy_config = { preference_score_weight: 25 }
+    open(handlers)
+    expect(await screen.findByText(/settings the new one does not take are dropped/)).toBeInTheDocument()
+    expect(await screen.findByLabelText('preference score weight')).toHaveValue('25')
+    fireEvent.click(screen.getByRole('button', { name: /Recipient Top Score/ }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Top Score' }))
+    await screen.findByRole('button', { name: /^Top Score/ })
+    fireEvent.click(screen.getByRole('button', { name: /^Top Score/ }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Recipient Top Score' }))
+    await waitFor(() => expect(screen.getByLabelText('preference score weight')).toHaveValue('10'))
   })
 
   it('saves a setting as a number on blur, and refuses what is not one', async () => {

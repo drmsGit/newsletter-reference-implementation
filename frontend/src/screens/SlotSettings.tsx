@@ -87,10 +87,22 @@ function Settings({
         options={strategies.map((s) => ({ id: s.name, name: s.label }))}
         selected={slot.decision_strategy}
         onChange={(name) => {
-          if (name !== slot.decision_strategy) save.mutate({ decision_strategy: name })
+          const next = strategies.find((s) => s.name === name)
+          if (name === slot.decision_strategy || !next) return
+          save.mutate({
+            decision_strategy: name,
+            candidate_filter: carryOver(next.candidate_filter_fields, filter),
+            strategy_config: carryOver(next.config_fields, config),
+          })
         }}
       />
       {meta && <Text className="muted">{meta.description}</Text>}
+      {strategies.length > 1 && (
+        <Text className="muted">
+          Changing the strategy keeps the settings the new one also takes; settings the new one does not take are
+          dropped, and switching back starts them from their defaults.
+        </Text>
+      )}
       <Candidates slotId={slotId} />
       {channel === 'push' ? (
         <Text className="muted">Shows one pick: a push is one notification.</Text>
@@ -121,6 +133,25 @@ function Settings({
       ))}
       <SaveState mutation={save} what="the slot" />
     </div>
+  )
+}
+
+/**
+ * The stored settings a newly chosen strategy also declares (task-402).
+ *
+ * The server checks the whole slot against the new strategy and refuses a key
+ * it does not declare, also one stored under the old strategy and not sent
+ * (backend/app/campaigns/router.py, the PATCH route). So a switch sends each
+ * section itself, cut to what the new strategy takes; what it leaves out
+ * the server fills from the strategy's defaults. This reverses task-264's
+ * name-only send on purpose.
+ */
+function carryOver(
+  fields: { name: string }[] | undefined,
+  stored: Record<string, unknown>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(stored).filter(([key]) => (fields ?? []).some((f) => f.name === key)),
   )
 }
 

@@ -3,10 +3,11 @@ id: TASK-402
 title: >-
   Choosing a different decision strategy on a slot with stored settings fails,
   because the editor sends only the strategy name
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-10-17T17:34:00Z'
-updated_date: '2026-12-01T14:10:16Z'
+updated_date: '2026-12-03T17:52:19Z'
 labels:
   - frontend
 milestone: m-0
@@ -35,9 +36,39 @@ Not a duplicate: nothing in the queue or in docs/queue/completed names this; tas
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Choosing Top Score on a slot that stores the two weights of Recipient Top Score saves, and the slot then shows no weight fields
-- [ ] #2 A strategy dropped in as a single file that declares different settings can be chosen on a slot with stored settings, with no edit to that file
-- [ ] #3 What becomes of the settings the new strategy does not declare is stated on screen, and a switch back shows what the screen said it would
-- [ ] #4 The server still refuses a key the strategy does not declare when a caller sends it explicitly; its validation is not loosened
-- [ ] #5 The SlotSettings client test enforces declared keys in its stub, so it fails without the fix, and the fix is mutation-checked
+- [x] #1 Choosing Top Score on a slot that stores the two weights of Recipient Top Score saves, and the slot then shows no weight fields
+- [x] #2 A strategy dropped in as a single file that declares different settings can be chosen on a slot with stored settings, with no edit to that file
+- [x] #3 What becomes of the settings the new strategy does not declare is stated on screen, and a switch back shows what the screen said it would
+- [x] #4 The server still refuses a key the strategy does not declare when a caller sends it explicitly; its validation is not loosened
+- [x] #5 The SlotSettings client test enforces declared keys in its stub, so it fails without the fix, and the fix is mutation-checked
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Make the SlotSettings test stub enforce declared keys like normalize_slot_config (unknown keys refused, defaults filled), so the narrow-send test goes red.
+2. Editor (decided with the user 2026-12-03, option a): on a strategy change send decision_strategy plus the stored strategy_config and candidate_filter keys the new strategy declares; drop the rest. Server validation untouched.
+3. A standing note under Strategy states that settings the new strategy does not take are dropped and come back at their defaults.
+4. Tests: switch saves and shows no weight fields; a strategy with different settings can be chosen; switch back shows defaults; mutation-check the fix.
+5. Live check in the manager app on a demo slot.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03. Decided with the user: option (a), the editor, not the server; a standing note on screen, not a per-switch list.
+
+- `frontend/src/screens/SlotSettings.tsx`: a strategy change now sends `decision_strategy` plus `candidate_filter` and `strategy_config`, each cut by `carryOver` to the keys the new strategy declares (from `useStrategies` metadata). The server fills the rest from defaults. This reverses task-264's name-only send on purpose; the comment on `carryOver` says so. A standing note under Strategy: "Changing the strategy keeps the settings the new one also takes; settings the new one does not take are dropped, and switching back starts them from their defaults."
+- `frontend/src/screens/SlotSettings.test.tsx`: the PATCH stub now merges unsent sections from the stored slot and normalizes them against the target strategy as `_normalize_section` does (refuses undeclared keys, fills defaults). A third stub strategy, `freshest`, declares a setting of its own and no category filter, standing in for a dropped-in file (AC 2). The old test "changes the strategy, sending only the strategy" is replaced by three outcome tests: switch to Top Score saves and shows no weight fields (AC 1); switch to Freshest works (AC 2); the note shows and a switch back finds the defaults, 25 → 10 (AC 3).
+- Red first: all three failed on the unfixed editor. Mutation check, each restored afterwards: no key filter (3 fail), name-only send (3 fail), note removed (1 fail), candidate_filter not sent (2 fail).
+- AC 4: no backend file changed; `tests/test_slot_refusals.py` 5 passed (PUT/PATCH refusal of an undeclared key).
+- Frontend suite: 60 files, 457 tests passed; tsc and eslint clean.
+- Live check, local manager app on the mini, demo slot 4 (Hüttensaison-Finale, Image Left): Recipient Top Score → Top Score saved with no error, weight fields gone, categories kept; back to Recipient Top Score showed the weights at defaults 1/10, which equal what the demo stored, so slot 4 is unchanged in the DB.
+- Not done: a real strategy file dropped into the running app (AC 2 rests on the stub test; the editor reads declarations generically). Other API callers that send only the name still get the 400, by design of option (a).
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Switching a decision slot's strategy in the variant editor no longer fails on stored settings. The editor sends the new strategy together with the stored settings and categories it also declares, drops the rest, and says so on screen; switching back finds the defaults. Server validation is unchanged. Tests: the client stub now enforces declared keys like the server, three new outcome tests (red before the fix, four mutants killed), frontend 457/457, backend slot refusals 5/5, live round trip on demo slot 4.
+<!-- SECTION:FINAL_SUMMARY:END -->
