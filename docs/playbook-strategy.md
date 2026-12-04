@@ -861,6 +861,8 @@ The plan, its timeline and every task's tier are in [[ROADMAP-2027]].
 
 Gate 1 is closed in `LAUNCH-GATES.md`. The naming round (task-376) can start; the name should carry this statement. Task-375's second half, the playbook's strategy and structure (gate 8), stays open.
 
+*Later the same day:* the "tailor" condition in point 4 is lifted. The licence decision below (Apache-2.0 for the code, CC BY 4.0 for the docs, task-313) grants agencies the right to tailor the code, so the statement may be used in public in full once task-404 is fixed.
+
 ### 2026-12-03 — The code is Apache-2.0, the docs are CC BY 4.0
 
 **Context:** the project called itself open-source without a licence, so nobody outside had any right to reuse it (task-313). [[ROADMAP-2027]] puts the licence first among what agencies and client IT ask. The options were weighed against the business model, where agencies tailor forks, clients self-host, and the revenue is the playbook, the starter package and workshops, never hosting. The comparison was Apache-2.0, MIT, MPL-2.0, AGPL-3.0 and source-available licences (BSL/FSL), each scored against the project's ideals. A check of the installed dependencies found no GPL. Every runtime dependency is permissive, apart from `psycopg2-binary` (LGPL-3.0) and `certifi` (MPL-2.0), both used unmodified, so no dependency ruled out any option. The comparison was written by an AI assistant and is not legal advice. **Decided by the user:**

@@ -1,7 +1,7 @@
 # Positioning — gate state
 
 **Status: statement adopted 2026-12-03** (task-375; decision log in
-`docs/playbook-strategy.md` §5, 2026-12-03). Gate 1 is closed, with one
+`docs/playbook-strategy.md` §5, 2026-12-03). Gate 1 is closed, with a
 condition on public use below.
 
 ## The adopted statement (2026-12-03)
@@ -20,9 +20,9 @@ condition on public use below.
 `product.json` holds the working title.
 
 **Conditions on public use:**
-- **"tailor" is not said in public until the licence grants that right**
-  (task-313). Until then the last clause ends "…written down, so the agency
-  can explain it to the client."
+- ~~"tailor" is not said in public until the licence grants that right
+  (task-313).~~ **Lifted 2026-12-03:** the code is Apache-2.0 and the docs
+  CC BY 4.0 (`LICENSE`, `docs/LICENSE`), which grant it.
 - **The demo must not contradict the consent clause:** task-404 (the demo's
   unsubscriber stays reachable) is fixed before the statement is shown
   beside a demo.

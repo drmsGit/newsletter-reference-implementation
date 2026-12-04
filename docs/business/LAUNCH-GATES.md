@@ -5,7 +5,7 @@ What must be true before public beta. Reviewed against commits and
 
 | # | Gate | Blocks | State |
 |---|---|---|---|
-| 1 | Positioning statement adopted | public beta, Phase 4C write & publish | ✅ CLOSED 2026-12-03 — task-375, `POSITIONING.md`. Public use is conditional: "tailor" only once task-313 grants the right; task-404 fixed before the statement is shown beside a demo |
+| 1 | Positioning statement adopted | public beta, Phase 4C write & publish | ✅ CLOSED 2026-12-03 — task-375, `POSITIONING.md`. Public use is conditional: task-404 fixed before the statement is shown beside a demo. (The "tailor" condition was lifted the same day: Apache-2.0 / CC BY 4.0, task-313) |
 | 2 | P0 consent defect fixed | any public exposure (compliance) | ✅ done 2026-09-13 — send-time exclusion stack |
 | 3 | P0 inbound machine authentication | any public exposure | ✅ done 2026-09-18 — ADR-166 accepted and built |
 | 4 | Auth enforcement flag switched on | any public exposure | ✅ CLOSED 2026-09-13 — default ON, CSRF on all 62 forms, code requests rate limited |
