@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Client Session</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a workshop sheet you fill in with the client, calm and exact
+   IDEA the planning office's intake folder: ruled sections, a stamp column of what is not built
+   PICTURE the route of seven stations across the top, filling as the session moves, with the live estimate beside it
+   COLOUR stone ground, white panels, black ink, brick for gaps and the accent
+   TYPE Schibsted Grotesk throughout, 700 for headings
+   LAYOUT laptop: form column left, sticky readout right; phone: route, readout strip, then the form */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#22201d);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5c5750,#a59f97);--rule:light-dark(#d3cec6,#3a3632);--brick:light-dark(#c8371e,#f0674c);--brickbg:light-dark(#f6e1dc,#3a1f19);--ok:light-dark(#2f6a3b,#7fc48c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 4px;letter-spacing:-.01em}
+h3{font-size:16px;margin:18px 0 6px}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--ink);color:var(--bg);padding-bottom:22px}
+.top p{color:color-mix(in srgb,var(--bg) 75%,var(--ink));max-width:62ch}
+.route{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin-top:22px;list-style:none;padding:0}
+.route li{position:relative;padding-top:26px}
+.route li::before{content:"";position:absolute;top:9px;left:0;right:0;height:3px;background:color-mix(in srgb,var(--bg) 30%,var(--ink))}
+.route li.done::before{background:var(--brick)}
+.route a{color:inherit;text-decoration:none;font-size:14px;line-height:1.25;display:block;padding-right:8px}
+.route a::before{content:"";position:absolute;top:2px;left:0;width:17px;height:17px;border-radius:50%;background:var(--ink);border:3px solid color-mix(in srgb,var(--bg) 30%,var(--ink))}
+.route li.done a::before{background:var(--brick);border-color:var(--brick)}
+.route b{display:block;font-size:13px;font-weight:500;opacity:.7}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.side{position:sticky;top:16px;display:grid;gap:16px}
+section.card,.side .card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:22px clamp(16px,2.4vw,28px);margin-bottom:18px}
+.side .card{margin:0}
+label{display:block}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px;margin:10px 0}
+.f span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:10px 11px;min-height:44px}
+textarea{min-height:88px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.chk input:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--rule);cursor:pointer}
+.chk:last-child{border-bottom:0}
+.chk input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--brick);flex:none}
+.chk em{font-style:normal;color:var(--mute);font-size:14px;display:block}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.pills label{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--rule);border-radius:40px;padding:8px 14px;min-height:44px;cursor:pointer;background:var(--bg)}
+.pills input{accent-color:var(--brick);width:18px;height:18px;margin:0}
+.pills label:has(input:checked){border-color:var(--brick);background:var(--brickbg)}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:4px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.solid{background:var(--ink);color:var(--bg)}
+button.x{border:0;min-height:36px;padding:4px 10px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:middle}
+th{font-size:14px;font-weight:500;color:var(--mute)}
+td select,td input{min-height:40px;padding:6px 8px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:3px;background:var(--brickbg);color:var(--brick);white-space:nowrap}
+.tag.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.big{font-size:clamp(34px,4vw,44px);font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.meter{height:8px;background:var(--rule);border-radius:4px;overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%;background:var(--brick);transition:width .3s}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+.gaps{list-style:none;margin:0;padding:0}
+.gaps li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.gaps li:last-child{border-bottom:0}
+.gaps b{color:var(--brick)}
+.note{border-left:3px solid var(--brick);padding:6px 0 6px 12px;margin:10px 0;font-size:15px}
+.trig td:first-child{min-width:150px}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}.route{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}}
+@media(max-width:600px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;align-self:center}}
+</style>
+</head>
+<body>
+<header class="band top">
+<div class="wrap">
+<h1>First session with a new client</h1>
+<p>A working sheet for the first meeting: what the company has, what its IT will run, where its data lives, and which sends its CDP will trigger. Nothing you type is saved; reload clears it. Prefilled with the fictional demo brands as an example.</p>
+<ol class="route" id="route"></ol>
+</div>
+</header>
+
+<main class="band">
+<div class="wrap grid">
+<div>
+
+<section class="card" id="s-company">
+<h2>1 · The company</h2>
+<p class="mute small">One installation per company, its brands inside it. The company hosts it; we never do.</p>
+<div class="row">
+<label class="f"><span>Company</span><input type="text" id="co" value="Grathaus GmbH"></label>
+<label class="f"><span>Session date</span><input type="date" id="dt"></label>
+</div>
+<label class="f"><span>In the room</span><input type="text" id="who" value="Head of CRM, marketing lead, IT operations"></label>
+<h3>Brands</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Brand</th><th>Languages</th><th>Sends a year</th><th></th></tr></thead><tbody id="brands"></tbody></table></div>
+<p style="margin-top:10px"><button type="button" id="addBrand">Add a brand</button></p>
+<h3>Channels wanted</h3>
+<div class="pills" id="channels">
+<label><input type="checkbox" value="email" checked> Email</label>
+<label><input type="checkbox" value="push"> Push</label>
+<label><input type="checkbox" value="inapp"> In-app</label>
+<label><input type="checkbox" value="sms"> SMS</label>
+</div>
+</section>
+
+<section class="card" id="s-data">
+<h2>2 · Where the data lives</h2>
+<p class="mute small">Everything sits in their own PostgreSQL database; images on the same server's disk. Tick each point once it has been said and understood.</p>
+<label class="chk"><input type="checkbox" class="ack"><span>People are a copy of the CRM, not the master<em>CRM id, name, language, gender, CRM attributes, an address per channel (ADR-120)</em></span></label>
+<label class="chk"><input type="checkbox" class="ack"><span>Consent evidence and the audit log live in the database<em>So the backup is a compliance matter, not only operations</em></span></label>
+<label class="chk"><input type="checkbox" class="ack"><span>The email provider receives address, subject and the rendered email<em>It is their processor for sending, like any email service</em></span></label>
+<label class="chk"><input type="checkbox" class="ack"><span>The AI provider, if switched on, receives prompt text only<em>No recipient data; the default is a mock that sends nothing</em></span></label>
+<label class="chk"><input type="checkbox" class="ack"><span>Purchase, order and product data stay in the CRM or CDP<em>Which fields come over is decided per company (task-294)</em></span></label>
+<div class="row">
+<label class="f"><span>Where will it run?</span><select id="host"><option>Their own data centre</option><option selected>A cloud VM they run</option><option>A hosting partner</option><option>Not decided</option></select></label>
+<label class="f"><span>AI features</span><select id="ai"><option>Off</option><option selected>On, Anthropic</option><option>Want an EU-hosted model</option></select></label>
+</div>
+<label class="f"><span>Retention or erasure rules they already have</span><textarea id="ret" placeholder="e.g. delete send history after 24 months; erasure within 30 days of request">Erasure within 30 days of a request. Marketing history kept 24 months.</textarea></label>
+</section>
+
+<section class="card" id="s-it">
+<h2>3 · What their IT runs</h2>
+<p class="mute small">Per step: do they already have it, and who does it. The estimate on the right adds up what is still to do. Estimates, not measured: nothing has been installed for real yet (task-347).</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Step</th><th>Status</th><th>Who</th><th style="text-align:right">Days</th></tr></thead><tbody id="steps"></tbody></table></div>
+</section>
+
+<section class="card" id="s-people">
+<h2>4 · People and consent</h2>
+<label class="f"><span>Where do people come from?</span><input type="text" id="src" value="New CDP, fed by the shop and the CRM"></label>
+<h3>Fields the emails need</h3>
+<div class="pills" id="fields"></div>
+<h3>How they come in</h3>
+<label class="chk"><input type="checkbox" id="viaApi" checked><span>The CDP can call a REST API per person<em>POST /recipients/ and the consent endpoint, one person per call</em></span></label>
+<label class="chk"><input type="checkbox" id="bulk" checked><span>An initial load of the existing list is needed<em>Size matters here</em></span></label>
+<label class="f" style="margin-top:8px"><span>Existing subscribers, about</span><input type="number" id="size" value="120000" min="0" step="1000"></label>
+<h3>Where does signup and double opt-in happen?</h3>
+<div class="pills">
+<label><input type="radio" name="doi" value="cdp" checked> In the CDP or website</label>
+<label><input type="radio" name="doi" value="platform"> In the platform</label>
+<label><input type="radio" name="doi" value="open"> Not known yet</label>
+</div>
+</section>
+
+<section class="card" id="s-trig">
+<h2>5 · What the CDP triggers</h2>
+<p class="mute small">Each line is one automated send: the CDP or n8n plans and fires it through an integration key. Above the key's ceiling a person approves first.</p>
+<div class="scroll"><table class="stack trig"><thead><tr><th>When</th><th>What goes out</th><th>Kind</th><th style="text-align:right">Ceiling</th><th></th></tr></thead><tbody id="trigs"></tbody></table></div>
+<p class="foot" style="margin-top:10px"><button type="button" id="addTrig">Add a trigger</button><button type="button" id="preWelcome">+ Welcome series</button><button type="button" id="preRe">+ Re-engagement</button></p>
+</section>
+
+<section class="card" id="s-roles">
+<h2>6 · People on the platform</h2>
+<div class="row">
+<label class="f"><span>Who writes and builds emails</span><input type="text" id="r1" value="Two editors per brand, agency designer"></label>
+<label class="f"><span>Who approves held sends</span><input type="text" id="r2" value="Marketing lead"></label>
+</div>
+<label class="chk"><input type="checkbox" id="agency" checked><span>An agency works in the platform<em>Gets its own users and roles per brand</em></span></label>
+</section>
+
+<section class="card" id="s-next">
+<h2>7 · Open points and next steps</h2>
+<label class="f"><span>Questions to answer before the next session</span><textarea id="open">Which CDP events can call out to a REST API?
+Does IT want a container image or a VM install?</textarea></label>
+<div class="row">
+<label class="f"><span>Next session</span><input type="date" id="nx"></label>
+<label class="f"><span>Owner on their side</span><input type="text" id="own" value="Head of CRM"></label>
+</div>
+<p class="foot"><button type="button" class="solid" id="copy">Copy summary</button><span id="copied" class="mute small" aria-live="polite"></span></p>
+</section>
+
+</div>
+<aside class="side">
+<div class="card">
+<div class="mute small">IT effort for the install</div>
+<div class="big" id="itDays">0</div>
+<div class="meter"><i id="itBar"></i></div>
+<div class="mute small" id="itNote"></div>
+</div>
+<div class="card">
+<div class="mute small">Intake to first real send</div>
+<div class="big" id="weeks">0</div>
+<div class="mute small" id="wkNote"></div>
+</div>
+<div class="card">
+<h2 style="font-size:18px">Not built yet, for this client</h2>
+<ul class="gaps" id="gaps"></ul>
+</div>
+</aside>
+</div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=new Date();const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+$("#dt").value=iso(today);const n2=new Date(today);n2.setDate(n2.getDate()+21);$("#nx").value=iso(n2);
+
+const STEPS=[
+["A server","One Linux VM; size from the benchmark (task-106)",.1,""],
+["PostgreSQL 16","Their own or managed, with backups",.5,""],
+["The application","No container image yet: Python, Node, one process (task-347)",.5,"task-347"],
+["Proxy and TLS","A domain the company owns: unsubscribe links point to it for good",.25,""],
+["Environment and secrets","About ten variables, filled their way (ADR-152)",.1,""],
+["Sending domain","SPF, DKIM, DMARC, webhook URL at the provider",.5,"task-412"],
+["System mail","Sign-in codes by email from their own subdomain",.1,"task-123"],
+["Scheduled sends","A cron or n8n calls process-due per brand",.1,""],
+["Operations","Health checks, logs, monitoring, restore tested once",1,"task-347"],
+["Updates","Migrations applied by a person, about an hour per release",.1,""]];
+$("#steps").innerHTML=STEPS.map((s,i)=>`<tr><td data-l="Step"><b>${s[0]}</b><br><span class="mute small">${s[1]}</span></td><td data-l="Status"><select class="st" id="st${i}"><option value="todo">To do</option><option value="have">Already have</option><option value="unk">Don't know</option></select></td><td data-l="Who"><select id="wh${i}"><option>Their IT</option><option>Hosting partner</option><option>Agency</option><option>Us, advising</option></select></td><td class="n" data-l="Days" id="dd${i}">${s[2]}</td></tr>`).join("");
+[1,4].forEach(i=>$("#st"+i).value="have");$("#st5").value="unk";
+
+const FIELDS=["First name","Last name","Language","Salutation / gender","Customer tier","Preferred store","Birthday","Last purchase date"];
+$("#fields").innerHTML=FIELDS.map((f,i)=>`<label><input type="checkbox" value="${f}" ${i<4?"checked":""}${i==5?" checked":""}> ${f}</label>`).join("");
+
+let brands=[["Grathaus Outdoor","DE, EN","48"],["Grathaus Touren","DE","24"]];
+const drawBrands=()=>{$("#brands").innerHTML=brands.map((b,i)=>`<tr><td data-l="Brand"><input type="text" data-b="${i}" data-k="0" value="${esc(b[0])}" aria-label="Brand name"></td><td data-l="Languages"><input type="text" data-b="${i}" data-k="1" value="${esc(b[1])}" aria-label="Languages"></td><td data-l="Sends a year"><input type="number" data-b="${i}" data-k="2" value="${esc(b[2])}" aria-label="Sends a year"></td><td><button type="button" class="x" data-rb="${i}" aria-label="Remove brand">Remove</button></td></tr>`).join("")};
+drawBrands();
+$("#brands").addEventListener("input",e=>{const t=e.target;if(t.dataset.b){brands[t.dataset.b][t.dataset.k]=t.value;update()}});
+$("#brands").addEventListener("click",e=>{const r=e.target.dataset.rb;if(r!==undefined){brands.splice(+r,1);drawBrands();update()}});
+$("#addBrand").onclick=()=>{brands.push(["","DE",""]);drawBrands();update();$$("#brands input")[brands.length*3-3].focus()};
+
+const KINDS={send:"Group send",series:"Series step",branch:"If not opened…",single:"One person, with order data"};
+let trigs=[["Double opt-in confirmed in the CDP","Welcome 1, next morning","series","200"],["Welcome 1 received 3+ days ago","Welcome 2","series","200"],["Order shipped","Shipping note with order items","single","0"]];
+const drawTrigs=()=>{$("#trigs").innerHTML=trigs.map((t,i)=>`<tr><td data-l="When"><input type="text" data-t="${i}" data-k="0" value="${esc(t[0])}" aria-label="Trigger"></td><td data-l="Sends"><input type="text" data-t="${i}" data-k="1" value="${esc(t[1])}" aria-label="What goes out"></td><td data-l="Kind"><select data-t="${i}" data-k="2" aria-label="Kind">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${k==t[2]?"selected":""}>${v}</option>`).join("")}</select></td><td class="n" data-l="Ceiling"><input type="number" style="width:90px" data-t="${i}" data-k="3" value="${esc(t[3])}" min="0" aria-label="Ceiling"></td><td><button type="button" class="x" data-rt="${i}" aria-label="Remove trigger">Remove</button></td></tr>`).join("")};
+drawTrigs();
+$("#trigs").addEventListener("input",e=>{const t=e.target;if(t.dataset.t){trigs[t.dataset.t][t.dataset.k]=t.value;update()}});
+$("#trigs").addEventListener("click",e=>{const r=e.target.dataset.rt;if(r!==undefined){trigs.splice(+r,1);drawTrigs();update()}});
+$("#addTrig").onclick=()=>{trigs.push(["","","send","0"]);drawTrigs();update()};
+$("#preWelcome").onclick=()=>{trigs.push(["Signup confirmed","Welcome 1","series","200"],["Welcome 1 received 3+ days ago","Welcome 2","series","200"]);drawTrigs();update()};
+$("#preRe").onclick=()=>{trigs.push(["Monthly: mailed in 180 days, no click in 90","We miss you","send","0"]);drawTrigs();update()};
+
+const SECS=[["s-company","Company"],["s-data","Data"],["s-it","IT"],["s-people","People"],["s-trig","Triggers"],["s-roles","Roles"],["s-next","Next steps"]];
+const done=id=>{const s=$("#"+id);
+ if(id=="s-data")return $$(".ack").every(c=>c.checked);
+ if(id=="s-it")return !$$(".st").some(s=>s.value=="unk");
+ if(id=="s-trig")return trigs.length>0&&trigs.every(t=>t[0]&&t[1]);
+ return [...s.querySelectorAll("input[type=text],textarea")].every(i=>i.value.trim())};
+
+function update(){
+ let d=0,unk=0;STEPS.forEach((s,i)=>{const v=$("#st"+i).value;const c=v=="have"?0:s[2];$("#dd"+i).textContent=v=="have"?"–":s[2];d+=c;if(v=="unk")unk++});
+ const lo=Math.max(1,Math.round(d)),hi=Math.max(lo+1,Math.ceil(d*1.6+unk*.5));
+ $("#itDays").textContent=`${lo}–${hi} days`;$("#itBar").style.width=Math.min(100,d/3.4*100)+"%";
+ $("#itNote").textContent=(unk?`${unk} step${unk>1?"s":""} still unknown. `:"")+"Spread over one to two weeks for DNS and approvals.";
+ const nb=brands.filter(b=>b[0].trim()).length,ch=$$("#channels input:checked").map(c=>c.value);
+ const api=$("#viaApi").checked,size=+$("#size").value||0;
+ let wlo=4+nb,whi=8+2*nb;if(!api){wlo+=2;whi+=4}if($("#bulk").checked&&size>50000){wlo+=1;whi+=2}if(ch.some(c=>c!="email")){whi+=4}
+ $("#weeks").textContent=`${wlo}–${whi} weeks`;
+ $("#wkNote").textContent=`${nb} brand${nb==1?"":"s"}; most of it is content, brand profiles and the CDP link, not the install.`;
+ const g=[];
+ if(ch.includes("push")||ch.includes("inapp"))g.push(["Push and in-app","only email sends for real; their provider is part of the project (task-59)"]);
+ if(ch.includes("sms"))g.push(["SMS","no channel yet (task-335)"]);
+ if($("#bulk").checked)g.push(["Bulk import",`no bulk endpoint; ${size.toLocaleString()} people would load one call each`]);
+ if(size>=10000)g.push(["Scale","no benchmark above 10k yet (task-106); sends run inside the HTTP call (task-363)"]);
+ if($("#ai").value.startsWith("Want"))g.push(["EU-hosted AI","only Anthropic and the mock today"]);
+ const doi=$("input[name=doi]:checked").value;if(doi=="platform")g.push(["Double opt-in","platform endpoint not built (task-409)"]);
+ if($("#ret").value.trim())g.push(["Erasure and retention","designed (ADR-154), not built (task-136, task-411)"]);
+ const fx=$$("#fields input:checked").map(c=>c.value).filter(v=>!["First name","Last name","Language","Salutation / gender"].includes(v));
+ if(fx.length)g.push(["Custom fields in rules",`${fx.join(", ")}: stored as attributes, not yet usable in audience rules (task-422)`]);
+ const k=trigs.map(t=>t[2]);
+ if(k.includes("series"))g.push(["Series","run today as self-emptying groups plus a daily call; follow-up rows not built (task-299)"]);
+ if(k.includes("branch"))g.push(["If not opened","written as received minus opened; no native branch (ADR-169)"]);
+ if(k.includes("single"))g.push(["One-person sends with data","transactional triggers need an ADR (task-134)"]);
+ if(trigs.some(t=>t[3]==="0"||t[3]===""))g.push(["Ceiling 0","every send of that key waits for approval"]);
+ g.push(["Outbound events","nothing pushes opens, clicks or opt-outs back to the CDP"]);
+ $("#gaps").innerHTML=g.map(x=>`<li><b>${esc(x[0])}</b> · ${esc(x[1])}</li>`).join("");
+ $("#route").innerHTML=SECS.map(([id,l],i)=>`<li class="${done(id)?"done":""}"><a href="#${id}"><b>${i+1}</b>${l}</a></li>`).join("");
+}
+document.addEventListener("input",update);document.addEventListener("change",update);update();
+
+$("#copy").onclick=async()=>{
+ const L=[`# First session: ${$("#co").value} (${$("#dt").value})`,`In the room: ${$("#who").value}`,"","## Brands",...brands.map(b=>`- ${b[0]} (${b[1]}), ${b[2]||"?"} sends a year`),`Channels: ${$$("#channels input:checked").map(c=>c.value).join(", ")}`,"","## Data",`Hosting: ${$("#host").value}; AI: ${$("#ai").value}`,`Retention: ${$("#ret").value}`,"","## IT",...STEPS.map((s,i)=>`- ${s[0]}: ${$("#st"+i).selectedOptions[0].text}, ${$("#wh"+i).value}`),`Estimate: ${$("#itDays").textContent}; to first send ${$("#weeks").textContent}`,"","## People",`Source: ${$("#src").value}; fields: ${$$("#fields input:checked").map(c=>c.value).join(", ")}; about ${$("#size").value} subscribers`,"","## Triggers",...trigs.map(t=>`- ${t[0]} → ${t[1]} [${KINDS[t[2]]}, ceiling ${t[3]}]`),"","## Not built yet",...$$("#gaps li").map(l=>"- "+l.textContent),"","## Open points",$("#open").value,`Next: ${$("#nx").value}, owner ${$("#own").value}`];
+ try{await navigator.clipboard.writeText(L.join("\n"));$("#copied").textContent="Copied as Markdown."}catch(e){$("#copied").textContent="Copy was blocked by the browser."}
+};
+}
+</script>
+</body>
+</html>
