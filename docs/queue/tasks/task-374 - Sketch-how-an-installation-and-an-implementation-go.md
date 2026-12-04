@@ -1,10 +1,10 @@
 ---
 id: TASK-374
 title: 'Sketch: how an installation and an implementation go'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-10-11T20:44:00Z'
-updated_date: '2026-12-02T15:48:50Z'
+updated_date: '2026-12-03T17:46:30Z'
 labels:
   - docs
 milestone: m-0
@@ -25,4 +25,6 @@ ordinal: 200300
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 
 2026-12-02: the intake document (task-420) grows out of this sketch.
+
+2026-12-03: draft written in docs/business/INSTALL-AND-IMPLEMENTATION.md, checked against the code; under review with the user.
 <!-- SECTION:NOTES:END -->

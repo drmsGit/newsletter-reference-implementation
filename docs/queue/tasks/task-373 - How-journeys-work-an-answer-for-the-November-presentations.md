@@ -1,10 +1,10 @@
 ---
 id: TASK-373
 title: 'How journeys work: an answer for the November presentations'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-10-11T20:44:00Z'
-updated_date: '2026-12-01T14:10:19Z'
+updated_date: '2026-12-03T17:46:31Z'
 labels:
   - docs
 milestone: m-0
@@ -23,4 +23,6 @@ ordinal: 200400
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+
+2026-12-03: draft written in docs/business/JOURNEYS-AND-TRIGGERS.md, checked against the code; under review with the user.
 <!-- SECTION:NOTES:END -->
