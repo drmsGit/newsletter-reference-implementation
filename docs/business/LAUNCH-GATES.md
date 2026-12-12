@@ -13,7 +13,7 @@ What must be true before public beta. Reviewed against commits and
 | 5 | Real provider integration proven | the "no lock-in" claim | ✅ done — Resend, live, verified domain |
 | 6 | Inbound engagement loop proven | the signal-layer claim | ✅ done — signed webhooks, end-to-end |
 | 7 | Security model designed + base built | Phase 4C | ✅ ADR-150–154; base built, proposed status |
-| 8 | Playbook structure decided (4A) | 4C | 🟡 started in Cowork |
+| 8 | Playbook structure decided (4A) | 4C | ✅ CLOSED 2026-12-12 — task-375, decision log `playbook-strategy.md` §5: a website of principle articles around the vision, two layers (manager, developer), English, a network of playbook pages with the ADRs one step down |
 | 9 | 2–3 client cases mapped to the pillars (4B) | 4C | ❌ open |
 | 10 | Every marketing mail can be unsubscribed from — one-click header, a visible link and a working page | any public exposure (compliance, deliverability) | ✅ CLOSED 2026-10-09 — task-56, ADR-191 (gate added the same day by the user). Live-checked on scratch data: a real send's link opened the page without opting out; the button opted out |
 | 11 | Every send fire and every consent change by a person or integration is in the audit log, with who did it | public beta (the transparency claim) | ✅ CLOSED 2026-10-10 — task-340: direct, scheduled and old-screen sends write `send.fired` with their actor (approved sends already did); CRM consent syncs and consent set on recipient creation write `consent.recorded`. A recipient's own unsubscribe stays in the consent history (gate added 2026-10-09, business baseline P2-D1) |

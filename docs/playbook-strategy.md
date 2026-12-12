@@ -31,7 +31,7 @@ Derived from recurring client complaints, mostly from companies using Salesforce
 | "Anything complex (dynamic content, AI) needs developers"         | Modular, convention-based extension points — drop a file following a contract, the system picks it up (plugin-style, not no-code)                 | ADR-040/041 (override/guideline layer), decision strategy modules |
 | "Standards don't fit my workflow, I build workarounds everywhere" | Architecture built on principles, not a fixed tech stack — IT can implement in whatever language/stack fits, as long as the contracts are honored | Cross-cutting; modular monolith approach                          |
 
-This mapping is the spine of the playbook: every chapter should open with the client quote, then the principle, then the ADR, then code, then the deliberate extension point ("Ausblick"), then a real case study.
+This mapping is the spine of the playbook: every chapter should open with the client quote, then the principle, then the ADR, then code, then the deliberate extension point ("Ausblick"), then a real case study. *(Revised 2026-12-12, §5: the vision leads and each article is a principle; no opening quote, no "Ausblick".)*
 
 ## 4. Design Philosophy: Modularity = Convention-Based Extension, Not No-Code
 
@@ -874,6 +874,33 @@ Gate 1 is closed in `LAUNCH-GATES.md`. The naming round (task-376) can start; th
 
 The seed texts and the demo images were generated with ChatGPT and ship under these licences. Whether AI output is protected by copyright at all is unsettled. Have the choice checked by a lawyer before the first outside release.
 
+### 2026-12-12 — The playbook's structure: a website of principle articles around the vision; launch gate 8 closed
+
+**Context:** Phase 4A asked who reads each chapter, what each chapter promises, the playbook's voice, and how the extension points ("Ausblick") read as intentional. Nothing had been prepared (the Cowork start left nothing in the repo). Decided with the user one question at a time (task-375, second half). BI as a third reader is left for later.
+
+1. **Two readers: the client's marketing manager and the developer.** The manager is the client company's marketing or CRM manager, who works in the manager app; the agency's strategist reads the same chapters to explain them, not a third role. The developer is whoever tailors the code, the agency's or the client's IT.
+2. **The vision is the centre, not the client quotes.** "Keep the core, change everything around" leads; each article is one principle derived from it, followed by the ADRs behind it, the code and a real case. This replaces §3's rule that every chapter opens with a client quote: repeated, it reads formulaic, and a reader without that complaint would think "this is not for me". The three pain quotes may appear where they fit.
+3. **Two layers per article:** the principle and what it means for the manager (what you see and decide in the app) first, then the developer layer (ADRs, code, seams). One principle text, so the two readings cannot drift. Separate tracks per role live in the marketing journeys around the playbook (automated email and push sequences), not on the website.
+4. **No "Ausblick". Each developer layer ends with "how you could extend it":** what is deliberately left open, the seam (contract) it sits behind, and an example, existing (the drop-a-file module) or sketched in prose. These are offers to the reader, never promises that we will build it.
+5. **English only.** The first pilot client is a company whose first language is English. German or other languages may follow; not planned now.
+6. **The voice:** plain and direct, second person, short sentences, no superlatives. Every claim in the manager layer is checkable in the developer layer below it. Limits are said openly (a POC choice, something deliberately left out). The manager layer carries no code, paths or ADR numbers in its running text; the developer layer is precise and assumes a working developer. It should sound like an engineer explaining their decisions to a client, not like a vendor.
+7. **Eight chapters.** 0 is the fixed entry; 1–7 have no reading order on the site:
+   0. Keep the core, change everything around (the vision, what the core is, the two layers, how to read them)
+   1. Your content stays yours (content and campaigns in your system; referenced, never copied)
+   2. Every automated choice has a written reason (what was picked for whom and why, reconstructable)
+   3. The CRM owns the person; the platform enforces consent ([[ADR-120 — CRM as Customer Source of Truth]]; checked before every marketing send, per brand)
+   4. Machines propose, people decide (AI and integrations suggest; a person approves what has consequences)
+   5. Sending and AI sit behind contracts (one real provider and a mock each)
+   6. Extend by dropping in a file (modules and decision strategies follow a contract and are picked up)
+   7. The decisions are written down (the ADRs, how an agency tailors and explains them, evolving the package with an AI coding assistant, Phase 4D)
+
+   The order 1→7 is kept as a **suggested sequence** for the automated journeys (which article to send when), not imposed on the site. Running it on one's own infrastructure is not a chapter: it belongs to the starter package's documentation (task-347) and would be the one chapter with nothing for the manager.
+8. **A website, not a linear book.** "Website and/or ebook" (Phase 4C) becomes a website; no ebook is planned now.
+9. **Navigated as a network of playbook pages, not a table of contents.** Chapter 0 is the hub. Every article stands on its own (no "as we saw in chapter 3"), so a journey email can link into any of them. Each page shows the pages it connects to, by type: *builds on* (one principle on another), *shown in* (an article and the case pages that show it), *extended by* (later how-tos). The ADRs sit one step down, reached from the developer layer; the site does not mirror the Obsidian vault, and not every ADR needs a place (some may be summarised or left out).
+10. **Real cases get pages of their own,** linked from every article they show and linking back (4B, task-414). Articles about a concrete function may later get explanatory videos or how-tos; noted, not planned.
+
+Launch gate 8 is closed in `LAUNCH-GATES.md`. Still open for 4C: how the ADRs are published one step down (the vault's wikilinks do not render on a plain repository page), the site's tooling, and the cases themselves (gate 9).
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*
@@ -910,7 +937,7 @@ The seed texts and the demo images were generated with ChatGPT and ship under th
 | — | Security: **brand switcher** | ✅ done 2026-09-15 — `POST /ui/brand`, a refused switch answering identically to an accepted one, and `SWITCH_LANDINGS` so a switch from a detail page lands on that section's collection rather than a stale id |
 | — | Security: **passkeys** as an additive layer · **step-up auth** for destructive actions · SSO/SCIM | ❌ not built |
 | — | **Technical onboarding manual** (Obsidian module/flow map in `docs/architecture/Code/` + FastAPI Swagger + code comments) | ✅ done |
-| 4 | 4A structure · 4B client cases · 4C write & publish · 4D evolving-the-package / "AI-open" | 🟡 4A started (Cowork) |
+| 4 | 4A structure · 4B client cases · 4C write & publish · 4D evolving-the-package / "AI-open" | 🟡 4A ✅ decided 2026-12-12 (§5) |
 
 **Emergent theme — Automation: design ✅ 2026-07-31, first build ✅ 2026-08-02.** The five-cluster AI-layer interview is closed and written up as **ADR-140–144** (Decision Log, three entries dated 2026-07-31). This unblocks engagement-driven audiences and send-time optimization. The "five ADRs deep and zero lines implemented" state it was in has been **fixed as intended**: Mode A shipped against a real Claude adapter, the design validated cheaply before anything expensive was built on top, and the `/interview-review` pass over it cleared 8/8.
 
@@ -1044,5 +1071,5 @@ Working style (see project memory): open forks are **noted as options now and im
 
 - [x] Phase 1B: MJML as template format, frontmatter in file, compiled in frontend layer (ADR-131)
 - [x] Phase 3C: signal layer design — **settled 2026-07-15 in [[ADR-132 — Signal Layer Implementation Event-Sourced Contributions with Decay-on-Read]]**: event-sourced contribution log, decay-on-read (exponential half-life), operational signals computed locally over a bounded window, historical retention + AI training offloaded to the adopter's DWH; clicks primary / opens noise (post-MPP) / unsubscribe negative / conversions a pluggable extension point; manual preferences are heavy, long-half-life contributions with no permanent floor (behavior wins over stale stated interest). Enables the category archive-vs-decay lifecycle (archived category stops adding contributions, influence decays naturally). Implementation follows.
-- [ ] Phase 4A: playbook structure and communication style decisions
+- [x] Phase 4A: playbook structure and communication style decisions — **decided 2026-12-12** (§5)
 - [ ] Which 2–3 real client cases map best to the three pillars?
