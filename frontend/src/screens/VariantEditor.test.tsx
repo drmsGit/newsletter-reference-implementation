@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router'
 
 import VariantEditor from './VariantEditor'
-import { jsonResponse, renderWithProviders, stubFetch } from '../test-utils'
+import { jsonResponse, makeQueryClient, renderWithProviders, stubFetch } from '../test-utils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -101,6 +101,38 @@ function open(handlers: Record<string, (request: Request) => Response | Promise<
   )
   return fetchMock
 }
+
+it('does not report a module missing when its manifest refresh fails', async () => {
+  const { state, handlers } = server()
+  state.modules.unshift({
+    ...state.modules[0],
+    id: 14,
+    position: 0,
+    module_type: 'quote',
+  })
+  const client = makeQueryClient()
+  client.setQueryData(['modules', 'email'], MANIFESTS)
+  let respond!: (response: Response) => void
+  const response = new Promise<Response>((resolve) => { respond = resolve })
+  stubFetch({
+    ...handlers,
+    'GET /modules': () => response,
+  } as never)
+  renderWithProviders(
+    <Routes>
+      <Route path="/campaigns/:id/variants/:variantId" element={<VariantEditor />} />
+    </Routes>,
+    { route: '/campaigns/1/variants/3', client },
+  )
+
+  expect(await screen.findByText('Reading this module from the server…')).toBeInTheDocument()
+  respond(jsonResponse({ detail: 'Module list temporarily unavailable' }, 503))
+  await waitFor(() => {
+    expect(client.getQueryState(['modules', 'email'])?.status).toBe('error')
+    expect(screen.queryByText('Reading this module from the server…')).not.toBeInTheDocument()
+  })
+  expect(screen.queryByText(/This channel has no module called quote/)).not.toBeInTheDocument()
+})
 
 function sent(fetchMock: ReturnType<typeof stubFetch>, method: string) {
   return fetchMock.mock.calls.map(([r]) => r as Request).filter((r) => r.method === method)
