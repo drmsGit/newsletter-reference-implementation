@@ -623,6 +623,35 @@ class TestSignInCodeIsNeverDisclosed:
 
 class TestDevCodePath:
 
+    def test_reserved_account_can_sign_in_with_its_logged_code(self, monkeypatch, caplog, temp_user):
+        from fastapi.testclient import TestClient
+
+        from app.delivery.providers import factory
+        from main import app
+
+        def unexpected_provider(*args, **kwargs):
+            pytest.fail("A reserved test account must not reach a mail provider")
+
+        monkeypatch.setattr(factory, "get_provider", unexpected_provider)
+        monkeypatch.setenv("SYSTEM_MAIL_PROVIDER", "resend")
+        monkeypatch.delenv("AUTH_DEV_SHOW_CODE", raising=False)
+        user = temp_user()
+        client = TestClient(app)
+
+        response = client.post("/auth/session/request", json={"email": user.email})
+
+        assert response.status_code == 202
+        codes = [
+            record.args[1] for record in caplog.records
+            if record.name == auth.__name__
+            and record.msg == "auth: DEV sign-in code for %s is %s"
+            and record.args[0] == user.email
+        ]
+        assert len(codes) == 1
+        assert codes[0] not in response.text
+        verified = client.post("/auth/session/verify", json={"email": user.email, "code": codes[0]})
+        assert verified.status_code == 200
+
     def test_mock_is_the_default_provider(self, monkeypatch):
         # Regression guard. This was once inferred from whether RESEND_API_KEY
         # happened to be set, which made "send for real" the default on any
