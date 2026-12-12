@@ -14,7 +14,6 @@ editions' words come from `scripts/demo/` (seed_content_prompt.md). What is
 missing there is reported, never invented.
 """
 import random
-import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -78,18 +77,24 @@ class Outcome:
     lines: list[str] = field(default_factory=list)
 
 
-def empty(db: Session) -> list[str]:
+def empty(db: Session) -> list[tuple[str, str]]:
     """Empty the demo data and every brand but the two Grathaus ones;
-    returns the brand keys whose image folders are to go."""
+    returns the (brand key, token) of each image file its asset rows named.
+
+    The files, not the brand folders: the store is shared by every database
+    on the machine and brand keys repeat across them, so removing a folder by
+    key took another database's images with it (task-423)."""
+    from app.assets.db_models import AssetDB
     from app.auth.db_models import BrandDB
     from app.auth.service import ensure_default_brand
 
     default = ensure_default_brand(db)
-    keys = [key for (key,) in db.query(BrandDB.key)]
+    files = [(key, token) for key, token in
+             db.query(BrandDB.key, AssetDB.token).join(AssetDB, AssetDB.brand_id == BrandDB.id)]
     db.execute(text(f"TRUNCATE TABLE {', '.join(EMPTIED)} RESTART IDENTITY"))
     remove_brands(db, [b.id for b in db.query(BrandDB).filter(BrandDB.id != default.id, BrandDB.key != TOUREN_KEY)])
     db.commit()
-    return keys
+    return files
 
 
 def remove_brands(db: Session, gone: list[int]) -> None:
@@ -107,15 +112,22 @@ def remove_brands(db: Session, gone: list[int]) -> None:
     db.query(BrandDB).filter(BrandDB.id.in_(gone)).delete(synchronize_session=False)
 
 
-def remove_image_files(keys: list[str]) -> None:
+def remove_image_files(files: list[tuple[str, str]]) -> None:
+    """Delete exactly the files `empty` named, then a brand folder only if
+    nothing is left in it; another database's files beside them stay."""
     from app.assets.store import get_store
 
     root = get_store().root
-    for key in keys:
-        folder = root / key
-        # Only a brand's own folder inside the store, never a path a key could stretch.
-        if folder.parent == root and folder.is_dir():
-            shutil.rmtree(folder)
+    folders = set()
+    for key, token in files:
+        path = root / key / token
+        # Only a file two levels inside the store, never a path a key or token could stretch.
+        if path.parent.parent == root and token.isalnum():
+            path.unlink(missing_ok=True)
+            folders.add(path.parent)
+    for folder in folders:
+        if folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
 
 
 def brands(db: Session) -> dict[str, int]:

@@ -213,8 +213,24 @@ def test_a_full_run_builds_grathaus_and_keeps_people_and_settings(tmp_path):
     users_before = db.query(UserDB).count()
     config_before = {c.key: c.value for c in db.query(AppConfigDB)}
     default_name = ensure_default_brand(db).name
+    # The store is shared by every database on the machine, and brand keys
+    # repeat across them (task-423): a file another database wrote under the
+    # same key must survive, while this database's own image goes.
+    from app.assets import service as assets
+    from app.assets.store import get_store
+    from tests.test_assets import png
+
+    default = ensure_default_brand(db)
+    others = get_store().root / default.key / "f11e0fan0therdatabase"
+    others.parent.mkdir(parents=True, exist_ok=True)
+    others.write_bytes(b"another database's image")
+    own = assets.upload(db, brand_id=default.id, data=png(), label="Before the reset")
+    own_file = get_store().root / default.key / own.token
+    assert own_file.is_file()
     try:
         outcome = run(db, content_dir=_fixture(tmp_path), images_dir=tmp_path / "no-images", send_cap=200)
+        assert others.read_bytes() == b"another database's image"
+        assert not own_file.exists()
         db.expire_all()
         brands = {b.key: b.name for b in db.query(BrandDB)}
         outdoor = ensure_default_brand(db)
@@ -259,6 +275,7 @@ def test_a_full_run_builds_grathaus_and_keeps_people_and_settings(tmp_path):
         brand.expressions_started_at = None
         db.commit()
         db.close()
+        others.unlink(missing_ok=True)
         # The seed draws from the module-level random stream it seeds once at
         # import; seeding again here gives the same baseline the suite started with.
         import random

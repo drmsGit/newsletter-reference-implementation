@@ -4,9 +4,11 @@ title: >-
   A demo reset on any second database deletes the dev demo's image files,
   because image folders are removed by brand key in a store every database on
   the machine shares
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-12T16:21:06Z'
+updated_date: '2026-12-12 16:44'
 labels:
   - backend
 milestone: m-0
@@ -29,7 +31,30 @@ Found 2026-12-12 while checking task-404's figures (AC #5): a demo reset run on 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A demo reset of one database leaves another database's image files in the shared store untouched, whatever the two have in common in brand keys
-- [ ] #2 A reset still removes the image files its own previous demo wrote, so repeated resets of one database do not pile up orphaned files
-- [ ] #3 A test resets a second database (or simulates its rows) against a store that already holds files of another database with the same brand keys, and fails on today's code
+- [x] #1 A demo reset of one database leaves another database's image files in the shared store untouched, whatever the two have in common in brand keys
+- [x] #2 A reset still removes the image files its own previous demo wrote, so repeated resets of one database do not pile up orphaned files
+- [x] #3 A test resets a second database (or simulates its rows) against a store that already holds files of another database with the same brand keys, and fails on today's code
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. empty() collects (brand key, token) of its own asset rows before the TRUNCATE and returns them (option 1).
+2. remove_image_files() deletes only those files, then a brand folder only if it is left empty.
+3. Tests: a planted file of another database under the same brand key survives a full run (fails on today's code); a reset removes the files its own rows name (AC 2).
+4. Option 3 (refusal) left out: with option 1 it would only be a rule to remember.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-12, option 1 built. empty() now collects (brand key, token) for every asset row of its own database before the TRUNCATE (backend/app/demo/reset.py, empty), and remove_image_files() deletes exactly those files, then a brand folder only if it is left empty. The call remove_image_files(empty(db)) is unchanged, so the run and the scratch clean-up (tests/test_demo_reset.py finally block) both became safe. Option 3 (refusing unless ASSETS_DIR is set) was left out: with option 1 it would only be a rule to remember. Accepted leftovers: files on disk that no asset row names (orphans from older resets, or a run that failed after its TRUNCATE) are no longer swept.
+
+Test: the full-run test plants a file under the default brand's key as another database would (the same key every database has) and uploads one image of its own first; after run() the planted file is byte-identical and the own file is gone. On the old code it failed with FileNotFoundError on the planted file. Mutation checks: deleting nothing fails on the own-file assertion; deleting the whole folder again fails on the planted file. Full backend suite: exit 0, 2249 passed (the mode-names check passes only with the parallel session's uncommitted fix in the working tree).
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A demo reset now removes only the image files its own database's asset rows name, plus a brand folder left empty, instead of whole brand folders in the store every database on the machine shares. Verified by the full-run test in tests/test_demo_reset.py (fails on the old code; two mutants caught) and the full backend suite (exit 0, 2249 passed).
+<!-- SECTION:FINAL_SUMMARY:END -->
