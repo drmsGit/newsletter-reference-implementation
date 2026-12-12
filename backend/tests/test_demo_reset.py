@@ -151,6 +151,52 @@ def test_each_brand_has_a_look_of_its_own_that_a_profile_accepts():
     assert LOOK["outdoor"]["colour_button"] == "#1a5d74"   # the platform's accent
 
 
+def _the_demo_leaves_people_out_as_the_product_says(db, outdoor_id: int) -> None:
+    """task-404, read through the consent logic, never by counting rows.
+
+    1. The reader who unsubscribed from Familienherbst is out of the next
+       send to that segment, and the send-time stack would stop them at the
+       consent stage. Their opt-in was written at the reset's clock and won
+       over the back-dated unsubscribe until the seed dated it back too.
+    2. Some readers opted out after joining, and some were suppressed by a
+       bounce the way the provider webhook does it. Neither is in any
+       audience; the audience page counts them under "Not agreed" (an
+       audience-group send drops them at resolution, never marks them
+       Excluded: ADR-195 floor, ADR-176 point 4)."""
+    from app.audience.db_models import AudienceGroupDB
+    from app.audience.service import audience_arithmetic, audience_memberships, resolve_audience
+    from app.delivery.exclusion import STAGE_CONSENT, STAGE_SUPPRESSION, run_exclusion_stack
+    from app.recipients.consent import PROVIDER_SOURCE
+    from app.recipients.db_models import ConsentEventDB
+
+    groups = db.query(AudienceGroupDB).filter_by(brand_id=outdoor_id).all()
+    audiences = {g.name: {r.id for r in resolve_audience(db, g.id, "email")} for g in groups}
+
+    unsubscriber = db.query(ConsentEventDB).filter_by(source="unsubscribe").one().recipient_id
+    assert unsubscriber not in audiences["Interesse: Familie & Kinder"]
+    gate = run_exclusion_stack(db, {unsubscriber}, outdoor_id, channel="email", purpose="marketing")
+    assert [e.stage for e in gate.exclusions] == [STAGE_CONSENT]
+
+    suppressed = db.query(ConsentEventDB).filter_by(brand_id=outdoor_id, channel="email",
+                                                   source=PROVIDER_SOURCE, status="opted_out").all()
+    assert suppressed and all(e.delivery_execution_id for e in suppressed)
+    opted_out = db.query(ConsentEventDB).filter_by(brand_id=outdoor_id, channel="email", source="demo",
+                                                  status="opted_out").all()
+    assert opted_out
+    for kind, events in (("suppressed", suppressed), ("opted out", opted_out)):
+        readers = {e.recipient_id for e in events}
+        assert all(not readers & members for members in audiences.values()), kind
+        # At least one of them matches a segment's rules and is counted there
+        # as not agreed (only the sent editions' interests have a segment).
+        assert any(not g["member"] and any(r["kind"] == "not_agreed" for r in g["reasons"])
+                   for reader in readers
+                   for g in audience_memberships(db, reader, brand_id=outdoor_id, channel="email")), kind
+    gate = run_exclusion_stack(db, {suppressed[0].recipient_id}, outdoor_id, channel="email",
+                               purpose="transactional")
+    assert [e.stage for e in gate.exclusions] == [STAGE_SUPPRESSION]
+    assert any(audience_arithmetic(db, g.id, "email")["not_agreed"] > 0 for g in groups)
+
+
 def test_a_full_run_builds_grathaus_and_keeps_people_and_settings(tmp_path):
     from app.audit.db_models import AuditEventDB
     from app.auth.db_models import BrandDB, UserDB
@@ -190,6 +236,7 @@ def test_a_full_run_builds_grathaus_and_keeps_people_and_settings(tmp_path):
             delivered = db.query(DeliveryExecutionDB).filter_by(send_instance_id=send.id, status="sent").count()
             assert 0 < delivered <= 200
         assert db.query(ConsentEventDB).filter_by(source="unsubscribe").count() == 1
+        _the_demo_leaves_people_out_as_the_product_says(db, outdoor.id)
         assert db.query(UserDB).count() == users_before
         assert {c.key: c.value for c in db.query(AppConfigDB)} == config_before
         assert db.query(AuditEventDB).filter_by(action="demo.reset").count() >= 1

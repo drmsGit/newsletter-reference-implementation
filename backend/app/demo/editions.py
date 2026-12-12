@@ -165,7 +165,9 @@ def send_and_date(db: Session, edition: Edition, variant, *, brand_id: int, cate
     from app.delivery.service import prepare_send_from_audience, send_send_instance, sent_content_ids
     from app.insight.db_models import EngagementEventDB
     from app.insight.service import apply_event_to_signals
-    from app.recipients.consent import record_consent
+    from app.recipients.consent import PROVIDER_SOURCE, record_consent
+    from app.recipients.db_models import ConsentEventDB
+    from app.recipients.service import suppress_recipient
     from app.snapshots.db_models import SnapshotDB
     from app.snapshots.service import create_snapshot_for_variant
 
@@ -205,12 +207,24 @@ def send_and_date(db: Session, edition: Edition, variant, *, brand_id: int, cate
         # webhook: delivered, or now and then a bounce. The mock reports
         # nothing, so without this the campaign showed 0 delivered.
         reported = "bounce" if rng.random() < BOUNCE_RATE else "delivered"
+        reported_at = sent_on + timedelta(seconds=rng.randint(5, 240))
         db.add(EngagementEventDB(
             delivery_execution_id=execution.id, event_type=reported, provider="mock",
             provider_event_id=f"grathaus-{reported}-{execution.id}", event_data={},
-            occurred_at=sent_on + timedelta(seconds=rng.randint(5, 240))))
+            occurred_at=reported_at))
         db.commit()
         if reported == "bounce":
+            # A hard bounce suppresses, as the provider webhook does it
+            # (app/providers/service.py): the same call, scoped to this
+            # delivery's brand, channel and purpose, dated at the bounce, so
+            # the reader is out of every later edition (task-404).
+            suppress_recipient(db, execution.recipient_id, brand_id, reason="bounce",
+                               channel=execution.channel, purpose=execution.purpose,
+                               delivery_execution_id=execution.id)
+            db.query(ConsentEventDB).filter(ConsentEventDB.delivery_execution_id == execution.id,
+                                            ConsentEventDB.source == PROVIDER_SOURCE).update(
+                {"created_at": reported_at}, synchronize_session=False)
+            db.commit()
             continue
         carried = sorted(sent_content_ids(db, execution) or set())
         if rng.random() >= OPEN_RATE:

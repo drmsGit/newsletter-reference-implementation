@@ -47,6 +47,16 @@ SUBS_OF = {
 }
 TOTAL = sum(MAIN_INTERESTS.values())
 
+#: When the readers' consent was given: on or before this day, spread over the
+#: year before it, so before the first edition (2025-11-25). The editions are
+#: dated back; consent written at the reset's clock would be later than every
+#: unsubscribe they record, and the latest event decides (task-404).
+CONSENTED_BY = datetime(2025, 10, 1, 9, 0, tzinfo=timezone.utc)
+#: Readers who opted out of Outdoor's email after opting in, before the first
+#: edition: members of their interest's segment whom the audience page counts
+#: as not agreed (task-404). Every 50th, offset so all of them had opted in.
+OPTED_OUT_EVERY, OPTED_OUT_AT = 50, 10
+
 
 def _ascii(value: str) -> str:
     for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"), ("Ä", "ae"), ("Ö", "oe"), ("Ü", "ue")):
@@ -80,19 +90,27 @@ def create_readers(db: Session, *, outdoor_id: int, touren_id: int, category_ids
         db.add(AddressabilityDB(recipient_id=reader.id, channel="email", status="active", is_primary=True,
                                 value={"email": f"{_ascii(first)}.{_ascii(last)}.{i}@example.com"}))
         # Nearly everyone said yes to Outdoor's newsletter; a third to Touren's.
+        # Dated, not left to the reset's clock (task-404); no random draw, so
+        # the stream the rest of the demo reads is unchanged.
+        consented = CONSENTED_BY - timedelta(days=i % 365)
         if i % 25 != 0:
             db.add(ConsentEventDB(recipient_id=reader.id, brand_id=outdoor_id, channel="email",
                                   purpose="marketing", status="opted_in", source="demo",
-                                  note="Grathaus demo (task-71)"))
+                                  note="Grathaus demo (task-71)", created_at=consented))
+            if i % OPTED_OUT_EVERY == OPTED_OUT_AT:
+                db.add(ConsentEventDB(recipient_id=reader.id, brand_id=outdoor_id, channel="email",
+                                      purpose="marketing", status="opted_out", source="demo",
+                                      note="Grathaus demo: opted out after joining (task-404)",
+                                      created_at=CONSENTED_BY + timedelta(days=1 + i % 40)))
         if i % 3 == 0:
             db.add(ConsentEventDB(recipient_id=reader.id, brand_id=touren_id, channel="email",
                                   purpose="marketing", status="opted_in", source="demo",
-                                  note="Grathaus demo (task-71)"))
+                                  note="Grathaus demo (task-71)", created_at=consented))
         # The app users among them: push consent and a device.
         if i % 4 == 0:
             db.add(ConsentEventDB(recipient_id=reader.id, brand_id=outdoor_id, channel="push",
                                   purpose="marketing", status="opted_in", source="demo",
-                                  note="Grathaus demo (task-71)"))
+                                  note="Grathaus demo (task-71)", created_at=consented))
             db.add(AddressabilityDB(recipient_id=reader.id, channel="push", status="active", is_primary=True,
                                     value={"token": f"grathaus-device-{i:04d}",
                                            "platform": "apns" if i % 8 == 0 else "fcm"}))
