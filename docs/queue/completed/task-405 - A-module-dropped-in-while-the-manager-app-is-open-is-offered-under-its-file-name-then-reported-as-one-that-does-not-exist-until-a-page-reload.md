@@ -3,11 +3,11 @@ id: TASK-405
 title: >-
   A module dropped in while the manager app is open is offered under its file
   name, then reported as one that does not exist, until a page reload
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-17T17:34:00Z'
-updated_date: '2026-12-12 16:55'
+updated_date: '2026-12-12 16:58'
 labels:
   - frontend
 milestone: m-0
@@ -34,7 +34,7 @@ Not a duplicate: task-334 only changed the comments; TASK-398 is about labels in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With the editor open, a module file dropped into storage/modules/email is offered under its label, and once added shows its fields, without a page reload
+- [x] #1 With the editor open, a module file dropped into storage/modules/email is offered under its label, and once added shows its fields, without a page reload
 - [x] #2 The message that a channel has no module called X appears only when the server lists no such module
 - [x] #3 The comments that say manifests are read at startup and cached until a reload say what holds now
 - [x] #4 A client test: a composition that names a type the cached manifests lack leads to a refetch, then the label and fields show; it fails without the fix
@@ -57,4 +57,12 @@ AC 5, the strategy list and the content fields keep their cache unchanged: optio
 Tests (VariantEditor.test.tsx): a cache seeded before the drop and a server that lists quote: the panel first says it is reading (server answer held), never that the module is missing, then shows the Quote text field and the picker offers Quote, one read of /modules. And a server that still lacks quote: the message appears after exactly one read. Both failed on the old code. Mutants: no refetch (2 fail), settling always false (1 fails); dropping the once-per-set guard survives because the effect re-runs only when the missing set changes, so it is equivalent for looping. Frontend: 460 passed, lint 0 errors (15 existing warnings), build passes, tsc clean.
 
 Not done: AC 1 live, a real file dropped into storage/modules/email with the editor open in the running app, on a scratch campaign. Left open until that check runs.
+
+Live check 2026-12-12 on main ff92a7a, api and client through the preview, signed in with a dev log code. Scratch campaign 13 task-405 live check, variant 14, opened in the editor (module list read once). Then quote.json and a hand-written quote.html (the two-file route, no build) were dropped into storage/modules/email. Leaving the editor to the campaign page and coming back by in-app links (no page reload, a window marker survived): the module list was read a second time, the picker offered Quote by its label, Add put Quote, Typed in on the stack, and the panel showed Text (required) and Heading, with no has-no-module message. Cleaned up: the Quote module removed from the variant, both files deleted (git status of storage clean). Campaign 13 stays as an empty draft named task-405 live check; campaigns have no delete.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A module file dropped in while the editor is open is now offered by its label and edited with its fields, without a page reload: the manifests hook reads the module list again once for a type it lacks, and calls a module missing only when the fresh list still lacks it. Verified by two client tests (fail on the old code, two mutants caught), the full frontend suite (460 passed, lint 0 errors, build passes), and a live check in the running app on scratch campaign 13.
+<!-- SECTION:FINAL_SUMMARY:END -->
