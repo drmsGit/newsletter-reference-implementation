@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 
 import { PAGE_SIZE } from '../components/Pager'
 import { api } from './client'
@@ -925,18 +926,42 @@ export function useSlotCandidates(id: number) {
 export type ModuleManifest = components['schemas']['ModuleManifestOut']
 export type ModuleVariable = components['schemas']['ModuleVariableOut']
 
-/** The modules a channel offers, with each field as an authoring form needs it. */
-export function useModuleManifests(channel: string | undefined) {
-  return useQuery({
+/**
+ * The modules a channel offers, with each field as an authoring form needs it.
+ *
+ * `needed` names the module types the screen is about to show (the ones the
+ * server says the channel accepts, and the ones in the stack). If the cached
+ * manifests lack one, they are read again, once for that set, and `settling`
+ * is true meanwhile: a module file dropped into the folder is served on the
+ * next request (the registry rescans when the folder changes,
+ * backend/app/modules/registry.py), so the composition names it before this
+ * cache knows it (task-405). A type still missing after that read is one the
+ * server does not list.
+ */
+export function useModuleManifests(channel: string | undefined, needed: readonly string[] = []) {
+  const query = useQuery({
     queryKey: ['modules', channel],
     queryFn: () => read(api.GET('/modules', { params: { query: { channel: channel! } } })),
     enabled: !!channel,
-    // Manifests are files the backend reads at startup. Cached until a page
-    // reload or a brand switch (which invalidates everything, session.ts) —
-    // not across a backend deploy, so an open tab keeps the old field list
-    // until it reloads (interview review 2026-10-09, Client Q2; task-55).
+    // Cached until a page reload or a brand switch (which invalidates
+    // everything, session.ts), and read again early only for a type the
+    // cache lacks (above). A manifest that changes in place, say new fields
+    // on a known type after a deploy, still needs a reload (interview review
+    // 2026-10-09, Client Q2, reversed for new types by task-405; task-55).
     staleTime: Infinity,
   })
+  const known = query.data ? new Set(query.data.map((m) => m.name)) : undefined
+  const missing = known ? [...new Set(needed)].filter((name) => !known.has(name)).sort().join(',') : ''
+  const asked = useRef('')
+  const { refetch } = query
+  useEffect(() => {
+    if (missing && asked.current !== missing) {
+      asked.current = missing
+      void refetch()
+    }
+  }, [missing, refetch])
+  const settling = !!missing && (asked.current !== missing || query.isFetching)
+  return { ...query, settling }
 }
 
 
@@ -1217,7 +1242,10 @@ export function useContentFields() {
   return useQuery({
     queryKey: [...keys.content, 'fields'],
     queryFn: () => read(api.GET('/content/fields')),
-    staleTime: Infinity,     // until a page reload or brand switch, as manifests above
+    // Until a page reload or brand switch. Unlike the module manifests, no
+    // fresher read names an entry this list lacks, so there is nothing to
+    // read it again on; a newly dropped file shows after a reload (task-405).
+    staleTime: Infinity,
   })
 }
 
@@ -1619,7 +1647,10 @@ export function useStrategies() {
   return useQuery({
     queryKey: ['decision', 'strategies'],
     queryFn: () => read(api.GET('/decision/strategies')),
-    staleTime: Infinity,     // until a page reload or brand switch, as manifests above
+    // Until a page reload or brand switch. Unlike the module manifests, no
+    // fresher read names an entry this list lacks, so there is nothing to
+    // read it again on; a newly dropped file shows after a reload (task-405).
+    staleTime: Infinity,
   })
 }
 

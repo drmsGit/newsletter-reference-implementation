@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router'
 
 import VariantEditor from './VariantEditor'
-import { jsonResponse, renderWithProviders, stubFetch, A_BRAND_PROFILE } from '../test-utils'
+import { jsonResponse, makeQueryClient, renderWithProviders, stubFetch, A_BRAND_PROFILE } from '../test-utils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -356,6 +356,49 @@ describe('the module stack', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(sent(fetchMock, 'POST')).toHaveLength(2))
     for (const request of sent(fetchMock, 'POST')) expect(await request.json()).toEqual({ module_type: 'column' })
+  })
+
+  // A module file dropped in while the app is open (task-405): the server
+  // lists it at once, while this tab still holds the manifests it read before.
+  const QUOTE = {
+    name: 'quote', channel: 'email', label: 'Quote', description: '', cms: false,
+    variables: [{ name: 'quote', required: true, label: 'Quote text', envelope: false, type: 'text' }],
+  }
+  function withDroppedQuote(serverManifests: unknown[], answered: Promise<unknown> = Promise.resolve()) {
+    const { state, handlers } = server({ accepted: ['cta', 'editorial', 'hero', 'quote'] })
+    state.modules.unshift({ id: 14, position: 0, module_type: 'quote', content_record_id: null,
+      decision_slot_id: null, module_data: { quote: 'Up high' }, known: true, overrideable: false,
+      active_override: null, updated_at: T(1) } as never)
+    const client = makeQueryClient()
+    client.setQueryData(['modules', 'email'], MANIFESTS)   // read before the file was dropped
+    const fetchMock = stubFetch({ ...handlers, 'GET /modules': async () => { await answered; return jsonResponse(serverManifests) } } as never)
+    renderWithProviders(
+      <Routes>
+        <Route path="/campaigns/:id/variants/:variantId" element={<VariantEditor />} />
+      </Routes>,
+      { route: '/campaigns/1/variants/3', client },
+    )
+    return () => fetchMock.mock.calls.filter(([r]) => new URL((r as Request).url).pathname === '/modules')
+  }
+
+  it('reads the manifests again for a module the cached ones lack, then offers it by its label with its fields', async () => {
+    let answer = () => {}
+    const modulesRead = withDroppedQuote([...MANIFESTS, QUOTE], new Promise<void>((resolve) => { answer = resolve }))
+    // While the manifests are read again, the module is not called missing.
+    expect(await screen.findByText('Reading this module from the server…')).toBeInTheDocument()
+    expect(screen.queryByText(/has no module called/)).not.toBeInTheDocument()
+    answer()
+    expect(await screen.findByLabelText(/^Quote text/)).toHaveValue('Up high')
+    expect(screen.queryByText(/has no module called/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Add a module/ }))
+    expect(await screen.findByRole('option', { name: 'Quote' })).toBeInTheDocument()
+    expect(modulesRead()).toHaveLength(1)
+  })
+
+  it('says a module does not exist only once the server, asked again, lists none', async () => {
+    const modulesRead = withDroppedQuote(MANIFESTS)
+    expect(await screen.findByText(/This channel has no module called quote/)).toBeInTheDocument()
+    expect(modulesRead()).toHaveLength(1)   // asked once, not in a loop
   })
 
   it('offers no add when the channel is full', async () => {

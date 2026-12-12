@@ -3,10 +3,11 @@ id: TASK-405
 title: >-
   A module dropped in while the manager app is open is offered under its file
   name, then reported as one that does not exist, until a page reload
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-17T17:34:00Z'
-updated_date: '2026-12-01T14:10:17Z'
+updated_date: '2026-12-12 16:55'
 labels:
   - frontend
 milestone: m-0
@@ -34,8 +35,26 @@ Not a duplicate: task-334 only changed the comments; TASK-398 is about labels in
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 With the editor open, a module file dropped into storage/modules/email is offered under its label, and once added shows its fields, without a page reload
-- [ ] #2 The message that a channel has no module called X appears only when the server lists no such module
-- [ ] #3 The comments that say manifests are read at startup and cached until a reload say what holds now
-- [ ] #4 A client test: a composition that names a type the cached manifests lack leads to a refetch, then the label and fields show; it fails without the fix
-- [ ] #5 The task notes say whether the strategy list and the content fields get the same treatment, and why
+- [x] #2 The message that a channel has no module called X appears only when the server lists no such module
+- [x] #3 The comments that say manifests are read at startup and cached until a reload say what holds now
+- [x] #4 A client test: a composition that names a type the cached manifests lack leads to a refetch, then the label and fields show; it fails without the fix
+- [x] #5 The task notes say whether the strategy list and the content fields get the same treatment, and why
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Option (a): useModuleManifests takes the types the screen needs; a type the cache lacks makes it read the manifests once for that set, and the panel says it is reading instead of calling the module missing. The editor stays mounted, so drafts survive.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-12, option (a) built (frontend/src/api/resources.ts useModuleManifests; frontend/src/screens/VariantEditor.tsx). The editor passes the accepted types plus the stack's types; a type the cached manifests lack triggers one read again for that missing set (a ref holds the set already asked for, so a type the server truly lacks is asked about once, not in a loop), and settling is true meanwhile. The editor is not replaced by a loading state while settling, because that would unmount it and drop unsaved drafts; only the panel of a module without a manifest says Reading this module from the server. The false message now appears only after the fresh read still lacks the type (AC 2). Cache comments rewritten (AC 3); task-334 item 1's keep-in-POC boundary is reversed for new types only, a manifest that changes in place (new fields on a known type) still needs a reload.
+
+AC 5, the strategy list and the content fields keep their cache unchanged: option (a) needs a second, fresher source that names an entry the cached list lacks, as the composition's accepted_module_types does for modules. Nothing names a new strategy or a new content field before its own list does, so there is no trigger to read again on; the honest alternative is option (b), refetch on focus, which is a separate choice. Their comments now say so. The campaign page's preview sheet passes no list; it shares the cache, so it is fresh once the editor has read again.
+
+Tests (VariantEditor.test.tsx): a cache seeded before the drop and a server that lists quote: the panel first says it is reading (server answer held), never that the module is missing, then shows the Quote text field and the picker offers Quote, one read of /modules. And a server that still lacks quote: the message appears after exactly one read. Both failed on the old code. Mutants: no refetch (2 fail), settling always false (1 fails); dropping the once-per-set guard survives because the effect re-runs only when the missing set changes, so it is equivalent for looping. Frontend: 460 passed, lint 0 errors (15 existing warnings), build passes, tsc clean.
+
+Not done: AC 1 live, a real file dropped into storage/modules/email with the editor open in the running app, on a scratch campaign. Left open until that check runs.
+<!-- SECTION:NOTES:END -->

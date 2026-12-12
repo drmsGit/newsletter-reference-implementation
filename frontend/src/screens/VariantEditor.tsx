@@ -54,7 +54,11 @@ export default function VariantEditor() {
   const variantId = Number(params.variantId)
   const composition = useComposition(campaignId)
   const composed = composition.data?.variants.find((v) => v.variant.id === variantId)
-  const manifests = useModuleManifests(composed?.variant.channel)
+  // The types this screen shows: a module file dropped in while the tab is
+  // open is named here before the cached manifests know it (task-405).
+  const manifests = useModuleManifests(composed?.variant.channel, composed
+    ? [...composed.accepted_module_types, ...composed.modules.map((m) => m.module_type)]
+    : [])
   // Bumped by "Load their version": the fields remount and start from what is
   // stored. A field keeps its draft while its stored value is unchanged, and
   // after a refused save it often is (somebody else edited another field), so
@@ -85,6 +89,7 @@ export default function VariantEditor() {
         campaignId={campaignId}
         composed={composed!}
         manifests={manifests.data!}
+        settling={manifests.settling}
         reload={() => {
           setGeneration((n) => n + 1)
           composition.refetch()
@@ -101,6 +106,7 @@ function Editor({
   campaignId,
   composed,
   manifests,
+  settling,
   reload,
   generation,
   stamp,
@@ -109,6 +115,7 @@ function Editor({
   campaignId: number
   composed: ComposedVariant
   manifests: ModuleManifest[]
+  settling: boolean
   reload: () => void
   generation: number
   stamp: number
@@ -165,6 +172,7 @@ function Editor({
                 campaignId={campaignId}
                 module={selected}
                 manifest={byName.get(selected.module_type)}
+                settling={settling}
                 channel={variant.channel}
                 reload={reload}
                 otherRecordIds={modules.flatMap((m) =>
@@ -487,6 +495,7 @@ function ModuleFields({
   campaignId,
   module,
   manifest,
+  settling,
   channel,
   reload,
   otherRecordIds,
@@ -494,6 +503,7 @@ function ModuleFields({
   campaignId: number
   module: ComposedModule
   manifest: ModuleManifest | undefined
+  settling: boolean
   channel: string
   reload: () => void
   otherRecordIds: number[]
@@ -508,7 +518,10 @@ function ModuleFields({
           {title}
         </h3>
         <p className="group group-body">
-          This channel has no module called {module.module_type}, so it cannot be edited or rendered.
+          {settling
+            // The cached manifests lack it and are being read again (task-405).
+            ? 'Reading this module from the server…'
+            : `This channel has no module called ${module.module_type}, so it cannot be edited or rendered.`}
         </p>
       </>
     )
