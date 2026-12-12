@@ -3,10 +3,11 @@ id: TASK-406
 title: >-
   seed_pending_actions.py ends by sending the reader to /ui/approvals, the
   frozen Jinja page, not the manager's approvals
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-10-17T17:34:00Z'
-updated_date: '2026-12-01T14:10:18Z'
+updated_date: '2026-12-12 17:17'
 labels:
   - backend
 milestone: m-0
@@ -29,7 +30,21 @@ Small enough that it needs no design pass beyond reading the manager's tab names
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The closing line of seed_pending_actions.py names the manager approvals page and its two views as the manager calls them
-- [ ] #2 No /ui/approvals remains in backend/scripts
-- [ ] #3 The task notes say what was decided about the review field in backend/main.py, together with TASK-312
+- [x] #1 The closing line of seed_pending_actions.py names the manager approvals page and its two views as the manager calls them
+- [x] #2 No /ui/approvals remains in backend/scripts
+- [x] #3 The task notes say what was decided about the review field in backend/main.py, together with TASK-312
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-12. The closing line of backend/scripts/seed_pending_actions.py now reads: Open Approvals in the manager (/manager/approvals): Waiting for a decision lists them, Decision history the decided ones. The view names are the manager's own (frontend/src/screens/Approvals.tsx: the list is labelled Waiting for a decision, the second view is Decision history). Tests: test_seed_pending_actions captures the printed lines and asserts the manager path and both names, and no /ui/approvals; a new guard asserts no file in backend/scripts contains /ui/approvals. Both failed on the old line. Full backend suite exit 0, 2250 passed (the mode-names check passes only with the parallel session's uncommitted fix in the working tree).
+
+AC 3, the review field in backend/main.py (the 202 body of a held integration request, pointing at /ui/approvals/<id>) is left unchanged on purpose and decided together with TASK-312: it is a field a caller may follow, and whether the Jinja approvals pages stay at all is that task's question. Moving it to /manager/approvals/<id> now would change an integration-facing response ahead of that decision.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+seed_pending_actions.py now sends its reader to the manager's Approvals page and names its two views as the manager does; no script in backend/scripts points at the Jinja approvals page any more. The review field in main.py is left for TASK-312. Verified by two tests that failed on the old line and the full backend suite (exit 0, 2250 passed).
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -12,7 +12,7 @@ from app.database import SessionLocal
 from scripts import seed_pending_actions as seed_script
 
 
-def test_requests_come_from_a_named_integration_and_a_person_decides():
+def test_requests_come_from_a_named_integration_and_a_person_decides(capsys):
     """Three sent instances besides the draft, so the seed reaches every branch:
     waiting, waiting-but-sent, rejected and expired. With fewer it silently
     skips the rejection, and who decided would go untested."""
@@ -38,6 +38,11 @@ def test_requests_come_from_a_named_integration_and_a_person_decides():
         db.commit()
         seed_script.clear(db)
         seed_script.seed(db)
+        # It sends the reader to the manager's approvals, in the manager's own
+        # words, not to the frozen Jinja page (task-406).
+        printed = capsys.readouterr().out
+        assert "/manager/approvals" in printed and "/ui/approvals" not in printed
+        assert "Waiting for a decision" in printed and "Decision history" in printed
         integration = db.query(IntegrationDB).filter(
             IntegrationDB.name == seed_script.DEMO_INTEGRATION).one()
         rows = db.query(PendingActionDB).filter(
@@ -72,3 +77,12 @@ def test_requests_come_from_a_named_integration_and_a_person_decides():
             db.execute(text("DELETE FROM users WHERE id = :u"), {"u": made_admin.id})
         db.commit()
         db.close()
+
+
+def test_no_script_points_at_the_jinja_approvals_page():
+    """The manager app is where approvals are decided (task-406); a script's
+    hint to the frozen Jinja page sends its reader to the old plane."""
+    from pathlib import Path
+
+    scripts = Path(seed_script.__file__).resolve().parent
+    assert [p.name for p in scripts.rglob("*.py") if "/ui/approvals" in p.read_text(encoding="utf-8")] == []

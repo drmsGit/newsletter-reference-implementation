@@ -181,7 +181,8 @@ def seed(db) -> None:
     for label, row in made:
         print(f"  #{row.id:<5} {label:<40} {row.summary}")
     print(f"\n{len(made)} request(s) seeded in brand {brand_id}.")
-    print("Open /ui/approvals — 'Waiting' by default, 'Decided' for the rest.")
+    print("Open Approvals in the manager (/manager/approvals): 'Waiting for a decision' "
+          "lists them, 'Decision history' the decided ones.")
     if not drafts:
         print("\nNote: no draft send instance exists, so nothing here is "
               "approvable without being refused. Create a send in the UI first "
