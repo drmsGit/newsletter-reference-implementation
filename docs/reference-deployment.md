@@ -117,7 +117,10 @@ logged in one place. **The strong version** lets the proxy inject the provider
 credential, so the application holds no key at all. That is a seam, not a
 working setup: today the Resend adapter refuses to call out when
 `RESEND_API_KEY` is empty, so credential injection would need either a
-placeholder value or a small change to the adapter. Not designed further yet.
+placeholder value or a small change to the adapter. The own install runs without
+one (below), so this stays a seam: the app needs the key itself today, and a mode
+where the proxy adds it is a small change made when a client asks for it. The
+model call (`ANTHROPIC_API_KEY`) would need the same.
 
 ## What the adopter is responsible for
 
@@ -144,11 +147,86 @@ These follow from decisions already taken; the platform cannot do them for you.
   (business baseline P2-E1). A deployment under other law changes that in its
   fork, knowingly.
 
+## The own install
+
+Decided with the user one question at a time on 2026-12-13 (task-347). This is
+how **we** run it: a worked example of the shape above, not a requirement. An
+adopter keeps the seams and swaps any of these for what they already operate.
+Decided, **not yet built or run**; the status line above changes only once it has
+run on the server.
+
+1. **A small rented Linux server in the EU.** A Hetzner Cloud CX33 (4 vCPU,
+   8 GB memory, 80 GB disk, German location), sized for the platform and Twenty
+   next to it ([[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]]
+   point 7; Twenty needs about 2–4 GB of its own). The install is built and run
+   locally in Docker first; the server is rented once that runs end to end. From
+   then on features are still built locally and each release goes to the server,
+   so the deployment is practised with every release, not once at the end. At
+   first the server is closed: a firewall lets in only our own address, it holds
+   no real people's data, and mail stays on the mock provider until the sending
+   domain exists (task-412). Not chosen: the Mac mini (macOS, no public address);
+   Docker on a laptop only.
+2. **Docker Compose.** The app is one container image built from the repository,
+   with the backend and the built manager client inside, so the server needs no
+   Python or Node. A compose file starts it with PostgreSQL 16 and the proxy.
+   Twenty runs as its own compose stack next to it, as Twenty ships it, so each
+   can be updated or restarted without the other. Updates and rollbacks go by
+   image. A pending migration still stops the app from starting, and a person
+   applies it ([[ADR-181 — A Database Records Which Migrations It Has Had]]).
+   Not chosen: a classic install with systemd and nginx (tied to one
+   distribution, updates by hand, and Twenty needs Docker anyway); Kubernetes
+   (far too much for one server; a company that runs it can translate a compose
+   file).
+3. **Caddy as the reverse proxy,** one for the whole server: the app, Twenty and
+   later the website, reached over a shared Docker network. It obtains and renews
+   its Let's Encrypt certificates itself. It overwrites `X-Forwarded-For`, so
+   `TRUST_PROXY_HEADERS` can be on. Not chosen: nginx with certbot (a second tool
+   and a renewal job); Traefik (container discovery by labels, more than three
+   fixed addresses need).
+4. **Secrets as Compose secrets.** One file per secret, in a folder outside the
+   repository, readable only by the administrator account. A short start script
+   in the image turns the mounted files into environment variables before the app
+   starts, so the app is unchanged ([[ADR-152 — Secret and Credential Handling]]
+   point 1) and the values stay out of `docker inspect` and the compose file.
+   Plain settings (`PUBLIC_BASE_URL`, `TRUST_PROXY_HEADERS`, `API_DOCS`) sit in the
+   compose file. Twenty keeps the `.env` file it ships with, locked down the same
+   way. Rotation is replacing a file and restarting. A second copy of every secret
+   lives in a password manager, never in plain text in a backup. Not chosen: one
+   environment file (the development `.env` pattern, and every value visible in
+   `docker inspect`); a managed secret store (one more service for a handful of
+   keys).
+5. **Backup off-site, to Strato HiDrive.** Every night: dumps of both databases
+   (the platform's and Twenty's) and the uploaded-image folder, encrypted on the
+   server before they leave it, with rolling retention (about 7 daily, 4 weekly,
+   6 monthly). HiDrive is another company than the server's, so losing the server
+   or its account does not take the backup with it. A restore onto a fresh
+   machine is tried once the install runs. Still to check: that the HiDrive plan
+   allows SFTP, rsync or WebDAV access; if not, a Hetzner Storage Box. Not chosen:
+   a Storage Box first (same company and account as the server); Hetzner's server
+   backup (a whole-disk snapshot in the same account, not a database backup that
+   restores elsewhere; it may be added on top later).
+6. **Watched from outside.** The app gets a health endpoint that answers OK only
+   while the app and its database work; none exists yet. Docker checks every
+   container and restarts one that stops answering. A free outside uptime service
+   checks the public addresses every few minutes and emails us on downtime or a
+   certificate close to expiry; the nightly backup reports to it too, so a backup
+   that silently stopped is noticed. Logs stay in Docker's log files with a size
+   limit. Not chosen: a monitor on the server itself (it goes down with the
+   server); Prometheus, Grafana and Loki (more to look after than the platform).
+7. **No egress proxy.** The Resend key is a Compose secret like the others; the
+   egress proxy stays the seam described above. Not chosen: building the
+   key-free mode now, for a need nobody has raised.
+
+Left to the final-design pass before building: what the health endpoint shows
+(nothing beyond up or down), the backup tool, the uptime service, the exact
+retention, and the domain names.
+
 ## Not covered yet
 
-- A container image or install script for the application. Only the development
-  database has a `docker-compose.yml`.
-- Health checks, log shipping, monitoring.
-- A tested backup and restore.
+- Building and running the own install above: the image and its start script,
+  the compose files and Caddy configuration, the health endpoint, the backup job
+  and a restore that has been tried. Only the development database has a
+  `docker-compose.yml` today.
+- Log shipping beyond Docker's own log files.
 - Running any of this. When it is run, this page's status line changes and the
   gaps above get answers.

@@ -919,6 +919,15 @@ Launch gate 8 is closed in `LAUNCH-GATES.md`. Still open for 4C: how the ADRs ar
 
 **Open, not decided here:** whether the iOS Home Screen step is built now or the launch is desktop and Android only; and that the browser's permission request (`Notification.requestPermission()`) should come only after a soft ask that explains it, never unprompted, because the browser asks once: a decline cannot be asked again unless the visitor re-enables it in the browser's settings. The implementation still needs its final-design pass (where a web push subscription lives as an address, how the provider reports an expired one), and an ADR if that pass finds a decision the provider ADRs do not already cover.
 
+### 2026-12-13 — The own install: a rented server, run as Docker Compose, backed up to HiDrive
+
+**Context:** task-347, unparked on 2026-12-01, runs the reference deployment for the pilot client's IT talk. Decided with the user one question at a time; the technical shape is written into `docs/reference-deployment.md` § "The own install". It is documentation, not an ADR, as ADR-152's scoping call of 2026-09-18 decided: a hosting choice must not become an architecture commitment adopters inherit. The business positions in it:
+
+1. **The own install runs on a rented Hetzner Cloud CX33 in Germany** (4 vCPU, 8 GB, 80 GB; about €8.49 plus €0.50 for the IPv4 address a month excluding VAT, as of November 2026), sized for the platform and Twenty. The user rents it; Claude orders nothing.
+2. **It is rented once the install runs end to end locally in Docker,** not after "all features". From then on each release goes to the server, so the deployment is practised continuously. At first it is closed to the public, holds no real people's data, and mails through the mock provider.
+3. **Backups go off-site to the user's own Strato HiDrive,** another company than the server's, encrypted before they leave the server; to check: protocol access on the HiDrive plan (fallback: a Hetzner Storage Box).
+4. **Watching is a free outside uptime service** that emails the user; no monitoring stack is run.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*
