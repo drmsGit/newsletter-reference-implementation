@@ -3,10 +3,11 @@ id: TASK-123
 title: >-
   System email: transport, templating, triggering — and which provider may be
   selected where.
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-13 12:50'
+updated_date: '2026-12-13 16:17'
 labels:
   - needs-adr
   - backend
@@ -30,4 +31,18 @@ Migrated 2026-09-27 from `docs/backlog.md` line 445, section "Needs ADR", positi
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 
 2026-12-13, the user's position (given in chat during task-347.2, recorded here, not yet worked through as a decision): each kind of mail gets its own subdomain of the company's domain, provided by the user for the own install: news.<domain> for marketing mail, system.<domain> for system mail (sign-in codes and the like), and later order.<domain> for anything sales-related (orders, transactional). This settles the domain split; transport, templating and triggering are still open here.
+
+2026-12-13 interview, question 1 (may system mail fall back to the marketing sender): the user chose a, allow it and warn, as the code already does (backend/app/auth/service.py system_mail_from and the warning in deliver_code). No refusal at startup: a company with one verified domain must still be able to sign in. The own install sets SYSTEM_MAIL_FROM to an address on system.<domain>, and its runbook says why.
+
+2026-12-13 interview, question 2 (an SMTP sender for system mail): the user chose a, later and on demand. The own install sends system mail through Resend from system.<domain>, a second verified domain under the same account. The ADR records SMTP as the intended fallback transport for system mail only; ADR-101/106 already keep it out of marketing sends because it cannot report bounces. task-76 keeps the SMTP adapter build until a company needs it.
+
+2026-12-13 interview, question 3 (writing and triggering system mail): the user chose a. Each system email is a template file in the repository, filled with a few values (product name, sender, language, the code or link). Managers cannot edit them, because these mails decide who gets in. The platform always sends them; n8n or a CRM decides only when, by calling a platform action, and never composes or sends one itself (ADR-142), so the text and sender stay in one place and every send is audited (ADR-153).
+
+2026-12-13: recorded as ADR-204 (Accepted). The runbook's settings table (docs/reference-deployment.md) now says to set SYSTEM_MAIL_FROM on system.<domain> and why. Left for later, not decided here: the provider-picker gate for a bounce-blind adapter (added with the first such adapter, task-76), and moving the inline sign-in HTML in deliver_code into a template file (ADR-204 point 3, first build step, not yet a task).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided with the user in a three-question interview and recorded as ADR-204: system mail uses its own sender on system.<domain>, and falling back to the marketing sender is allowed and warned about, never refused; SMTP is the intended fallback transport for system mail only, built on demand (task-76); system emails are template files in the repository, which managers cannot edit, and only the platform sends them, with orchestrators deciding only when. The runbook's settings table now carries the sender rule. No code changed.
+<!-- SECTION:FINAL_SUMMARY:END -->
