@@ -1,0 +1,134 @@
+# The own install (task-347.5): the platform, its database, Caddy in front and
+# the scheduler. Twenty runs as its own stack beside it (twenty/compose.yml),
+# joined over the shared `edge` network. Decided in docs/reference-deployment.md
+# section "The own install"; placed by the Own Install final design pass.
+#
+# Plain settings come from .env next to this file (copy env.example); it holds
+# no secret. Secrets are files in SECRETS_DIR, one per secret, made by
+# new-secrets.sh and readable only by the administrator account (ADR-152).
+#
+#   docker compose up -d                 # this stack, first
+#   docker compose -f twenty/compose.yml up -d
+#
+# Images: the app by commit tag from GHCR (APP_IMAGE), Twenty pinned to the
+# version that passed the 2026-12-13 checks, the rest by major version so
+# their security fixes arrive with a pull.
+
+name: own-install
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/drmsgit/newsletter-reference-implementation:latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PUBLIC_BASE_URL: https://${APP_HOST:?set APP_HOST in .env}
+      # Caddy overwrites X-Forwarded-For (Caddyfile), so the sign-in limits
+      # may count the visitor's address rather than Caddy's.
+      TRUST_PROXY_HEADERS: "true"
+      # A real installation starts without the two demo records (task-347.2).
+      SEED_DEMO_CONTENT: "off"
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      SYSTEM_MAIL_PROVIDER: ${SYSTEM_MAIL_PROVIDER:-mock}
+      SYSTEM_MAIL_FROM: ${SYSTEM_MAIL_FROM:-}
+      RESEND_FROM: ${RESEND_FROM:-}
+      API_DOCS: ${API_DOCS:-signed_in}
+    secrets:
+      - DATABASE_URL
+      - RESEND_API_KEY
+      - RESEND_WEBHOOK_SECRET
+      - ANTHROPIC_API_KEY
+    volumes:
+      - assets:/data/assets
+    networks: [default, edge]
+    logging: *logging
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
+    secrets:
+      - POSTGRES_PASSWORD
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    # The only service that opens ports.
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      APP_HOST: ${APP_HOST}
+      CRM_HOST: ${CRM_HOST:?set CRM_HOST in .env}
+      CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [default, edge]
+    logging: *logging
+
+  scheduler:
+    image: curlimages/curl:8.17.0
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/scheduler/run.sh"]
+    environment:
+      SCHEDULER_BRANDS: ${SCHEDULER_BRANDS:-}
+      SCHEDULER_INTERVAL_SECONDS: ${SCHEDULER_INTERVAL_SECONDS:-300}
+      UPTIME_PING_SCHEDULER: ${UPTIME_PING_SCHEDULER:-}
+    secrets:
+      - SCHEDULER_API_KEY
+    volumes:
+      - ./scheduler/run.sh:/scheduler/run.sh:ro
+    logging: *logging
+
+secrets:
+  DATABASE_URL:
+    file: ${SECRETS_DIR:-./secrets}/DATABASE_URL
+  POSTGRES_PASSWORD:
+    file: ${SECRETS_DIR:-./secrets}/POSTGRES_PASSWORD
+  RESEND_API_KEY:
+    file: ${SECRETS_DIR:-./secrets}/RESEND_API_KEY
+  RESEND_WEBHOOK_SECRET:
+    file: ${SECRETS_DIR:-./secrets}/RESEND_WEBHOOK_SECRET
+  ANTHROPIC_API_KEY:
+    file: ${SECRETS_DIR:-./secrets}/ANTHROPIC_API_KEY
+  SCHEDULER_API_KEY:
+    file: ${SECRETS_DIR:-./secrets}/SCHEDULER_API_KEY
+
+volumes:
+  database:
+  assets:
+  caddy-data:
+  caddy-config:
+
+networks:
+  # Shared with the Twenty stack: Caddy reaches Twenty's server, and Twenty's
+  # workflows reach the app as `app` (ADR-202 point 7).
+  edge:
+    name: own-install-edge

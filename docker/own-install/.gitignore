@@ -1,0 +1,4 @@
+# Local settings and secrets of an own install; never committed.
+.env
+secrets/
+twenty/.env

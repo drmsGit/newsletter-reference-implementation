@@ -207,8 +207,8 @@ run on the server.
    a Storage Box first (same company and account as the server); Hetzner's server
    backup (a whole-disk snapshot in the same account, not a database backup that
    restores elsewhere; it may be added on top later).
-6. **Watched from outside.** The app gets a health endpoint that answers OK only
-   while the app and its database work; none exists yet. Docker checks every
+6. **Watched from outside.** The app has a health endpoint, `GET /health`, that
+   answers OK only while the app and its database work (task-347.1). Docker checks every
    container and restarts one that stops answering. A free outside uptime service
    checks the public addresses every few minutes and emails us on downtime or a
    certificate close to expiry; the nightly backup reports to it too, so a backup
@@ -223,12 +223,72 @@ Left to the final-design pass before building: what the health endpoint shows
 (nothing beyond up or down), the backup tool, the uptime service, the exact
 retention, and the domain names.
 
+### Running it
+
+The files are in `docker/own-install/` (task-347.5): two Compose stacks joined by
+one shared network, `own-install-edge`.
+
+- `compose.yml`: the app, its PostgreSQL, Caddy and the scheduler. Caddy is
+  the only service that opens ports. The app image comes from GitHub's registry
+  (`ghcr.io/drmsgit/newsletter-reference-implementation`), which CI fills on
+  every push to main that passes (task-347.4). Pin `APP_IMAGE` to a commit tag
+  to choose exactly what runs; `latest` follows main. The image is built for
+  x86 servers only; on an Apple-silicon Mac, pull it with
+  `docker pull --platform linux/amd64 …` first and it runs under emulation.
+- `Caddyfile`: one site per address, `APP_HOST` to the app and `CRM_HOST` to
+  Twenty. Caddy overwrites `X-Forwarded-For`, so the app may trust it
+  (`TRUST_PROXY_HEADERS`) for its sign-in limits.
+- `scheduler/run.sh`: every `SCHEDULER_INTERVAL_SECONDS`, it calls
+  `POST /delivery/process-due` once per brand in `SCHEDULER_BRANDS`, with an
+  integration key that holds `sends.execute` on those brands. The key is handed
+  to curl on stdin, never on a command line. A round where every call
+  succeeded is reported to `UPTIME_PING_SCHEDULER`, if set.
+- `twenty/compose.yml`: Twenty's own four services, adapted from Twenty's
+  compose file. It is pinned to v2.70.0, the version checked on 2026-12-13,
+  publishes no port, and allows exactly one internal address for its
+  workflows: `app`.
+- `env.example` and `twenty/env.example`: the plain settings. The platform's
+  holds no secret. Twenty's holds its database password and encryption key, as
+  Twenty ships it, so it is locked down (`chmod 600`).
+- `new-secrets.sh`: makes the platform's secret files, readable only by their
+  owner. It generates the database password once and writes it into both files
+  that need it. It never overwrites an existing file.
+
+**First start**, on the server, as the administrator account:
+
+1. Copy `env.example` to `.env` and `twenty/env.example` to `twenty/.env`, then
+   fill them in. Set `SECRETS_DIR` to a folder outside the repository.
+2. Run `sh new-secrets.sh`. Fill in the keys that come from elsewhere: Resend,
+   Claude, if used.
+3. Run `docker compose up -d`, then `docker compose -f twenty/compose.yml up -d`.
+   The order matters: the first stack creates the shared network.
+4. Sign in as `INITIAL_ADMIN_EMAIL`. Until system mail is set up (task-123), the
+   code is in `docker compose logs app`.
+5. Create an integration for the scheduler, grant it `sends.execute` on each
+   brand, and set its unattended ceiling. Then write its key into
+   `SCHEDULER_API_KEY` and run `docker compose restart scheduler`.
+6. Create the Twenty workspace in the browser.
+
+**Tried on a laptop, 2026-12-13.** These checks used Caddy's own local
+certificates (`CADDY_GLOBAL_OPTIONS=local_certs`), ports 8080/8443, and the
+image CI published from f2ba379:
+
+- `/health` and the client answered over HTTPS, with the certificate checked;
+  plain HTTP redirected; the app's port was not reachable from outside.
+- The demo seed stayed off. The secrets loaded from files.
+- The first admin signed in through the JSON sign-in. The cookie was
+  `Secure` and `HttpOnly`.
+- The scheduler ran `process-due` for brand 1 with its own key.
+- Twenty answered through Caddy, and Twenty's server reached the app as `app`.
+- Neither the scheduler key nor the database password appeared in any log.
+- Memory at rest was about 2.2 GB for both stacks, Twenty 1.9 GB of it.
+
+Not yet tried: real Let's Encrypt certificates, which need a public address
+and DNS; the backup (task-347.6).
+
 ## Not covered yet
 
-- Building and running the own install above: the image and its start script,
-  the compose files and Caddy configuration, the health endpoint, the backup job
-  and a restore that has been tried. Only the development database has a
-  `docker-compose.yml` today.
+- The own install's backup job, and a restore that has been tried (task-347.6).
 - Log shipping beyond Docker's own log files.
-- Running any of this. When it is run, this page's status line changes and the
-  gaps above get answers.
+- Running it on a rented server. When it runs there, this page's status line
+  changes and the gaps above get answers.

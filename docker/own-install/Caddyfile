@@ -1,0 +1,21 @@
+# The own install's front door (task-347.5): one address per service, TLS by
+# Caddy. In production Caddy obtains and renews Let's Encrypt certificates
+# itself; CADDY_GLOBAL_OPTIONS carries `email you@example.com` there and
+# `local_certs` on a laptop, where Caddy signs with its own local authority.
+{
+	{$CADDY_GLOBAL_OPTIONS}
+}
+
+{$APP_HOST} {
+	encode zstd gzip
+	reverse_proxy app:8000 {
+		# Overwrite, never append: the app trusts this header for its sign-in
+		# limits (TRUST_PROXY_HEADERS), so a visitor must not be able to set it.
+		header_up X-Forwarded-For {remote_host}
+	}
+}
+
+{$CRM_HOST} {
+	encode zstd gzip
+	reverse_proxy twenty-server:3000
+}

@@ -1,0 +1,109 @@
+# Twenty beside the platform (task-347.5; ADR-202 point 7). Adapted from
+# Twenty's own packages/twenty-docker/docker-compose.yml (AGPL-3.0): the same
+# four services, with three changes:
+#   - no published port: Caddy, in the platform's stack, is the way in, over
+#     the shared `own-install-edge` network (start that stack first);
+#   - OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS lets Twenty's workflows call the
+#     platform as `app` and nothing else internal (scratch test 2026-12-13);
+#   - pinned to the version that passed those checks, with log size limits.
+# Twenty keeps its own settings file, twenty/.env (copy env.example), locked
+# down like the platform's secrets (chmod 600).
+#
+#   docker compose -f twenty/compose.yml up -d
+
+name: twenty
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-twenty-env: &twenty-env
+  PG_DATABASE_URL: postgres://${PG_DATABASE_USER:-postgres}:${PG_DATABASE_PASSWORD:?set PG_DATABASE_PASSWORD in twenty/.env}@db:5432/${PG_DATABASE_NAME:-default}
+  SERVER_URL: ${SERVER_URL:?set SERVER_URL in twenty/.env}
+  REDIS_URL: redis://redis:6379
+  STORAGE_TYPE: local
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in twenty/.env}
+  FALLBACK_ENCRYPTION_KEY: ${FALLBACK_ENCRYPTION_KEY:-}
+  OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS: app
+
+services:
+  server:
+    image: twentycrm/twenty:v2.70.0
+    stop_grace_period: 120s
+    volumes:
+      - server-local-data:/app/packages/twenty-server/.local-storage
+    environment:
+      <<: *twenty-env
+      NODE_PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: curl --fail http://localhost:3000/healthz
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: always
+    networks:
+      default:
+      edge:
+        aliases: [twenty-server]
+    logging: *logging
+
+  worker:
+    image: twentycrm/twenty:v2.70.0
+    volumes:
+      - server-local-data:/app/packages/twenty-server/.local-storage
+    command: ["yarn", "worker:prod"]
+    environment:
+      <<: *twenty-env
+      DISABLE_DB_MIGRATIONS: "true"
+      DISABLE_CRON_JOBS_REGISTRATION: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      server:
+        condition: service_healthy
+    restart: always
+    networks: [default, edge]
+    logging: *logging
+
+  db:
+    image: postgres:16
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${PG_DATABASE_NAME:-default}
+      POSTGRES_PASSWORD: ${PG_DATABASE_PASSWORD}
+      POSTGRES_USER: ${PG_DATABASE_USER:-postgres}
+    healthcheck:
+      test: pg_isready -U ${PG_DATABASE_USER:-postgres} -h localhost -d postgres
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: always
+    logging: *logging
+
+  redis:
+    image: redis:8
+    restart: always
+    command: ["--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+volumes:
+  db-data:
+  server-local-data:
+
+networks:
+  edge:
+    name: own-install-edge
+    external: true
