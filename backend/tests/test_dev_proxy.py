@@ -15,8 +15,9 @@ VITE_CONFIG = Path(__file__).resolve().parents[2] / "frontend" / "vite.config.ts
 
 #: Owned by the backend but deliberately not proxied: in development the
 #: client itself is served by Vite at `/manager/`, and proxying it would send
-#: the page to FastAPI's built copy instead of the live one.
-NOT_PROXIED = {"/manager"}
+#: the page to FastAPI's built copy instead of the live one. `/health` is for
+#: Docker and the uptime monitor, which call the app directly (task-347.1).
+NOT_PROXIED = {"/manager", "/health"}
 
 
 def _backend_prefixes() -> set[str]:

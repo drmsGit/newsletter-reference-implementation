@@ -61,9 +61,12 @@ application below were read from the code on 2026-12-13.
   read-only at runtime.
 - **Logging** is `logging.basicConfig` to standard error (`backend/main.py:12`);
   uvicorn's access log goes to standard output. Docker collects both.
-- **No health route and no `SELECT 1` helper exist.** Every request already
-  passes the `attach_current_user` middleware, which opens a database session
-  (`backend/main.py:408-462`).
+- **No health route and no `SELECT 1` helper exist.** Every request passes the
+  `attach_current_user` middleware, which opens a database session and runs
+  several queries (`backend/main.py:408-462`). Found while building task-347.1:
+  with the database down, that middleware fails before any route runs, so
+  `/health` has to pass it by, or a monitor would see a crash instead of
+  "down".
 - **Builds.** Python 3.14 (CI), `requirements.txt` with hashes, `psycopg2-binary`
   (no system libpq needed), `css-inline` as wheels: a Debian-slim base, not
   Alpine. The client builds with Node 24 (CI), `npm run build` into

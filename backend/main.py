@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import text
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -413,7 +414,13 @@ async def attach_current_user(request: Request, call_next):
     Without this the base layout cannot render a sign-out control, and a user
     whose role cannot reach `/ui/users` has no way to sign out at all — which
     is exactly what happened: a Viewer had to use the browser back button.
+
+    `/health` passes straight through (task-347.1): it renders no template, and
+    with the database down the queries below would fail before the health
+    route could answer 503, so a monitor would see a crash instead of "down".
     """
+    if request.url.path == "/health":
+        return await call_next(request)
     db = SessionLocal()
     try:
         request.state.current_user = current_user_summary(
@@ -855,6 +862,23 @@ app.include_router(unsubscribe_router)
 # Library images, fetched by mail clients with no session (ADR-197 point 3):
 # the random token in the path is the protection, like the unsubscribe page's.
 app.include_router(media_router)
+
+
+# --- health (task-347.1, Own Install final design pass) ---------------------
+#
+# For Docker's health check and the outside uptime monitor, neither of which
+# holds a session, so it sits outside every guarded router. **It says up or
+# down and nothing else** — no version, no settings, no counts — because anyone
+# can reach it. Up means this process answers and its database does.
+@app.get("/health", include_in_schema=False)
+def health():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception("health: the database did not answer")
+        return JSONResponse({"status": "unavailable"}, status_code=503)
+    return JSONResponse({"status": "ok"})
 
 
 # --- the manager client (ADR-170 point 1, ADR-168 point 3) ------------------
