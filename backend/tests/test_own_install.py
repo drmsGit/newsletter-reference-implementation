@@ -129,6 +129,23 @@ def test_new_secrets_makes_private_files_and_never_overwrites(tmp_path):
     assert os.listdir(folder)
 
 
+def test_new_secrets_refuses_a_database_url_without_its_password(tmp_path):
+    """The password is never guessed back out of a lone DATABASE_URL.
+
+    The opposite case, a password without its URL, is completed from the
+    password (Codex's test_own_install_secrets.py). This one stops, so a
+    second, disagreeing password is never generated beside an existing URL.
+    """
+    folder = tmp_path / "secrets"
+    folder.mkdir(mode=0o700)
+    (folder / "DATABASE_URL").write_text("postgresql://app:kept@postgres:5432/app")
+    result = subprocess.run(["sh", str(ROOT / "new-secrets.sh"), str(folder)], capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "DATABASE_URL exists without POSTGRES_PASSWORD" in result.stderr
+    assert not (folder / "POSTGRES_PASSWORD").exists()
+    assert (folder / "DATABASE_URL").read_text() == "postgresql://app:kept@postgres:5432/app"
+
+
 # --- the backup (task-347.6) ---------------------------------------------------
 
 BACKUP = ROOT / "backup"

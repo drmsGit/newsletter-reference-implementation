@@ -30,13 +30,20 @@ write() {  # name value
   fi
 }
 
-if [ -e "$dir/POSTGRES_PASSWORD" ] || [ -e "$dir/DATABASE_URL" ]; then
-  echo "kept    POSTGRES_PASSWORD and DATABASE_URL (exist)"
+# The pair must agree. A run stopped between the two writes leaves only the
+# password, so a re-run completes the pair from it rather than leaving the app
+# without a database address. A DATABASE_URL alone is never guessed back into
+# a password: stop and say so.
+if [ -e "$dir/DATABASE_URL" ] && [ ! -e "$dir/POSTGRES_PASSWORD" ]; then
+  echo "DATABASE_URL exists without POSTGRES_PASSWORD; restore the password file or remove both, then run again" >&2
+  exit 1
+elif [ -e "$dir/POSTGRES_PASSWORD" ]; then
+  password=$(cat "$dir/POSTGRES_PASSWORD")
 else
   password=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
-  write POSTGRES_PASSWORD "$password"
-  write DATABASE_URL "postgresql://app:$password@postgres:5432/app"
 fi
+write POSTGRES_PASSWORD "$password"
+write DATABASE_URL "postgresql://app:$password@postgres:5432/app"
 
 write TWENTY_PG_PASSWORD "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
 write RESTIC_PASSWORD "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
