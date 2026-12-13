@@ -1,10 +1,10 @@
 ---
 id: TASK-108
 title: A section-heading module.
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:31Z'
+updated_date: '2026-12-13 16:07'
 labels:
   - backend
   - nice-2027
@@ -29,4 +29,12 @@ Migrated 2026-09-27 from `docs/backlog.md` line 366, section "Features", positio
 2026-10-10 (task-301, ADR-193): decorative modules are marked in their manifest with "decorative": true, and task-228's nothing-to-show check ignores them. A section-heading module built here declares it too.
 
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+
+2026-12-13 queue screen: already built. storage/modules/email/headline.json is the Headline block with decorative true; ADR-198 (around line 131) names it as this task's section heading.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed without new work: the section-heading module exists as the decorative Headline block (storage/modules/email/headline.json, brought in under ADR-198). Verified by reading the module file and ADR-198 on 2026-12-13; the user agreed to close it.
+<!-- SECTION:FINAL_SUMMARY:END -->

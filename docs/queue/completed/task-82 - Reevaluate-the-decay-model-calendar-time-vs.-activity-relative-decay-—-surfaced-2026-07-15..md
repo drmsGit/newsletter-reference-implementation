@@ -3,10 +3,10 @@ id: TASK-82
 title: >-
   Reevaluate the decay model: calendar-time vs. activity-relative decay —
   surfaced 2026-07-15.
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:48Z'
+updated_date: '2026-12-13 16:07'
 labels:
   - backend
   - after-golive
@@ -27,4 +27,12 @@ ordinal: 402900
 Migrated 2026-09-27 from `docs/backlog.md` line 240, section "Features", position 35 in that section (top = do next). The description is the original entry, verbatim.
 
 2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
+
+2026-12-13 queue screen: closed as decided against. The user's position of 2026-07-15, recorded in this description, was that decay most likely stays calendar-time and this is not built unless a real adopter pushes for it. ADR-132 keeps another decay model a code swap if that day comes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed, not built: decay stays calendar-time by the user's decision of 2026-07-15. If an adopter needs activity-relative decay, ADR-132 already treats it as a swap of the decay function. The user agreed to close it on 2026-12-13.
+<!-- SECTION:FINAL_SUMMARY:END -->
