@@ -56,7 +56,10 @@ export default function CampaignDetail() {
                 <Fact label="Variants">{composition.data.variants.length}</Fact>
                 <Fact label="Updated">{formatDate(composition.data.campaign.updated_at)}</Fact>
               </dl>
-              <CampaignResults campaignId={id} />
+              {/* Keyed by the campaign: Delivery and Engagement start folded on
+                  every campaign, also one already cached (task-424). Its own
+                  prefix, as BlankVariant below is keyed by the bare id. */}
+              <CampaignResults key={`results-${id}`} campaignId={id} />
               {composition.data.variants.map((composed) => (
                 <VariantSection key={composed.variant.id} campaignId={id} composed={composed}
                   stamp={composition.dataUpdatedAt} />
