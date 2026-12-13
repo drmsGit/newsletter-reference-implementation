@@ -1,0 +1,33 @@
+# The app image is public (task-347.4 publishes it to GHCR), so this is an
+# allow-list: nothing goes into the build context unless named here, and then
+# the parts of those folders that must never be in an image are taken out
+# again. Guarded by backend/tests/test_docker_image.py.
+*
+!backend
+!frontend
+!storage
+!product.json
+!docker/app/entrypoint.sh
+
+# Secrets and local settings: main.py reads backend/.env if it exists.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local environments, caches and build output.
+backend/venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.DS_Store
+frontend/node_modules
+frontend/dist
+backend/openapi.json
+
+# Not needed to run the app.
+backend/tests
+
+# Data, not code: uploaded images live on a volume (ASSETS_DIR), and
+# snapshots are stored in the database.
+storage/assets
+storage/snapshots
