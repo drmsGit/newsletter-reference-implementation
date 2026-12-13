@@ -1,11 +1,11 @@
 ---
 id: TASK-324
 title: 'Double opt-in has no entry point: nothing in the platform receives a signup'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-09T11:26:00Z'
-updated_date: '2026-12-12 20:31'
+updated_date: '2026-12-13 09:29'
 labels:
   - needs-adr
   - backend
@@ -66,4 +66,12 @@ OPEN, to continue: question 4, the contract and the first CRM. Proposed: find or
 Research: the CRM comparison (14 CRMs) and the minimum-CRM list are in the gitignored docs/business/decisions/crm-choice-and-minimum-crm.md, written by a side session; nothing in it is adopted.
 
 Noted for a task of its own, not part of this one: the brand website address as the fallback when a content record has no link, with the editor still saying the link is missing.
+
+2026-12-13: question 4 decided (the contract as proposed; the first real adapter is Twenty, self-hosted, plus the mock; Twenty passed the scratch-install checks the same day). Both ADRs written by the adr-author agent and reviewed against the interview: ADR-202 (the CRM adapter, outbox, catch-up) and ADR-203 (double opt-in). ADR-202 adds one clarification: the CRM ID returned by find-or-create does not create the recipient; only the sync's upsert does. Business positions logged in the playbook decision log 2026-12-13. The build is task-409.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided: a signup comes to the platform server to server and the platform sends the confirmation through the brand's transactional sending; the person is created in the CRM through a new CRM adapter with an outbox; every installation needs a CRM, Twenty self-hosted first. Recorded in ADR-202 and ADR-203 and the playbook decision log (2026-12-13); task-409 builds it.
+<!-- SECTION:FINAL_SUMMARY:END -->

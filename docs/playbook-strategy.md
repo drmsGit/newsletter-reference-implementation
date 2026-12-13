@@ -901,6 +901,14 @@ The seed texts and the demo images were generated with ChatGPT and ship under th
 
 Launch gate 8 is closed in `LAUNCH-GATES.md`. Still open for 4C: how the ADRs are published one step down (the vault's wikilinks do not render on a plain repository page), the site's tooling, and the cases themselves (gate 9).
 
+### 2026-12-13 — Every installation needs a CRM; double opt-in runs through the platform
+
+**Context:** task-324 asked where a double opt-in signup comes from, since nothing in the platform receives one. Decided with the user one question at a time (2026-12-12/13); the architecture is recorded in [[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]] and [[ADR-203 — Double Opt-In Is a Server-to-Server Signup, a Guest Entry and a Self-Confirming Page]]. The business positions in it:
+
+1. **Every installation needs a CRM.** The platform is not a CRM-light and is said not to be one: use systems for what they are made for. The playbook states the minimum CRM an installation needs (a stable person ID, an API with a machine key, find or create by email, writable consent fields, a signed or configurable outgoing call, a "changed since" list, about one call per second); the draft wording is in the gitignored `docs/business/decisions/crm-choice-and-minimum-crm.md`.
+2. **The own install runs Twenty, self-hosted, next to the platform,** and it is the first real CRM adapter (EspoCRM the runner-up). It passed checks on a scratch install on 2026-12-13. Twenty has a "Campaigns" section of its own; the playbook says which tool sends what.
+3. **The website triggers the confirmation mail through the platform,** not through the CRM, because website → CRM → platform lags. The confirmation comes from the brand's own domain and look.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*
