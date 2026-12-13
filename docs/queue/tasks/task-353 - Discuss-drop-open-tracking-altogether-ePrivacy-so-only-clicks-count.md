@@ -4,7 +4,7 @@ title: 'Discuss: drop open tracking altogether (ePrivacy), so only clicks count'
 status: To Do
 assignee: []
 created_date: '2026-10-10T22:02:00Z'
-updated_date: '2026-12-01T14:10:23Z'
+updated_date: '2026-12-13 12:50'
 labels:
   - needs-adr
   - backend
@@ -70,4 +70,6 @@ ordinal: 201500
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+
+2026-12-13, the user's position (given in chat during task-347.2, recorded here, not yet worked through as a decision): for the own install only clicks count; opens are not tracked. The platform-wide question (whether the platform offers opens at all, or each company decides) is not answered by this.
 <!-- SECTION:NOTES:END -->

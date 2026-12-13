@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-03T09:47:00Z'
-updated_date: '2026-12-01T14:10:23Z'
+updated_date: '2026-12-13 12:50'
 labels:
   - backend
   - needs-adr
@@ -45,4 +45,6 @@ Related: task-136 (retention and erasure), task-225 (override reason as a code),
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+
+2026-12-13, the user's position (given in chat during task-347.2, recorded here, not yet worked through as a decision): whatever the consent note becomes is a work in progress until a legal approval before go-live; there are no lawyers yet. So any rule decided here is provisional and must be listed for legal review before real people's data is used.
 <!-- SECTION:NOTES:END -->

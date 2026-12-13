@@ -4,7 +4,7 @@ title: A system-mail channel on its own domain — and probably its own transpor
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:21Z'
+updated_date: '2026-12-13 12:50'
 labels:
   - backend
 milestone: m-1
@@ -25,4 +25,6 @@ ordinal: 200800
 Migrated 2026-09-27 from `docs/backlog.md` line 228, section "Features", position 29 in that section (top = do next). The description is the original entry, verbatim.
 
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+
+2026-12-13, the user's position (given in chat during task-347.2, recorded here, not yet worked through as a decision): system mail runs on its own subdomain, system.<domain>, next to news.<domain> for marketing and later order.<domain> for sales-related mail (see task-123). The transport is still open.
 <!-- SECTION:NOTES:END -->

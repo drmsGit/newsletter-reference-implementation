@@ -1,3 +1,6 @@
+import logging
+import os
+
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -542,6 +545,32 @@ def list_categories_for_content(
         )
         for category in category_records
     ]
+
+
+logger = logging.getLogger(__name__)
+
+#: Values that switch the first-start demo records off (task-347.2).
+_OFF = {"0", "false", "no", "off"}
+_ON = {"", "1", "true", "yes", "on"}
+
+
+def seed_demo_content_on_start(db: Session) -> None:
+    """At startup: the two demo records, unless `SEED_DEMO_CONTENT` is off.
+
+    Unset keeps today's behaviour, so development and the tests do not change;
+    the own install's compose file sets it off, so a real installation starts
+    with only its first administrator and default brand (Own Install final
+    design pass, decision 3). A value it does not recognise keeps the records
+    and warns, so a typo cannot change behaviour without a trace. Logged by
+    name, never more (ADR-152 point 5).
+    """
+    value = (os.environ.get("SEED_DEMO_CONTENT") or "").strip().lower()
+    if value in _OFF:
+        logger.info("startup: SEED_DEMO_CONTENT is off, no demo content seeded")
+        return
+    if value not in _ON:
+        logger.warning("startup: SEED_DEMO_CONTENT has a value that is neither on nor off; demo content stays on")
+    create_demo_content_if_empty(db)
 
 
 def create_demo_content_if_empty(db: Session) -> None:

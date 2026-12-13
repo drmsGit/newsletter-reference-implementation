@@ -82,6 +82,8 @@ only says whether a key is configured.
 | `AUTH_COOKIE_INSECURE` | never in production | Drops `Secure` from the session cookie, for plain-http development only. |
 | `AUTH_DEV_SHOW_CODE` | never in production | Shows sign-in codes on screen, for development only. |
 | `API_DOCS` | optional | Whether the API documentation is public. |
+| `ASSETS_DIR` | on a server | Where uploaded images are kept. The default is `storage/assets` inside the code; on a server, point it at a volume that is backed up. |
+| `SEED_DEMO_CONTENT` | on a real installation: `off` | Unset, the first start against an empty database adds two demo content records, which suits development. `off` (or `0`, `false`, `no`) skips them and the startup log says so; an unrecognised value keeps them and warns (task-347.2). |
 
 ## Access and security, as built
 

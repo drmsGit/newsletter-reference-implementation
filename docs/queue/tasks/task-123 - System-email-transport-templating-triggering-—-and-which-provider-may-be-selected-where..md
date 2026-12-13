@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:20Z'
+updated_date: '2026-12-13 12:50'
 labels:
   - needs-adr
   - backend
@@ -28,4 +28,6 @@ ordinal: 200700
 Migrated 2026-09-27 from `docs/backlog.md` line 445, section "Needs ADR", position 7 in that section (top = do next). The description is the original entry, verbatim.
 
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+
+2026-12-13, the user's position (given in chat during task-347.2, recorded here, not yet worked through as a decision): each kind of mail gets its own subdomain of the company's domain, provided by the user for the own install: news.<domain> for marketing mail, system.<domain> for system mail (sign-in codes and the like), and later order.<domain> for anything sales-related (orders, transactional). This settles the domain split; transport, templating and triggering are still open here.
 <!-- SECTION:NOTES:END -->

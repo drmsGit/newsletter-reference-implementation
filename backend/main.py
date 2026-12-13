@@ -99,7 +99,7 @@ from app.database import Base, engine, SessionLocal
 from app.product import PRODUCT_NAME, register as register_product_name
 from app.content.db_models import ContentRecordDB, CategoryDB, ContentCategoryAssignmentDB, ContentVersionDB
 from app.content.router import router as content_router
-from app.content.service import create_demo_content_if_empty
+from app.content.service import seed_demo_content_on_start
 
 from app.campaigns.db_models import CampaignDB, VariantDB, ModuleInstanceDB, DecisionSlotDB, DecisionResolutionDB
 from app.campaigns.router import router as campaigns_router
@@ -329,12 +329,13 @@ with SessionLocal() as db:
     # is empty — an initial Admin from INITIAL_ADMIN_EMAIL. Without that last
     # step nobody could ever sign in (ADR-151).
     #
-    # MUST run before create_demo_content_if_empty: `ensure_default_brand` lives
+    # MUST run before the demo content seed: `ensure_default_brand` lives
     # in here, and content now carries a NOT NULL brand (ADR-150 point 2). The
     # other order was harmless until 2026-09-15 and would now be a crash on
     # first boot against an empty database — the one case nobody tests twice.
     bootstrap_auth(db)
-    create_demo_content_if_empty(db)
+    # Off on a real installation (SEED_DEMO_CONTENT, task-347.2).
+    seed_demo_content_on_start(db)
 
     # ADR-162 point 5's startup assertion. A manifest whose declared channel
     # contradicts the directory it sits in would otherwise surface as a manager
