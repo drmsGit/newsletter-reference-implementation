@@ -7,6 +7,7 @@ topic:
   - engagement
   - frontend
 created: 2026-10-06
+modified: 2026-12-13
 source:
   - "Design interview with the user, 2026-10-06, one question at a time (task-293)"
   - "[[Manager Workflow - design interview]] Cluster 5, question 6: no retry button, build a segment of who missed it"
@@ -192,6 +193,27 @@ The user decided the following on 2026-10-18, in a session.
 - *Negative:* two variants of one campaign may get two near-identical groups. The manager deletes one or reuses it.
 - *Negative:* the suggestion is per variant, while the entry on Audiences stays campaign-wide until it is changed.
 - *Negative:* a migration adds the source-variant column.
+
+Nothing here changes the Decision section above.
+
+## Addendum 2026-12-13 — Recalculate updates the language of a kept single-topic suggested rule
+
+**What prompted it.** Point 5 of the 2026-10-18 addendum says that recalculating a suggested group's rules follows its source variant: its topics and its language. The code did not do the second part. `recalculate_suggested_blocks` in `backend/app/audience/service.py` leaves a surviving suggested rule untouched, so that thresholds the manager tuned are kept. After the variant's brand profile changed from en to de, Recalculate therefore kept "language en" on every surviving rule. Codex's regression test found it (commit 10c3c12), and it is filed as task-425.
+
+The user decided the following on 2026-12-13, one question at a time, under task-425.
+
+**1. Recalculate updates only the language of a surviving suggested rule.** When the source variant's language has changed, the rule's language field takes the new one. Everything else on the rule stays: its category thresholds, its status, and its label beyond the language part. Leaving the rule untouched was not chosen, because point 5 would then still not hold. Removing the rule and suggesting it again was not chosen either, because the thresholds the manager tuned would be lost.
+
+**2. Only single-topic suggested rules take the variant's language.** These are the rules Recalculate may also remove. A suggested rule the manager widened to several categories is the manager's (task-300, see the 2026-10-06 addendum above). It stays untouched, as it already does for removal. The rule of thumb: what Recalculate may remove, it may update; what is the manager's, it does not touch.
+
+**3. A language set by hand on a single-topic suggested rule is overwritten.** The platform cannot tell a hand-set language from a suggested one, because an edited suggested rule stays marked suggested. A manager who wants another language for that topic makes a manual rule. Storing the originally suggested language to detect hand edits was not chosen.
+
+**4. Two cases keep the language as it is.** A group suggested campaign-wide has no source variant and sets no language (point 1 of the 2026-10-18 addendum). This addendum does not change it. If the variant's brand profile has no language, Recalculate leaves the rule's language as it is rather than removing it, because removing it would widen the rule to every language.
+
+**Consequences.**
+
+- *Positive:* point 5 of the 2026-10-18 addendum now holds in the code, and tuned thresholds survive a change of language.
+- *Negative:* a hand-set language on a single-topic suggested rule is lost on Recalculate.
 
 Nothing here changes the Decision section above.
 

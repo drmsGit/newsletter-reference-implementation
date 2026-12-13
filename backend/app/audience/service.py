@@ -1576,10 +1576,13 @@ def recalculate_suggested_blocks(
     the delta so nothing else is disturbed:
       • categories the campaign no longer covers → their suggested block removed
       • categories newly covered → a fresh suggested block added
-      • a surviving category's suggested block is left untouched, preserving any
-        threshold the manager already tuned on it
-    Manual blocks and manual member pins are never touched. Returns None if the
-    group has no source campaign to recalculate against."""
+      • a surviving category's suggested block keeps any threshold the manager
+        already tuned on it; only its language follows the source variant's
+        current language (ADR-188 addenda 2026-10-18 point 5, 2026-12-13)
+    A suggested rule widened to several categories is the manager's (task-300)
+    and is neither removed nor updated. Manual blocks and manual member pins
+    are never touched. Returns None if the group has no source campaign to
+    recalculate against."""
     group = get_group(db, group_id, brand_id=brand_id)
     if not group or not group.source_campaign_id:
         return None
@@ -1610,6 +1613,28 @@ def recalculate_suggested_blocks(
             db.delete(block)
             removed += 1
     if removed:
+        touch(group)
+        db.commit()
+
+    # A surviving single-category rule takes the variant's current language,
+    # and nothing else changes (ADR-188 addendum 2026-12-13). A hand-set
+    # language is overwritten: an edited suggested rule stays "suggested", so
+    # the two cannot be told apart. With no language for the variant the rule
+    # keeps its own, since dropping it would widen the rule to every language.
+    relabelled = 0
+    for block in existing_suggested:
+        if block not in db or len(category_terms(block.criteria)) != 1:
+            continue
+        suggestion = desired_by_cat.get(_suggested_category(block.criteria))
+        language = (suggestion or {}).get("criteria", {}).get("language")
+        old = (block.criteria or {}).get("language")
+        if not language or old == language:
+            continue
+        block.criteria = normalise_criteria({**block.criteria, "language": language})
+        if old and block.label and block.label.endswith(f" · {', '.join(old)}"):
+            block.label = block.label[: -len(f" · {', '.join(old)}")] + f" · {', '.join(language)}"
+        relabelled += 1
+    if relabelled:
         touch(group)
         db.commit()
 
