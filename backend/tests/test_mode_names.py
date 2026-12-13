@@ -21,6 +21,11 @@ ROOT = Path(__file__).resolve().parents[2]
 #: file the scan skips. (Found by CI: the scan reads tracked files, and this
 #: one was not tracked yet when it first passed locally.)
 ITSELF = Path(__file__).resolve().relative_to(ROOT)
+#: The trailer's render data (the user, 2026-12-13): `build-data.py` reads the
+#: ADRs and `data/timeline.json` is what it writes, so both quote ADR-143 word
+#: for word, and an Accepted ADR keeps the letters it was written with. A
+#: quotation of a dated record is not a living use of the name.
+TRAILER_RENDER = Path("docs/design/trailer/render")
 
 #: "Mode A", "Mode-A", "Mode A/B/C", "Modes A and B", "Mode-A-vs-…" — not
 #: "Mode Boundary" or a lower-case "mode" in ordinary prose.
@@ -30,7 +35,8 @@ LETTERED = re.compile(r"\bModes?[ -][ABC](?![a-zA-Z])")
 def lettered_mode_hits(root: Path) -> list[str]:
     hits = []
     for path in rename_product.tracked(root):
-        if path == ITSELF or rename_product.is_dated(path) or path.suffix not in rename_product.TEXT:
+        if (path == ITSELF or TRAILER_RENDER in path.parents or rename_product.is_dated(path)
+                or path.suffix not in rename_product.TEXT):
             continue
         if not (root / path).is_file():
             continue
