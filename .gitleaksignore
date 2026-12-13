@@ -1,0 +1,8 @@
+# Findings checked by hand and known not to be secrets. One fingerprint per
+# line (commit:file:rule:line), so the same string anywhere else is still
+# flagged. Never add a real secret here: rotate it instead.
+#
+# 2026-12-13: a made-up test password ("0123456789abcdef" * 3) in Codex's
+# regression test on codex/regression-tests. CI scans every branch, so it
+# turned main's secret scan red.
+2b1e7b179bf1b21d38f253a726fe89b24786cb8d:backend/tests/test_own_install_secrets.py:generic-api-key:14
