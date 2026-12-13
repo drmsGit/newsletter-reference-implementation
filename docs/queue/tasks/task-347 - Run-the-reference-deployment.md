@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-10T20:54:00Z'
-updated_date: '2026-12-13 12:20'
+updated_date: '2026-12-13 12:32'
 labels:
   - docs
   - backend
@@ -56,4 +56,6 @@ Priority set to P1 on unparking: the CLI cannot clear a priority, and Parked had
 2026-12-13, decided with the user, question 7: no outgoing (egress) proxy in the own install; the Resend key is a Compose secret like the others. The egress proxy stays the documented option in docs/reference-deployment.md, which says plainly that the app needs the key itself today and that a key-added-by-the-proxy mode is a small app change made when a client asks (the AI call would need the same). Not chosen: building that mode now; leaving the question open. The interview for task-347 is complete (questions 1-7).
 
 2026-12-13: no ADR. ADR-152's Notes (scoping call at acceptance, 2026-09-18) say the reference deployment is documentation, not an ADR, and docs/reference-deployment.md says the same; an ADR-204 draft was written by mistake and deleted uncommitted, with the user's agreement. The seven decisions are in docs/reference-deployment.md section 'The own install', the business side in the playbook decision log 2026-12-13. Next: the final-design pass, then the build in pieces (health endpoint; image and start script; compose files and Caddy with Twenty; backup job and a tried restore; page update), each tried locally; then the user rents the CX33.
+
+2026-12-13: final-design pass decided with the user (docs/architecture/interview-prep/Own Install - final design pass.md): CI builds the image and publishes it to GHCR, the server pulls it; a scheduler container in the stack calls process-due per brand; SEED_DEMO_CONTENT switches the first-start demo records off, the shipped compose file sets it off. The build is filed as task-347.1 to task-347.6 (health endpoint; demo-seed setting; image and start script; CI publish; compose stack run locally; backup and tried restore). After those, the user rents the CX33, the stack runs there, and this task flips the deployment page's status.
 <!-- SECTION:NOTES:END -->
