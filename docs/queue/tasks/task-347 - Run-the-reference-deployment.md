@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-10T20:54:00Z'
-updated_date: '2026-12-13 12:36'
+updated_date: '2026-12-13 14:10'
 labels:
   - docs
   - backend
@@ -60,4 +60,6 @@ Priority set to P1 on unparking: the CLI cannot clear a priority, and Parked had
 2026-12-13: final-design pass decided with the user (docs/architecture/interview-prep/Own Install - final design pass.md): CI builds the image and publishes it to GHCR, the server pulls it; a scheduler container in the stack calls process-due per brand; SEED_DEMO_CONTENT switches the first-start demo records off, the shipped compose file sets it off. The build is filed as task-347.1 to task-347.6 (health endpoint; demo-seed setting; image and start script; CI publish; compose stack run locally; backup and tried restore). After those, the user rents the CX33, the stack runs there, and this task flips the deployment page's status.
 
 2026-12-13: the user checked Hetzner: no CX product can be ordered at the moment. Not blocking: task-347.1 to .6 are built and run locally first; the server question returns once task-347.5 runs (CX33 if available again, otherwise the next fitting size).
+
+2026-12-13: subtasks 347.1 to 347.6 are done; the install is built and tried on a laptop. What is left needs the rented server: order it (the user), DNS for the app and CRM addresses, the first start per docs/reference-deployment.md, real Let's Encrypt certificates, the outside uptime monitor, and the first backup against HiDrive (does its SFTP accept the key).
 <!-- SECTION:NOTES:END -->

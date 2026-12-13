@@ -110,11 +110,16 @@ def test_new_secrets_makes_private_files_and_never_overwrites(tmp_path):
     subprocess.run(["sh", str(script), str(folder)], check=True, capture_output=True)
     assert stat.S_IMODE(folder.stat().st_mode) == 0o700
     for file in folder.iterdir():
-        assert stat.S_IMODE(file.stat().st_mode) == 0o600, file.name
+        if file.name != "BACKUP_SSH_KEY.pub":  # the half that goes on the storage
+            assert stat.S_IMODE(file.stat().st_mode) == 0o600, file.name
     password = (folder / "POSTGRES_PASSWORD").read_text()
     assert len(password) == 48
     assert (folder / "DATABASE_URL").read_text() == f"postgresql://app:{password}@postgres:5432/app"
     assert (folder / "SCHEDULER_API_KEY").read_text() == ""
+    assert len((folder / "RESTIC_PASSWORD").read_text()) == 64
+    assert len((folder / "TWENTY_PG_PASSWORD").read_text()) == 48
+    assert (folder / "TWENTY_PG_PASSWORD").read_text() != password
+    assert (folder / "BACKUP_SSH_KEY").read_text().startswith("-----BEGIN OPENSSH PRIVATE KEY-----")
 
     (folder / "SCHEDULER_API_KEY").write_text("kept")
     again = subprocess.run(["sh", str(script), str(folder)], check=True, capture_output=True, text=True)
@@ -122,3 +127,87 @@ def test_new_secrets_makes_private_files_and_never_overwrites(tmp_path):
     assert (folder / "SCHEDULER_API_KEY").read_text() == "kept"
     assert password not in again.stdout
     assert os.listdir(folder)
+
+
+# --- the backup (task-347.6) ---------------------------------------------------
+
+BACKUP = ROOT / "backup"
+
+
+def test_no_development_switch_is_set_anywhere_in_the_install():
+    # The final design pass's guard: cookies over plain HTTP and codes on screen
+    # are for a laptop, never for this stack.
+    for path in ROOT.rglob("*"):
+        if path.is_file():
+            text = path.read_text()
+            assert "AUTH_COOKIE_INSECURE" not in text and "AUTH_DEV_SHOW_CODE" not in text, path
+
+
+def test_only_the_databases_and_the_backup_share_the_backup_network():
+    platform, twenty = PLATFORM.read_text(), TWENTY.read_text()
+    assert "aliases: [platform-db]" in _service(platform, "postgres")
+    for name in ("app", "caddy", "scheduler"):
+        assert "backup" not in _service(platform, name), name
+    assert "aliases: [twenty-db]" in _service(twenty, "db")
+    for name in ("server", "worker", "redis"):
+        assert "backup:" not in _service(twenty, name), name
+
+
+def test_the_backup_reads_the_file_volumes_and_only_a_restore_writes_them():
+    compose = (BACKUP / "compose.yml").read_text()
+    backup, restore = _service(compose, "backup"), _service(compose, "restore")
+    assert "- assets:/data/assets:ro" in backup and "- twenty-storage:/data/twenty-storage:ro" in backup
+    assert "profiles: [restore]" in restore and ":ro" not in restore
+    assert "@sha256:" in (BACKUP / "Dockerfile").read_text()
+
+
+def _run_backup(tmp_path: Path, *, missing: str = "") -> tuple[list[str], str, int]:
+    bin_dir, secrets, scratch = tmp_path / "bin", tmp_path / "secrets", tmp_path / "tmp"
+    for folder in (bin_dir, secrets, scratch):
+        folder.mkdir()
+    log = tmp_path / "calls.log"
+    for tool in ("restic", "pg_dump", "wget"):
+        (bin_dir / tool).write_text(f'#!/bin/sh\necho "{tool} $*" >> {log}\n')
+        (bin_dir / tool).chmod(0o755)
+    values = {
+        "RESTIC_PASSWORD": "restic-pw-1", "BACKUP_SSH_KEY": "key-material-1",
+        "BACKUP_KNOWN_HOSTS": "host ssh-ed25519 AAAA", "POSTGRES_PASSWORD": "platform-pw-1",
+        "TWENTY_PG_PASSWORD": "twenty-pw-1",
+    }
+    for name, value in values.items():
+        if name != missing:
+            (secrets / name).write_text(value)
+    env = {
+        "PATH": f"{bin_dir}:/usr/bin:/bin", "SECRETS_DIR": str(secrets), "BACKUP_TMP": str(scratch),
+        "RESTIC_REPOSITORY": "sftp:u@storage:/repo", "UPTIME_PING_BACKUP": "https://ping.example/b",
+    }
+    result = subprocess.run(["sh", str(BACKUP / "backup.sh"), "backup"], env=env,
+                            capture_output=True, text=True, timeout=10)
+    calls = log.read_text().splitlines() if log.exists() else []
+    output = result.stdout + result.stderr
+    for value in values.values():
+        assert value not in "\n".join(calls) + output, "a secret reached a command line or the log"
+    return calls, output, result.returncode
+
+
+def test_a_backup_dumps_both_databases_uploads_thins_out_and_reports(tmp_path):
+    calls, _, code = _run_backup(tmp_path)
+    assert code == 0
+    tools = [c.split()[0] + (" " + c.split()[-1] if c.startswith("restic") else "") for c in calls]
+    dumps = [c for c in calls if c.startswith("pg_dump")]
+    assert any("-h platform-db -U app -d app" in d for d in dumps)
+    assert any("-h twenty-db -U postgres -d default" in d for d in dumps)
+    backup = next(c for c in calls if " backup " in c)
+    assert "/data/assets" in backup and "/data/twenty-storage" in backup
+    forget = next(c for c in calls if " forget " in c)
+    assert "--keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune" in forget
+    order = [i for i, c in enumerate(calls) if c.startswith("pg_dump") or " backup " in c
+             or " forget " in c or c.startswith("wget")]
+    assert order == sorted(order) and calls[order[-1]].startswith("wget"), tools
+    assert all("StrictHostKeyChecking=yes" in c for c in calls if c.startswith("restic"))
+
+
+def test_a_backup_with_a_secret_missing_does_nothing_and_sends_no_ping(tmp_path):
+    calls, output, code = _run_backup(tmp_path, missing="RESTIC_PASSWORD")
+    assert code != 0 and calls == []
+    assert "RESTIC_PASSWORD is missing or empty" in output

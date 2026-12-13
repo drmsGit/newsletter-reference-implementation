@@ -202,8 +202,9 @@ run on the server.
    server before they leave it, with rolling retention (about 7 daily, 4 weekly,
    6 monthly). HiDrive is another company than the server's, so losing the server
    or its account does not take the backup with it. A restore onto a fresh
-   machine is tried once the install runs. Still to check: that the HiDrive plan
-   allows SFTP, rsync or WebDAV access; if not, a Hetzner Storage Box. Not chosen:
+   machine is tried once the install runs. The HiDrive plan allows SFTP, rsync
+   and WebDAV (checked 2026-12-13), so the Storage Box fallback is not needed.
+   The tool is restic over SFTP (task-347.6). Not chosen:
    a Storage Box first (same company and account as the server); Hetzner's server
    backup (a whole-disk snapshot in the same account, not a database backup that
    restores elsewhere; it may be added on top later).
@@ -225,8 +226,9 @@ retention, and the domain names.
 
 ### Running it
 
-The files are in `docker/own-install/` (task-347.5): two Compose stacks joined by
-one shared network, `own-install-edge`.
+The files are in `docker/own-install/` (tasks 347.5 and 347.6): three Compose
+stacks. Two networks join them: `own-install-edge` (Caddy, the app, Twenty) and
+`own-install-backup` (the two databases and the backup job, nothing else).
 
 - `compose.yml`: the app, its PostgreSQL, Caddy and the scheduler. Caddy is
   the only service that opens ports. The app image comes from GitHub's registry
@@ -250,16 +252,25 @@ one shared network, `own-install-edge`.
 - `env.example` and `twenty/env.example`: the plain settings. The platform's
   holds no secret. Twenty's holds its database password and encryption key, as
   Twenty ships it, so it is locked down (`chmod 600`).
-- `new-secrets.sh`: makes the platform's secret files, readable only by their
-  owner. It generates the database password once and writes it into both files
-  that need it. It never overwrites an existing file.
+- `backup/`: the nightly backup, a third stack started last (see "Backup and
+  restore" below).
+- `new-secrets.sh`: makes the secret files, readable only by their owner. It
+  generates:
+  - the platform's database password, written into both files that need it;
+  - Twenty's database password, `TWENTY_PG_PASSWORD`, which you copy into
+    `twenty/.env`;
+  - the backup's repository password;
+  - the backup's SSH key pair.
+
+  It never overwrites an existing file.
 
 **First start**, on the server, as the administrator account:
 
 1. Copy `env.example` to `.env` and `twenty/env.example` to `twenty/.env`, then
    fill them in. Set `SECRETS_DIR` to a folder outside the repository.
-2. Run `sh new-secrets.sh`. Fill in the keys that come from elsewhere: Resend,
-   Claude, if used.
+2. Run `sh new-secrets.sh`. Copy `TWENTY_PG_PASSWORD` into `twenty/.env`, and
+   `RESTIC_PASSWORD` into your password manager. Fill in the keys that come from
+   elsewhere: Resend, and Claude if used.
 3. Run `docker compose up -d`, then `docker compose -f twenty/compose.yml up -d`.
    The order matters: the first stack creates the shared network.
 4. Sign in as `INITIAL_ADMIN_EMAIL`. Until system mail is set up (task-123), the
@@ -268,6 +279,7 @@ one shared network, `own-install-edge`.
    brand, and set its unattended ceiling. Then write its key into
    `SCHEDULER_API_KEY` and run `docker compose restart scheduler`.
 6. Create the Twenty workspace in the browser.
+7. Set up the backup (below).
 
 **Tried on a laptop, 2026-12-13.** These checks used Caddy's own local
 certificates (`CADDY_GLOBAL_OPTIONS=local_certs`), ports 8080/8443, and the
@@ -284,11 +296,96 @@ image CI published from f2ba379:
 - Memory at rest was about 2.2 GB for both stacks, Twenty 1.9 GB of it.
 
 Not yet tried: real Let's Encrypt certificates, which need a public address
-and DNS; the backup (task-347.6).
+and DNS.
+
+### Backup and restore
+
+`backup/compose.yml` runs one service, `backup`. Every night at
+`BACKUP_HOUR_UTC` it does the following:
+
+1. Dumps the platform's database and Twenty's.
+2. Adds the platform's images and Twenty's stored files. It mounts both file
+   folders read-only.
+3. Hands all of it to restic. restic encrypts it on the server and uploads only
+   what changed to the repository in `RESTIC_REPOSITORY`, over SFTP.
+4. restic keeps 7 daily, 4 weekly and 6 monthly snapshots and deletes the rest.
+   On Sundays it also checks the repository.
+5. A backup that finished is reported to `UPTIME_PING_BACKUP`. A failed one
+   sends nothing, so the uptime monitor raises the alarm.
+
+**Setting it up**, after the first start:
+
+1. Put `BACKUP_SSH_KEY.pub` on the storage. For HiDrive, add it as an SSH key
+   in its settings.
+2. Write the storage's host key into `BACKUP_KNOWN_HOSTS`, for example with
+   `ssh-keyscan sftp.hidrive.strato.com`. Compare its fingerprint with the one
+   the provider publishes.
+3. Set `RESTIC_REPOSITORY` in `.env`.
+4. Run `docker compose --env-file .env -f backup/compose.yml up -d --build`.
+5. Start one backup now, to see it work:
+   `docker compose --env-file .env -f backup/compose.yml run --rm backup backup`.
+   The first run creates the repository.
+
+Every command below runs from `docker/own-install/` with `--env-file .env`.
+`run --rm backup snapshots` lists what the repository holds.
+
+**Restoring**, onto a fresh server or after losing the data:
+
+1. Lay out the settings and secrets as for a first start. Use the old
+   `RESTIC_PASSWORD` and the SSH key, both from the password manager.
+2. Create both stacks without starting them, then start only the two
+   databases. The apps must not set up empty databases first:
+   - `docker compose up --no-start && docker compose start postgres`
+   - `docker compose -f twenty/compose.yml up --no-start && docker compose -f twenty/compose.yml start db`
+3. Run `docker compose --env-file .env -f backup/compose.yml run --rm restore`.
+   It restores the latest snapshot. Add a snapshot ID to restore an older one.
+4. Start everything: `docker compose up -d`, then
+   `docker compose -f twenty/compose.yml up -d`, then the backup stack.
+
+**Tried on a laptop, 2026-12-13.** A local OpenSSH server stood in for HiDrive.
+The check went like this:
+
+1. Both stacks ran with data in them: an integration, an uploaded image, and a
+   file in Twenty's storage.
+2. The apps were stopped, so nothing changed between the fingerprint and the
+   backup. A fingerprint was taken: every table's row count, content hashes of
+   two tables, and every file with its owner, permissions and checksum.
+3. One backup ran. Then all three stacks were removed with their volumes.
+4. The backup was restored onto a fresh stack. The fingerprint was identical:
+   132 table counts, both hashes and 166 files.
+5. The restored platform answered `/health`. The old session still worked, and
+   the integration and the image were there, byte for byte. Twenty answered
+   through Caddy.
+
+A second backup uploaded 1.5 MB of 38 MB. Retention removed a superseded
+same-day snapshot.
+
+Not yet tried against HiDrive itself: whether its SFTP takes the key, and how
+long the first upload takes. That is the first thing to do on the rented
+server.
+
+### Deploying a release
+
+CI publishes every passing push to main as an image tagged with its commit.
+
+1. **Back up first:**
+   `docker compose --env-file .env -f backup/compose.yml run --rm backup backup`.
+2. **Pull the new image:** set `APP_IMAGE` in `.env` to the new commit tag, then
+   run `docker compose pull app`.
+3. **Apply any pending migration:** run
+   `docker compose run --rm app python scripts/migrate.py`. It lists what is
+   pending. If anything is, run it again with `--apply`. The app refuses to
+   start while a migration is pending.
+4. **Restart:** run `docker compose up -d app`. Then check `/health` and sign
+   in.
+
+**Rolling back:** set `APP_IMAGE` back to the previous tag and run
+`docker compose up -d app`. If a migration was applied, the database must go
+back too: restore the backup from step 1. Migrations only go forward.
 
 ## Not covered yet
 
-- The own install's backup job, and a restore that has been tried (task-347.6).
+- The backup against HiDrive itself; it is tried on the rented server first.
 - Log shipping beyond Docker's own log files.
 - Running it on a rented server. When it runs there, this page's status line
   changes and the gaps above get answers.

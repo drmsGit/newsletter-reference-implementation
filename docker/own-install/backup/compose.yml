@@ -1,0 +1,79 @@
+# The own install's backup (task-347.6): a third stack, started last, because
+# it reads what the other two made: their databases over the private
+# `own-install-backup` network, and their file volumes read-only.
+#
+#   docker compose -f backup/compose.yml up -d --build      # the nightly job
+#   docker compose -f backup/compose.yml run --rm backup backup     # one now
+#   docker compose -f backup/compose.yml run --rm backup snapshots
+#   docker compose -f backup/compose.yml run --rm restore [ID]      # see runbook
+#
+# Run from docker/own-install/ with `--env-file .env`: Compose would otherwise
+# look for .env in backup/. It reads the same settings and SECRETS_DIR as
+# compose.yml.
+
+name: own-install-backup
+
+x-backup: &backup
+  build: .
+  image: own-install-backup:local
+  environment:
+    RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:?set RESTIC_REPOSITORY in .env}
+    BACKUP_HOUR_UTC: ${BACKUP_HOUR_UTC:-2}
+    UPTIME_PING_BACKUP: ${UPTIME_PING_BACKUP:-}
+  secrets:
+    - RESTIC_PASSWORD
+    - BACKUP_SSH_KEY
+    - BACKUP_KNOWN_HOSTS
+    - POSTGRES_PASSWORD
+    - TWENTY_PG_PASSWORD
+  networks: [backup]
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  backup:
+    <<: *backup
+    restart: unless-stopped
+    command: ["nightly"]
+    volumes:
+      - assets:/data/assets:ro
+      - twenty-storage:/data/twenty-storage:ro
+
+  # Writes, so it runs only when asked for: `run --rm restore`.
+  restore:
+    <<: *backup
+    profiles: [restore]
+    restart: "no"
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh", "restore"]
+    command: []
+    volumes:
+      - assets:/data/assets
+      - twenty-storage:/data/twenty-storage
+
+secrets:
+  RESTIC_PASSWORD:
+    file: ${SECRETS_DIR:-../secrets}/RESTIC_PASSWORD
+  BACKUP_SSH_KEY:
+    file: ${SECRETS_DIR:-../secrets}/BACKUP_SSH_KEY
+  BACKUP_KNOWN_HOSTS:
+    file: ${SECRETS_DIR:-../secrets}/BACKUP_KNOWN_HOSTS
+  POSTGRES_PASSWORD:
+    file: ${SECRETS_DIR:-../secrets}/POSTGRES_PASSWORD
+  TWENTY_PG_PASSWORD:
+    file: ${SECRETS_DIR:-../secrets}/TWENTY_PG_PASSWORD
+
+volumes:
+  assets:
+    name: own-install_assets
+    external: true
+  twenty-storage:
+    name: twenty_server-local-data
+    external: true
+
+networks:
+  backup:
+    name: own-install-backup
+    external: true
