@@ -9,7 +9,9 @@
 #   - an installed package that is not the locked one (check_installed.py);
 #   - a known vulnerability in what ships (runtime Python lock, the client's
 #     dependencies) — dev tooling is reported only;
-#   - a secret in the git history.
+#   - a secret in the git history;
+#   - the app image: it must build and answer /health (task-347.4). Only a push
+#     to main publishes it, to GitHub's container registry (GHCR).
 # Weekly as well as on push, so a newly published vulnerability is noticed
 # when nobody pushes. Third-party actions are pinned to commit SHAs and the
 # scanner image to a digest (the tag each was taken from is in the comment), so
@@ -160,6 +162,66 @@ jobs:
         run: |
           npx openapi-typescript openapi.json -o src/api/schema.d.ts
           git diff --exit-code -- src/api/schema.d.ts
+
+  image:
+    name: App image — build, start, publish from main
+    # After the suite and the client pass, so a published image is one whose
+    # code was tested. Publishing is the only step that writes anywhere, and
+    # this job is the only one allowed to (Own Install final design pass,
+    # decision 1).
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app_image
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      REPOSITORY: ${{ github.repository }}
+      COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build the image (task-347.3)
+        # The source label links the package to this public repository, so
+        # it is public like the code it is built from.
+        run: >-
+          docker build -f docker/app/Dockerfile -t app-image:ci
+          --label "org.opencontainers.image.source=https://github.com/$REPOSITORY"
+          --label "org.opencontainers.image.revision=$COMMIT"
+          .
+      - name: Start it once; it must answer /health
+        run: |
+          docker run -d --name app --network host \
+            -e DATABASE_URL="postgresql://postgres:postgres@localhost:5432/app_image" \
+            -e SEED_DEMO_CONTENT=off \
+            app-image:ci
+          for attempt in $(seq 1 30); do
+            if curl -sf http://localhost:8000/health; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs app
+          exit 1
+      - name: Publish to GHCR — pushes to main only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          image="ghcr.io/$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker tag app-image:ci "$image:$COMMIT"
+          docker tag app-image:ci "$image:latest"
+          docker push "$image:$COMMIT"
+          docker push "$image:latest"
 
   secrets:
     name: Secrets in the history
