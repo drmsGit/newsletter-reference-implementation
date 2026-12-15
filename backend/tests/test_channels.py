@@ -1448,7 +1448,7 @@ class TestAPushSendGoesOutAsAPush:
         finally:
             mock_module.MockProvider.send = original
 
-        assert captured["address"].startswith("apns-"), (
+        assert captured["address"]["token"].startswith("apns-"), (
             f"the provider was handed {captured['address']!r} — an email "
             "address was resolved for a push send, which is what the "
             "addressability stage did for every channel before this"
@@ -2028,7 +2028,7 @@ class TestTheSendFormOffersOnlyWhatTheChannelCanDo:
         from app.delivery.providers.factory import providers_for_channel
 
         assert [p["name"] for p in providers_for_channel("email")] == ["mock", "resend"]
-        assert [p["name"] for p in providers_for_channel("push")] == ["mock"], (
+        assert [p["name"] for p in providers_for_channel("push")] == ["mock", "webpush"], (
             "resend was offered for a push send — it carries email, and the "
             "factory would refuse the plan the form had just accepted"
         )

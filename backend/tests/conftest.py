@@ -465,7 +465,19 @@ def foreign_api(foreign_brand):
 #: imports the app, so the real keys are in the environment for the rest of the
 #: run; on 2026-10-10 a test planned a send with provider "resend" without
 #: faking it and two real Resend calls went out.
-REAL_VENDOR_HOSTS = ("api.resend.com", "api.anthropic.com")
+REAL_VENDOR_HOSTS = (
+    "api.resend.com", "api.anthropic.com",
+    # The browsers' push services a Web Push endpoint points at (ADR-205).
+    # Matched with their subdomains, so a Windows endpoint on any regional
+    # `*.notify.windows.com` host is refused too.
+    "fcm.googleapis.com", "updates.push.services.mozilla.com",
+    "web.push.apple.com", "notify.windows.com",
+)
+
+
+def _is_real_vendor(url) -> bool:
+    host = urlsplit(str(url)).hostname or ""
+    return any(host == vendor or host.endswith("." + vendor) for vendor in REAL_VENDOR_HOSTS)
 
 
 @pytest.fixture(autouse=True)
@@ -487,18 +499,18 @@ def _system_mail_is_mock(monkeypatch):
 def _no_real_vendor_calls(monkeypatch):
     """Refuse any `httpx.post` to a real vendor, whatever `.env` holds.
 
-    Both real adapters call the module-level `httpx.post`, so this is the one
-    place both pass through. A test that fakes `httpx.post` itself replaces
+    Every real adapter calls the module-level `httpx.post`, so this is the one
+    place they all pass through. A test that fakes `httpx.post` itself replaces
     this guard for its own duration, which is what the adapter tests do."""
     import httpx
 
     real_post = httpx.post
 
     def guarded(url, *args, **kwargs):
-        if urlsplit(str(url)).hostname in REAL_VENDOR_HOSTS:
+        if _is_real_vendor(url):
             raise RuntimeError(
                 f"a test tried to reach a real vendor ({url}); fake httpx.post or "
-                "use the mock provider — no real email or AI calls in tests"
+                "use the mock provider — no real email, push or AI calls in tests"
             )
         return real_post(url, *args, **kwargs)
 

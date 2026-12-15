@@ -24,7 +24,7 @@ All under `backend/app/delivery/providers/`:
 
 | File | Role |
 |------|------|
-| [`base.py`](../backend/app/delivery/providers/base.py) | The contract. `DeliveryProvider` ABC with one method: `send(recipient_email, subject, html) -> SendResult`. `SendResult` = `{success, provider_message_id, message}`. |
+| [`base.py`](../backend/app/delivery/providers/base.py) | The contract. `DeliveryProvider` ABC with one method: `send(address, artifact) -> SendResult`. `address` is the stored address value — `{"email": …}` for email (ADR-205 point 3); `artifact` carries the rendered body and its envelope (subject, unsubscribe header). `SendResult` = `{success, provider_message_id, message, uncertain, address_gone}`. |
 | [`resend.py`](../backend/app/delivery/providers/resend.py) | The real worked example — httpx POST to Resend's API, credentials from env, maps the HTTP response to `SendResult`. Never raises on a send failure; returns `success=False` with the provider's message. |
 | [`mock.py`](../backend/app/delivery/providers/mock.py) | No-op provider that always "succeeds" with a fake id. Default when no provider is set. |
 | [`factory.py`](../backend/app/delivery/providers/factory.py) | Maps a provider **name string** → provider instance. This is the only place names are wired up. |

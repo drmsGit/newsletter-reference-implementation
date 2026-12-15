@@ -5,10 +5,26 @@ send was email and `get_provider("resend")` could only mean one thing; asking
 Resend to deliver a notification would have failed at the vendor with a
 message about a malformed request, which is a poor way to find out somebody
 configured a push send with an email provider.
+
+Adding a provider is a new file plus one branch here and one entry in
+`AVAILABLE_DELIVERY_PROVIDERS` — the same shape as `ai/adapters/factory.py`.
+An explicit list rather than discovery, for the same reason: which vendors a
+deployment may send through is a choice, not something that follows from a
+file appearing on disk.
 """
 
 from app.delivery.providers.mock import MockProvider
 from app.delivery.providers.resend import ResendProvider
+from app.delivery.providers.webpush import WebPushProvider
+
+#: Every adapter a send may name, in picker order — the counterpart of
+#: `AVAILABLE_AI_PROVIDERS`. The pickers read their lists from it, so a
+#: provider added to `get_provider` but not here cannot be offered.
+AVAILABLE_DELIVERY_PROVIDERS = {
+    "mock": MockProvider,
+    "resend": ResendProvider,
+    "webpush": WebPushProvider,
+}
 
 
 def get_provider(provider_name: str, from_address: str | None = None,
@@ -25,6 +41,8 @@ def get_provider(provider_name: str, from_address: str | None = None,
         # A per-send verified sender overrides the RESEND_FROM env default;
         # None keeps the adapter's env fallback (mock ignores it entirely).
         provider = ResendProvider(from_address=from_address)
+    elif provider_name == "webpush":
+        provider = WebPushProvider()
     else:
         raise ValueError(f"Unsupported provider: {provider_name}")
 
@@ -42,6 +60,7 @@ def get_provider(provider_name: str, from_address: str | None = None,
 PROVIDER_LABELS = {
     "mock": "mock (nothing is sent)",
     "resend": "resend (real)",
+    "webpush": "web push (real)",
 }
 #: Which adapters need a sender address. A push has no from-address, so
 #: offering the field is noise; a letter would need a return address, which is
@@ -66,6 +85,6 @@ def providers_for_channel(channel: str) -> list[dict]:
             # ADR-182 point 4: without it, clicks credit no category.
             "click_content_attribution": cls.click_content_attribution,
         }
-        for name, cls in (("mock", MockProvider), ("resend", ResendProvider))
+        for name, cls in AVAILABLE_DELIVERY_PROVIDERS.items()
         if cls().supports(channel)
     ]

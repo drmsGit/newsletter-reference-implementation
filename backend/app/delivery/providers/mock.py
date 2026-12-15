@@ -28,7 +28,7 @@ class MockProvider(DeliveryProvider):
     #: Nothing leaves this machine, so the development address is fine here.
     reaches_real_inboxes = False
 
-    def send(self, address: str, artifact: RenderedArtifact) -> SendResult:
+    def send(self, address: dict, artifact: RenderedArtifact) -> SendResult:
         # Logged rather than discarded: with no app and no device, this line is
         # the only evidence a push "went out", and "show me it actually works"
         # is the whole reason the mock path exists.
@@ -36,9 +36,12 @@ class MockProvider(DeliveryProvider):
             payload = json.dumps(artifact.fields or {}, ensure_ascii=False)
         else:
             payload = f"{len(artifact.body)} bytes of {artifact.media_type}"
+        # The address's scalar, never the whole value: a Web Push row carries
+        # its encryption keys, which have no business in a log line.
+        to = address.get("email") or address.get("token") if isinstance(address, dict) else address
         logger.info(
             "mock send: to=%s role=%s envelope=%s payload=%s",
-            address, artifact.role, artifact.envelope or {}, payload,
+            to, artifact.role, artifact.envelope or {}, payload,
         )
         return SendResult(
             success=True,

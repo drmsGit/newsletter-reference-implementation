@@ -30,7 +30,7 @@ def test_a_request_to_a_vendor_fails_the_test(url):
 def test_the_adapter_cannot_send_for_real():
     artifact = RenderedArtifact.email("<p>x</p>", subject="Hi")
     with pytest.raises(RuntimeError, match="real vendor"):
-        ResendProvider(api_key="test").send("a@example.invalid", artifact)
+        ResendProvider(api_key="test").send({"email": "a@example.invalid"}, artifact)
 
 
 def test_the_send_that_leaked_on_2026_10_10_now_fails_loudly(db, world, monkeypatch):

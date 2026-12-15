@@ -683,7 +683,7 @@ def deliver_code(email: str, code: str) -> CodeDelivery:
         from app.rendering.renderers.base import RenderedArtifact
 
         result = get_provider(system_mail_provider(), from_address=sender).send(
-            email,
+            {"email": email},
             RenderedArtifact.email(
                 subject="Your sign-in code",
                 html=(

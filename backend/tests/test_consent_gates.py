@@ -809,7 +809,7 @@ class TestSendTimeConsentRevocation:
         refused = f"refused-{uuid.uuid4().hex[:8]}@example.invalid"
         original = mock_module.MockProvider.send
         monkeypatch.setattr(mock_module.MockProvider, "send", lambda self, address, artifact: (
-            SendResult(success=False, message="refused") if address == refused else original(self, address, artifact)))
+            SendResult(success=False, message="refused") if address.get("email") == refused else original(self, address, artifact)))
         send_instance, first = db.send_to(db.recipient("opted_in"))
         second = db.also_send_to(send_instance, db.recipient("opted_in", email=refused))
         send_send_instance(db.session, send_instance.id, brand_id=send_instance.brand_id)

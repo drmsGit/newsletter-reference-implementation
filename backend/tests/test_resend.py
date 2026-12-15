@@ -39,7 +39,7 @@ def test_builds_correct_request_and_maps_id(monkeypatch):
 
     monkeypatch.setattr(httpx, "post", fake_post)
     provider = ResendProvider(api_key="re_test", from_address="News <news@d.com>")
-    result = provider.send("anna@example.com", RenderedArtifact.email(html="<p>hi</p>", subject="Hello"))
+    result = provider.send({"email": "anna@example.com"}, RenderedArtifact.email(html="<p>hi</p>", subject="Hello"))
 
     assert result.success is True
     assert result.provider_message_id == "abc-123"
@@ -58,7 +58,7 @@ def test_domain_not_verified_is_a_clean_failure(monkeypatch):
         httpx, "post",
         lambda url, **kw: FakeResponse(403, {"message": "The domain is not verified."}),
     )
-    result = ResendProvider(api_key="re_test").send("a@b.com", _artifact())
+    result = ResendProvider(api_key="re_test").send({"email": "a@b.com"}, _artifact())
     assert result.success is False
     assert result.provider_message_id is None  # no collision on the unique column
     assert "not verified" in result.message
@@ -69,7 +69,7 @@ def test_missing_api_key_fails_without_calling_out(monkeypatch):
         raise AssertionError("should not hit the network without a key")
 
     monkeypatch.setattr(httpx, "post", boom)
-    result = ResendProvider(api_key="").send("a@b.com", _artifact())
+    result = ResendProvider(api_key="").send({"email": "a@b.com"}, _artifact())
     assert result.success is False
     assert "RESEND_API_KEY" in result.message
 
@@ -79,6 +79,6 @@ def test_network_error_is_caught(monkeypatch):
         raise httpx.ConnectError("no route to host")
 
     monkeypatch.setattr(httpx, "post", boom)
-    result = ResendProvider(api_key="re_test").send("a@b.com", _artifact())
+    result = ResendProvider(api_key="re_test").send({"email": "a@b.com"}, _artifact())
     assert result.success is False
     assert "network error" in result.message

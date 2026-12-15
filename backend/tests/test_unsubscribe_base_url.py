@@ -27,7 +27,7 @@ class RealInboxes(DeliveryProvider):
     channels = frozenset({"email"})
 
     def __init__(self):
-        self.sent: list[tuple[str, object]] = []
+        self.sent: list[tuple[dict, object]] = []
 
     def send(self, address, artifact):
         self.sent.append((address, artifact))

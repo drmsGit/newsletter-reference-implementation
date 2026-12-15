@@ -46,7 +46,7 @@ class TestTheAdapter:
             raise error
 
         monkeypatch.setattr(httpx, "post", boom)
-        result = ResendProvider(api_key="test").send("a@example.invalid", _artifact())
+        result = ResendProvider(api_key="test").send({"email": "a@example.invalid"}, _artifact())
         assert (result.success, result.uncertain) == (False, False)
 
     @pytest.mark.parametrize("error", [
@@ -60,7 +60,7 @@ class TestTheAdapter:
             raise error
 
         monkeypatch.setattr(httpx, "post", boom)
-        result = ResendProvider(api_key="test").send("a@example.invalid", _artifact())
+        result = ResendProvider(api_key="test").send({"email": "a@example.invalid"}, _artifact())
         assert (result.success, result.uncertain) == (False, True)
 
     def test_every_send_carries_its_idempotency_key(self, monkeypatch):
@@ -73,7 +73,7 @@ class TestTheAdapter:
                 return {"id": "msg-1"}
 
         monkeypatch.setattr(httpx, "post", lambda url, **kw: captured.update(kw) or Answer())
-        ResendProvider(api_key="test").send("a@example.invalid", _artifact("delivery-execution-7-x"))
+        ResendProvider(api_key="test").send({"email": "a@example.invalid"}, _artifact("delivery-execution-7-x"))
         assert captured["headers"]["Idempotency-Key"] == "delivery-execution-7-x"
 
 

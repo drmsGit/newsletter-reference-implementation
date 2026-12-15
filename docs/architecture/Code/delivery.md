@@ -30,7 +30,7 @@ stores the results.
 - `backend/app/delivery/db_models.py` — the two tables: `SendInstanceDB`, `DeliveryExecutionDB`
 - `backend/app/delivery/models.py` — Pydantic request/response schemas
 - `backend/app/delivery/router.py` — the `/delivery/*` JSON endpoints
-- `backend/app/delivery/providers/` — the **outbound** provider adapters (see [[providers]] for the boundary): `base.py` (the `DeliveryProvider` contract + `SendResult`), `factory.py` (`get_provider`), `mock.py`, `resend.py`
+- `backend/app/delivery/providers/` — the **outbound** provider adapters (see [[providers]] for the boundary): `base.py` (the `DeliveryProvider` contract + `SendResult`), `factory.py` (`get_provider`, `AVAILABLE_DELIVERY_PROVIDERS`), `mock.py`, `resend.py`, `webpush.py`
 
 ## Public surface
 
@@ -81,7 +81,7 @@ stores the results.
 - [[decision]] — `execute_decision_slot()` to personalize each recipient's content *at send time* before rendering
 - [[rendering]] — `render_variant_html()` to produce each recipient's own HTML
 - [[recipients]] — `RecipientDB` for the target email address
-- **`delivery/providers/`** — the outbound `DeliveryProvider` adapter (`mock` / `resend`) that actually transmits. Note this is a **subpackage of delivery itself**, not the top-level [[providers]] module (which is the *inbound* webhook side). The [[providers]] module and this subpackage together form the "provider boundary" concept — see [[providers]].
+- **`delivery/providers/`** — the outbound `DeliveryProvider` adapter (`mock` / `resend` / `webpush`) that actually transmits. Note this is a **subpackage of delivery itself**, not the top-level [[providers]] module (which is the *inbound* webhook side). The [[providers]] module and this subpackage together form the "provider boundary" concept — see [[providers]].
 
 ## Depended on by →
 
@@ -106,4 +106,4 @@ stores the results.
 - **`SendInstanceDB` / `DeliveryExecutionDB` columns** → there are **no migrations** in this project; new columns auto-create via `Base.metadata.create_all` on a fresh DB, but an **existing DB needs a manual `ALTER TABLE`** (this is how `audience_group_id`, `from_address`, `audience_resolution_mode`, `scheduled_at` were added). Grep `backend/scripts/*.sql` for seed/reset drift too.
 - **The status vocabulary** (`draft`/`scheduled`/`sending`/`sent`/`failed`) → the UI delivery page and `process_due_scheduled_sends`'s `status == "scheduled"` filter both depend on these exact strings.
 - **`audience_resolution_mode` semantics** → `"rerun"` re-resolves via [[audience]] at fire time; changing the reconcile rule changes who a scheduled send reaches.
-- **Adding a provider** → add a class implementing `DeliveryProvider` + one line in `providers/factory.py`; do **not** build a second full ESP integration (architecture + one worked example is the rule). See `docs/how-to-swap-send-provider.md`.
+- **Adding a provider** → add a class implementing `DeliveryProvider` + one branch in `get_provider` and one entry in `AVAILABLE_DELIVERY_PROVIDERS` (`providers/factory.py`), the same shape as `ai/adapters/factory.py`; do **not** build a second full ESP integration (architecture + one worked example is the rule). See `docs/how-to-swap-send-provider.md`.

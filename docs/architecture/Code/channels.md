@@ -34,7 +34,8 @@ considered and rejected.
 - `storage/channels/email.json`, `storage/channels/push.json` — push declares `max_modules: 1`, email `null`
 - `backend/app/rendering/renderers/` — `base.py` (101, `RenderedArtifact` + `ChannelRenderer`), `registry.py` (77, pkgutil discovery keyed by `.channel`), `email.py` (49), `push.py` (87)
 - `backend/app/modules/registry.py` (223) — manifests keyed `(channel, name)`, directory-per-channel with a declared-channel cross-check, `envelope_module_type`
-- `backend/app/delivery/providers/base.py` — the single addressed interface plus `channels: frozenset[str]` and `supports()`
+- `backend/app/delivery/providers/base.py` — the single addressed interface plus `channels: frozenset[str]`, `push_platforms` and `supports()`. `send(address, artifact)` receives the stored address value (a dict), not a string (ADR-205 point 3)
+- `backend/app/delivery/providers/webpush.py` — the first real push provider (Web Push, ADR-205)
 - `backend/scripts/migrate_0010_variant_channel.sql`, `migrate_0011_variant_header_module.sql`, `migrate_0012_drop_variant_envelope_columns.sql`
 - `backend/tests/test_channels.py` (2514) — 21 named invariant classes; the class names are the behaviour checklist
 
@@ -87,8 +88,8 @@ Note `DEFAULT_CHANNEL` exists **twice on purpose** — here and at `recipients/c
 1. **`storage/channels/<name>.json`** — picked up on mtime change.
 2. **`storage/modules/<name>/*.json`** — at least one manifest whose declared channel matches its directory, or **startup dies** at `main.py:236`. Flag envelope variables `"envelope": true` and the whole subject machinery works untouched.
 3. **A `ChannelRenderer` subclass.** Without it `render_variant` raises and every surface fails loudly rather than emailing something. Choosing `body` vs `fields` decides whether the snapshot goes to a file or inline.
-4. **`recipients/consent.py:489` `ADDRESS_KEYS`** — **the easiest thing to miss.** The code will not fail; it falls back to the channel name and reports everyone unaddressable.
-5. **A provider adapter** declaring `channels = frozenset({...})`, or rely on the mock. Check `PROVIDER_LABELS` and the from-address set too.
+4. **`recipients/consent.py` `ADDRESS_KEYS`** — **the easiest thing to miss.** The code will not fail; it falls back to the channel name and reports everyone unaddressable. Beside it, **`FAN_OUT_CHANNELS`**: list the channel there if a send should reach every live address a person has (push) rather than one picked address (email). Absent means pick-one.
+5. **A provider adapter**, the same three steps as an AI model (`ai/adapters/`): a file in `delivery/providers/` declaring `channels = frozenset({...})` (and `push_platforms` where the channel's addresses carry a platform), credentials from the environment, never raising for a send failure; one branch in `get_provider`; one entry in `AVAILABLE_DELIVERY_PROVIDERS`, which the pickers read. Check `PROVIDER_LABELS` and the from-address set too. Or rely on the mock.
 6. **Availability defaults to True** for anything registered — a new channel appears immediately in every picker. Decide before dropping the files.
 7. **Consent rows** — nothing grants the new `(brand, channel, purpose)`, so the exclusion stack excludes everyone until consent is recorded. Correct, and will look like a bug.
 8. **Content authoring fields are the one place the code is not yet generic**: `_channel_authoring_sections` is manifest-driven, but the route's form parameters are hardcoded per field name (`push_title`, `push_body`, …) and the merge is keyed on the literal `"push"`. A third channel needs new `Form()` parameters and a second branch.
@@ -97,6 +98,6 @@ Note `DEFAULT_CHANNEL` exists **twice on purpose** — here and at `recipients/c
 ## Known gaps
 - **Three stale comments contradict migration 0012** and will mislead the next reader: `campaigns/service.py:141-143`, `renderers/base.py:50-56`, `delivery/service.py:568-569` all still say subject/preheader live on the variant. They describe the pre-0011 world.
 - **ADR-162 point 3's artifact *set* is not built** — each renderer returns exactly one artifact. No package hash, no `body_text` alternative, no `multipart/alternative`. The two rendering entry points (`render_variant_html` and `render_variant`) are a transitional state, not a design.
-- **Nothing marks a dead push token invalid**, because there is no inbound push adapter (`docs/backlog.md:49`). `AddressabilityDB.status` exists for it; nothing writes it for push, so a dead token stays active, the send reports success and the notification goes nowhere.
+- **A dead Web Push subscription is marked; a dead app token is not.** Since task-427 a Web Push service's 404 or 410 sets that address `expired` in the send loop (ADR-205 point 5). APNs and FCM tokens still have no real provider and nothing marks them (task-59).
 - **A personalised subject line is still not possible** (`docs/backlog.md:59`) — a benefit ADR-162 point 1 claims and does not deliver. The override picker requires a module that resolves content; the envelope module carries `module_data`, so it is refused. Needs an ADR-040/041 decision about whether the override unit is "a module that resolves content" or "a module with declared fields".
 - **`modules/router.py:39,47` default `channel="email"`** — the only remaining implicit-email default in a registry caller.

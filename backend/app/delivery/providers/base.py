@@ -19,6 +19,14 @@ parameter is an email concern that every other channel would have to ignore,
 and a push has no document to put in `html`. The artifact carries its own
 payload and its own envelope, so the interface says the same thing for all of
 them: deliver this, to this address.
+
+**Why the address is the stored value, not a string** (ADR-205 point 3). An
+email has one scalar, but a Web Push subscription is an endpoint plus two keys
+and a postal address is four fields. The adapter is handed the address row's
+JSON value as it is stored — `{"email": …}`, `{"token": …, "platform": …,
+"p256dh": …, "auth": …}` — and reads the keys its vendor needs. Code that
+builds an email by hand (a test send, the sign-in code) passes
+`{"email": to}`.
 """
 
 from abc import ABC, abstractmethod
@@ -40,6 +48,11 @@ class SendResult(BaseModel):
     #: failure to retry: the send records it `uncertain` and never sends it
     #: again (task-318, decided by the user: never risk a duplicate).
     uncertain: bool = False
+    #: The vendor says this address no longer exists — a Web Push service's
+    #: 404 or 410 (ADR-205 point 5). The send loop marks that one address
+    #: `expired`; it is not a suppression of the person, whose other addresses
+    #: stay live.
+    address_gone: bool = False
 
 
 class DeliveryProvider(ABC):
@@ -55,6 +68,12 @@ class DeliveryProvider(ABC):
     #: Channel names this adapter can deliver. Empty means every channel,
     #: which only a mock should claim.
     channels: frozenset[str] = frozenset()
+    #: Which push `platform`s it carries (ADR-205 point 3): an APNs token, an
+    #: FCM token and a Web Push subscription all sit on the `push` channel,
+    #: and no one vendor delivers all three. Empty means every platform, which
+    #: only a mock should claim. Ignored on channels whose addresses carry no
+    #: platform.
+    push_platforms: frozenset[str] = frozenset()
     #: Whether a click on this provider can say which content it was on
     #: (ADR-182 point 4, ADR-101). False is not a fault: the provider stays
     #: selectable, and its clicks count for the email and credit no category.
@@ -69,5 +88,5 @@ class DeliveryProvider(ABC):
         return not self.channels or channel in self.channels
 
     @abstractmethod
-    def send(self, address: str, artifact: RenderedArtifact) -> SendResult:
+    def send(self, address: dict, artifact: RenderedArtifact) -> SendResult:
         ...

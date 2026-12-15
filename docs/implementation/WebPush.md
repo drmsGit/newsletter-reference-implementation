@@ -1,0 +1,62 @@
+# Web Push
+
+## Purpose
+
+Web Push lets a website send a notification to a visitor's browser, even when the site is closed.
+
+The visitor allows notifications once. The browser then hands the site a subscription: an address at the browser vendor's push service, plus two keys.
+
+The platform sends each push to that address, encrypted for that one browser and signed with the installation's own key. The site's service worker receives it and shows the notification.
+
+On iPhone and iPad (Safari 16.4 and later) this works only for a site added to the Home Screen.
+
+## Why Was It Chosen?
+
+### The push channel needed one real provider
+
+Until December 2026 push only ever went out through the mock. The user decided to prove the channel on the own website with Web Push rather than with an app (decision log, 2026-12-13). How it fits the platform is recorded in [[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]].
+
+### It is open standards, not a vendor account
+
+Web Push is three IETF standards: RFC 8030 (the push service), RFC 8291 (payload encryption) and RFC 8292 (VAPID, the signature). There is no account to open, no app store, no Apple certificate and no Firebase project. The installation generates its own key pair.
+
+### Two small libraries, and the HTTP client the backend already has
+
+The adapter uses `http-ece` (MIT) for the encryption and `py-vapid` (MPL-2.0) for the signature. Both build only on `cryptography`. The request itself goes out through `httpx`, like the Resend and Claude adapters, so the same rules apply: a connection that never opened is a plain failure, and a lost answer is uncertain and never resent (task-327).
+
+MPL-2.0 is copyleft per file. Using the library unmodified as a dependency is compatible with the repository's Apache-2.0 licence, and no file of ours becomes MPL.
+
+## Alternatives Considered
+
+### pywebpush
+
+The usual Python library for Web Push, also MPL-2.0. It wraps the same two libraries, but it sends with `requests` and also requires `aiohttp`. Neither is used anywhere else in the backend. A second HTTP client would have meant a second set of error types to map onto the send rules.
+
+### A hosted push service (OneSignal, Firebase Cloud Messaging as a gateway)
+
+These offer a dashboard and their own subscriber lists. They would have put a second owner of push subscribers next to the platform, and a vendor account in front of an open standard. The provider layer exists so that such a service can be added later as another adapter if a client wants one.
+
+### A native app
+
+Rejected as a business decision, not a technical one: no app store, no APNs or FCM setup, and the site copy leads with "no app needed" (decision log, 2026-12-13).
+
+## How Is It Used?
+
+The adapter is `backend/app/delivery/providers/webpush.py`. It declares channel `push` and platform `webpush`, so APNs and FCM tokens on the same channel are never handed to it.
+
+A subscription is stored as a `push` address: `{"token": <endpoint>, "platform": "webpush", "p256dh": …, "auth": …}`.
+
+The send loop calls the adapter once for every live subscription a person has. A push service's 404 or 410 marks that one subscription `expired`.
+
+The keys come from the environment: `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY` and `VAPID_SUBJECT`. `backend/scripts/generate_vapid_keys.py` prints a fresh set. Generate it once: a new pair strands every existing subscription.
+
+The tests fake the push service and decrypt what the adapter sent with a simulated browser's key (`backend/tests/test_webpush.py`).
+
+## Architectural Impact
+
+Web Push supports:
+
+- A real push channel with no app and no vendor account
+- Dead subscriptions that stop being sent to, without opting the person out
+- One key pair per installation, held in the environment like every other credential
+- A browser-side part (service worker, subscribe flow, iOS Home Screen step) that lives on the website, not in this repository (task-429)

@@ -75,6 +75,7 @@ only says whether a key is configured.
 | `PUBLIC_BASE_URL` | yes, for real sends | The public https address recipients reach. **A domain the company owns**, not an agency's host: every mail sent carries unsubscribe links to it for good. A real send refuses to go out without it, or with a non-https value (task-330). |
 | `RESEND_API_KEY`, `RESEND_FROM` | for real email | The sending credential and default sender. |
 | `RESEND_WEBHOOK_SECRET` | for engagement and bounces | Verifies the provider's webhook signature. |
+| `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` | for real web push | The Web Push signing key pair and a contact for the push services (ADR-205). Generate once with `python -m scripts.generate_vapid_keys`: a new pair makes every existing browser subscription undeliverable. The public key is not a secret; the website gives it to the browser. |
 | `SYSTEM_MAIL_PROVIDER`, `SYSTEM_MAIL_FROM` | yes | How sign-in codes reach people. `mock` writes codes to the server log, which is for development only. Set `SYSTEM_MAIL_FROM` to an address on `system.<domain>`, verified with the provider as its own domain, never the `news.<domain>` sender: complaints about newsletters would otherwise push sign-in codes into spam and lock the team out. Left empty, it falls back to the marketing sender with a warning (ADR-204). |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | only if AI is used | The model credential and model. |
 | `INITIAL_ADMIN_EMAIL` | first start | The first administrator; read once, never re-grants. |

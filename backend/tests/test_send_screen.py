@@ -115,7 +115,7 @@ def test_a_test_is_the_email_as_it_would_be_frozen_with_its_own_subject(db, worl
     assert response.status_code == 200, response.text
     assert response.json()["success"] is True
     [(address, artifact)] = mailed
-    assert address == "test@example.invalid"
+    assert address == {"email": "test@example.invalid"}
     assert artifact.envelope["subject"] == "[Test] Hello"
     assert "Go" in artifact.body
     assert _snapshots(db, variant.id) == 0, "a test freezes nothing"

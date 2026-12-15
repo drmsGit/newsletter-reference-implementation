@@ -42,11 +42,15 @@ class ResendProvider(DeliveryProvider):
         self.api_key = api_key if api_key is not None else os.environ.get("RESEND_API_KEY")
         self.from_address = from_address or os.environ.get("RESEND_FROM", DEFAULT_FROM)
 
-    def send(self, address: str, artifact: RenderedArtifact) -> SendResult:
+    def send(self, address: dict, artifact: RenderedArtifact) -> SendResult:
         if not self.api_key:
             return SendResult(success=False, message="RESEND_API_KEY is not set")
 
-        recipient_email = address
+        # The stored address value (ADR-205 point 3); an email row is
+        # {"email": …}.
+        recipient_email = address.get("email") if isinstance(address, dict) else None
+        if not isinstance(recipient_email, str) or not recipient_email:
+            return SendResult(success=False, message="the address has no email")
         payload = {
             "from": self.from_address,
             "to": [recipient_email],

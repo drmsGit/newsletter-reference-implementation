@@ -512,6 +512,14 @@ ADDRESS_KEYS: dict[str, str] = {
     "push": "token",
 }
 
+#: The channels that deliver to **every** live address a person has rather than
+#: to one picked address (ADR-163 point 11): a push buzzes the phone and the
+#: laptop. Taught here, beside the address keys, because it is the same layer's
+#: knowledge — how a channel's addresses are used, not how its content is
+#: composed. A channel absent from this set is pick-one, which is the safe
+#: default: one message, never several.
+FAN_OUT_CHANNELS: frozenset[str] = frozenset({"push"})
+
 
 def address_key_for(channel: str) -> str:
     """The JSON key holding this channel's deliverable value.
@@ -571,6 +579,58 @@ def resolve_addresses(
     for row in rows:
         resolved.setdefault(row.recipient_id, row)
     return resolved
+
+
+def resolve_send_targets(
+    db: Session,
+    recipient_ids: list[int],
+    channel: str = DEFAULT_CHANNEL,
+    *,
+    platforms: frozenset[str] | None = None,
+) -> dict[int, list[AddressabilityDB]]:
+    """Bulk: recipient id → the address rows a send delivers to, skipping any
+    recipient with none (ADR-205 points 3 and 4).
+
+    On a pick-one channel that is the one row `resolve_addresses` would pick;
+    on a fan-out channel (`FAN_OUT_CHANNELS`) every active row, best first.
+    A row whose deliverable value is empty is never a target.
+
+    `platforms` narrows the rows to those the chosen provider can carry —
+    a Web Push provider passes `{"webpush"}`, so a person whose only push
+    address is an APNs token is unaddressable for that send rather than handed
+    to a vendor that cannot deliver it. `None` takes every platform, which is
+    what a question asked without a provider in mind (an audience count) wants.
+    """
+    if not recipient_ids:
+        return {}
+    key = address_key_for(channel)
+    rows = (
+        db.query(AddressabilityDB)
+        .filter(
+            AddressabilityDB.recipient_id.in_(recipient_ids),
+            AddressabilityDB.channel == channel,
+            AddressabilityDB.status == "active",
+        )
+        # The same precedence as `resolve_addresses`, so the first target of a
+        # pick-one channel is the address it has always resolved to.
+        .order_by(
+            AddressabilityDB.is_primary.desc(),
+            AddressabilityDB.verified_at.desc().nullslast(),
+            AddressabilityDB.created_at.desc(),
+        )
+        .all()
+    )
+    fan_out = channel in FAN_OUT_CHANNELS
+    targets: dict[int, list[AddressabilityDB]] = {}
+    for row in rows:
+        if not address_value(row, key):
+            continue
+        if platforms is not None and (row.value or {}).get("platform") not in platforms:
+            continue
+        chosen = targets.setdefault(row.recipient_id, [])
+        if fan_out or not chosen:
+            chosen.append(row)
+    return targets
 
 
 def resolve_send_addresses(

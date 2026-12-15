@@ -49,8 +49,10 @@ from app.recipients.consent import (
     MARKETING,
     TRANSACTIONAL,
     is_consenting_filter,
+    address_key_for,
+    address_value,
     provider_suppressed_filter,
-    resolve_send_addresses,
+    resolve_send_targets,
 )
 from app.recipients.db_models import RecipientDB
 
@@ -104,10 +106,16 @@ class ExclusionStackResult:
         eligible: set[int],
         addresses: dict[int, str],
         exclusions: list[Exclusion],
+        targets: dict | None = None,
     ):
         self.eligible = eligible
+        #: One scalar per recipient, for showing and searching.
         self.addresses = addresses
         self.exclusions = exclusions
+        #: The address rows a send delivers to: one on a pick-one channel,
+        #: every live one on a fan-out channel (ADR-205 point 4). The rows the
+        #: stage checked are the rows the send uses.
+        self.targets = targets or {}
 
     def reason_for(self, recipient_id: int) -> str | None:
         for exclusion in self.exclusions:
@@ -123,6 +131,7 @@ def run_exclusion_stack(
     *,
     channel: str = DEFAULT_CHANNEL,
     purpose: str,
+    platforms: frozenset[str] | None = None,
 ) -> ExclusionStackResult:
     """Run the four stages over a set of recipients.
 
@@ -130,6 +139,11 @@ def run_exclusion_stack(
     dropped recipient. Never raises for an excluded recipient — exclusion is an
     ordinary outcome, and a stack that raised would make the common case an
     exception path.
+
+    `platforms` is the chosen provider's push platforms (ADR-205 point 3): a
+    person whose live addresses are all on platforms it cannot carry is
+    unaddressable for this send. `None`, for a question asked without a
+    provider, takes every platform.
     """
     exclusions: list[Exclusion] = []
     surviving = set(recipient_ids)
@@ -145,14 +159,26 @@ def run_exclusion_stack(
     # it was written and reported it in its own exclusion reason, while
     # resolving email addresses regardless — so a push send would have found
     # everyone "addressable" by their email address and delivered to it.
-    addresses = resolve_send_addresses(db, sorted(surviving), channel=channel)
+    targets = resolve_send_targets(db, sorted(surviving), channel=channel, platforms=platforms)
+    key = address_key_for(channel)
+    addresses = {rid: address_value(rows[0], key) for rid, rows in targets.items()}
     unaddressable = surviving - set(addresses)
+    # Said apart when the person does have live addresses, just none this
+    # provider can carry: "unreachable" and "reachable, but not like this" call
+    # for different fixes.
+    carried_elsewhere = (
+        set(resolve_send_targets(db, sorted(unaddressable), channel=channel))
+        if platforms is not None and unaddressable else set()
+    )
     for recipient_id in sorted(unaddressable):
         exclusions.append(
             Exclusion(
                 recipient_id,
                 STAGE_ADDRESSABILITY,
-                f"no active address on the {channel} channel",
+                f"no active {channel} address this provider can carry "
+                f"({', '.join(sorted(platforms))})"
+                if recipient_id in carried_elsewhere
+                else f"no active address on the {channel} channel",
             )
         )
     surviving -= unaddressable
@@ -259,4 +285,4 @@ def run_exclusion_stack(
     # the numbers belong to the adopting company and the mechanism is not
     # built. Named here so the stack's shape matches the record.
 
-    return ExclusionStackResult(surviving, addresses, exclusions)
+    return ExclusionStackResult(surviving, addresses, exclusions, targets)

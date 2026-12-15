@@ -87,7 +87,7 @@ class TestTheMessageCarriesIt:
         monkeypatch.setattr(resend_module.httpx, "post", lambda url, **kw: captured.update(kw) or Answer())
         artifact = RenderedArtifact.email("<p>x</p>", subject="Hi")
         artifact.envelope["list_unsubscribe"] = "https://example.test/unsubscribe/abc"
-        resend_module.ResendProvider(api_key="test").send("a@example.invalid", artifact)
+        resend_module.ResendProvider(api_key="test").send({"email": "a@example.invalid"}, artifact)
         assert captured["json"]["headers"] == {
             "List-Unsubscribe": "<https://example.test/unsubscribe/abc>",
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

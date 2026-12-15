@@ -713,8 +713,8 @@ class TestReservedDomainsAreNeverMailed:
         calls: list[str] = []
 
         class Provider:
-            def send(self, to, artifact):
-                calls.append(to)
+            def send(self, address, artifact):
+                calls.append(address["email"])
                 return type("Result", (), {"success": True, "message": ""})()
 
         monkeypatch.setattr(factory, "get_provider", lambda *a, **k: Provider())

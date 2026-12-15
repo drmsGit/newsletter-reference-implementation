@@ -13,8 +13,9 @@ from app.delivery.exclusion import (
     REASON_LEFT_AUDIENCE, REASON_NO_PICK, REASON_NOTHING_TO_SHOW, REASON_PERSONAL_MISSING, STAGE_AUDIENCE,
     STAGE_RENDER, run_exclusion_stack,
 )
+from app.delivery.providers.base import SendResult
 from app.delivery.providers.factory import get_provider, providers_for_channel
-from app.recipients.consent import DEFAULT_CHANNEL, MARKETING, ConsentDenied
+from app.recipients.consent import DEFAULT_CHANNEL, FAN_OUT_CHANNELS, MARKETING, ConsentDenied
 from app.snapshots.db_models import SnapshotDB
 
 logger = logging.getLogger(__name__)
@@ -940,7 +941,7 @@ def send_test_email(
 
     try:
         sent = get_provider(provider).send(
-            to, RenderedArtifact.email(html=html, subject=subject),
+            {"email": to}, RenderedArtifact.email(html=html, subject=subject),
         )
     except ValueError as error:  # unknown provider
         return TestSendResult(
@@ -1013,7 +1014,7 @@ def test_variant(
     to = to.strip()
     artifact = render_now(db, frame, recipient_id)
     artifact.envelope["subject"] = TEST_SUBJECT_PREFIX + (artifact.envelope.get("subject") or "")
-    sent = get_provider(provider, from_address=from_address, channel="email").send(to, artifact)
+    sent = get_provider(provider, from_address=from_address, channel="email").send({"email": to}, artifact)
     return TestSendResult(
         success=sent.success, to=to, provider=provider,
         provider_message_id=sent.provider_message_id, message=sent.message,
@@ -1202,6 +1203,27 @@ def send_send_instance(
     return send_instance.status
 
 
+def _combined_result(results: list[SendResult]) -> SendResult:
+    """One execution's outcome from its addresses' outcomes (ADR-205 point 4).
+
+    Sent if any address accepted it: the person got it. Otherwise uncertain if
+    any address may have — never resent, like every uncertain delivery
+    (task-318). Otherwise failed, with each distinct reason. A pick-one channel
+    has one address, so its result passes through unchanged.
+    """
+    if len(results) == 1:
+        return results[0]
+    accepted = [r for r in results if r.success]
+    if accepted:
+        return SendResult(success=True, provider_message_id=accepted[0].provider_message_id,
+                          message=f"accepted by {len(accepted)} of {len(results)} addresses")
+    uncertain = [r for r in results if r.uncertain]
+    if uncertain:
+        return SendResult(success=False, uncertain=True, message=uncertain[0].message)
+    reasons = list(dict.fromkeys(r.message or "no reason given" for r in results))
+    return SendResult(success=False, message="; ".join(reasons))
+
+
 def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, provider) -> None:
     """Everything `send_send_instance` does after claiming the instance.
 
@@ -1295,6 +1317,9 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         send_instance.brand_id,
         channel=send_channel,
         purpose=send_purpose,
+        # Only addresses this provider can carry count as reachable (ADR-205
+        # point 3): an APNs token is not a Web Push subscription.
+        platforms=provider.push_platforms or None,
     )
 
     if gate.exclusions:
@@ -1465,8 +1490,10 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         # to decide addressability at all. Resolving it again here would
         # reintroduce the per-recipient query the stack exists to avoid,
         # and would let the address that was *checked* differ from the
-        # address that is *used*.
-        recipient_email = gate.addresses[execution.recipient_id]
+        # address that is *used*. One row on a pick-one channel, every live
+        # one on a fan-out channel (ADR-205 point 4).
+        targets = gate.targets[execution.recipient_id]
+        fan_out = send_channel in FAN_OUT_CHANNELS
 
         # Marked and committed before the call (task-318): if the call raises or
         # the process dies, a later run knows this person may have been sent
@@ -1478,21 +1505,26 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         execution.exclusion_reason = None
         db.commit()
         # Stable across retries and practically unique across deployments
-        # sharing one provider account (task-327).
-        artifact.idempotency_key = (
-            f"delivery-execution-{execution.id}-{execution.created_at:%Y%m%dT%H%M%S%f}"
-        )
-        result = provider.send(recipient_email, artifact)
-
-        logger.info(
-            "send result: execution_id=%s recipient_id=%s success=%s "
-            "provider_message_id=%s message=%s",
-            execution.id,
-            execution.recipient_id,
-            result.success,
-            result.provider_message_id,
-            result.message,
-        )
+        # sharing one provider account (task-327). On a fan-out channel each
+        # address is its own delivery, so each gets its own key.
+        execution_key = f"delivery-execution-{execution.id}-{execution.created_at:%Y%m%dT%H%M%S%f}"
+        outcomes = []
+        for target in targets:
+            artifact.idempotency_key = f"{execution_key}-address-{target.id}" if fan_out else execution_key
+            sent = provider.send(target.value, artifact)
+            logger.info(
+                "send result: execution_id=%s recipient_id=%s address_id=%s success=%s "
+                "provider_message_id=%s message=%s",
+                execution.id, execution.recipient_id, target.id, sent.success,
+                sent.provider_message_id, sent.message,
+            )
+            if sent.address_gone:
+                # The vendor says this address no longer exists (ADR-205
+                # point 5): marked, not deleted, and not a suppression of the
+                # person — their other addresses stay live.
+                target.status = "expired"
+            outcomes.append((target, sent))
+        result = _combined_result([sent for _, sent in outcomes])
 
         if result.uncertain:
             # The provider may have accepted it (task-327): recorded as maybe
@@ -1525,6 +1557,20 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
             # a rebuild uses these and never this person's data as it is now.
             if artifact.personal:
                 execution.delivery_record["personal"] = artifact.personal
+            # Which of the person's addresses took it (ADR-205 point 4).
+            if fan_out:
+                execution.delivery_record["addresses"] = [
+                    {
+                        "address_id": target.id,
+                        "outcome": (
+                            "sent" if sent.success else "gone" if sent.address_gone
+                            else UNCERTAIN if sent.uncertain else "failed"
+                        ),
+                        "provider_message_id": sent.provider_message_id,
+                        "message": sent.message,
+                    }
+                    for target, sent in outcomes
+                ]
             execution.artifact_hash = artifact_hash(artifact)
 
         # Commit after each execution — if provider.send() raises mid-batch,
