@@ -22,3 +22,9 @@ css-inline
 # Runtime, not only tests: the Claude adapter and the Resend provider use it.
 httpx
 python-multipart
+# Web Push (ADR-205, task-427): payload encryption (RFC 8291, MIT) and the
+# VAPID signature (RFC 8292, MPL-2.0, used unmodified as a dependency, which
+# Apache-2.0 code may do). Chosen over pywebpush, which wraps the same two but
+# brings requests and aiohttp; the adapter sends with httpx like the others.
+http-ece
+py-vapid
