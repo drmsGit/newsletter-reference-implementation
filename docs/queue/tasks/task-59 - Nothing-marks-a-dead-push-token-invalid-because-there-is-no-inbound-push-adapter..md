@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:56:00Z'
-updated_date: '2026-12-01T14:10:38Z'
+updated_date: '2026-12-15T09:49:24Z'
 labels:
   - backend
   - after-golive
@@ -34,4 +34,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 166, section "Features", positio
 2026-10-11, the user: parked until there is a real push provider. Inbound push feedback cannot be built or tested against the mock alone.
 
 2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
+
+2026-12-15: a real push provider is now decided (Web Push, decision log 2026-12-13). The dead-subscription half is in task-427 (HTTP 404/410 marks the address expired), designed in task-426. Close this when task-427 lands, or narrow it to APNs/FCM.
 <!-- SECTION:NOTES:END -->

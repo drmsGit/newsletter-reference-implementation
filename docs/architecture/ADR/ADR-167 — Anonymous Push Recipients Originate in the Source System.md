@@ -8,7 +8,7 @@ topic:
   - identity
   - boundaries
 created: 2026-09-17
-modified: 2026-09-18
+modified: 2026-12-15
 source:
   - "User decision, 2026-09-17 (raised immediately after push became sendable); recorded in `docs/backlog.md`, Needs ADR"
 depends_on:
@@ -179,6 +179,17 @@ does not create an exception to it.
   callers — is implementation work that follows this decision rather than
   part of it.
 
+## Addendum 2026-12-15 — a Web Push subscription has its own server-to-server intake
+
+[[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]] point 1 narrows point 2 of this record for **Web Push subscriptions only**. A browser's subscription reaches the platform from the website's own backend, through a server-to-server endpoint called with an integration credential ([[ADR-166 — Inbound Machine Callers Are Authenticated Principals]]), not only through the ordinary recipient sync. For those subscriptions, "no second intake path and no push-specific one" no longer holds.
+
+Nothing else here changes. Points 1, 3, 4 and 5 stand:
+- every recipient still carries an `external_id` from the CRM;
+- a visitor the platform does not know is created in the CRM first, and the subscription lands on the recipient the sync then creates;
+- the platform creates no anonymous or device-only recipient, and does no identity resolution.
+
+App push tokens (APNs, FCM) still arrive only through the sync. The Consequences sentence "No amendment, addendum or supersession is needed anywhere" was true when it was written (2026-09-18) and is kept as written.
+
 ## Related ADRs
 
 ### Depends On
@@ -189,3 +200,6 @@ does not create an exception to it.
 - [[ADR-154 — Erasure and Retention]]
 - [[ADR-163 — Per-Channel Consent and Addressability]]
 - [[ADR-165 — Core Scope Is Channel-Neutral Content Orchestration]]
+
+### Narrowed By
+- [[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]] — point 1: Web Push subscriptions have their own server-to-server intake (addendum 2026-12-15).
