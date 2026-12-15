@@ -3,10 +3,11 @@ id: TASK-347.7
 title: >-
   Own install: a failed database dump still uploads a backup and sends the
   uptime ping
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15 13:53'
+updated_date: '2026-12-15 13:57'
 labels:
   - backend
 dependencies: []
@@ -29,9 +30,9 @@ Found 2026-12-15 by Codex's regression test 94d62e7 (codex-intake, by hand). tas
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A nightly run whose platform or Twenty dump fails uploads nothing, prunes nothing and sends no uptime ping, and logs FAILED
-- [ ] #2 A failing restic backup, forget or check likewise sends no ping
-- [ ] #3 Codex's test test_own_install_backup.py passes and fails again when the fix is removed; the full backend suite passes
+- [x] #1 A nightly run whose platform or Twenty dump fails uploads nothing, prunes nothing and sends no uptime ping, and logs FAILED
+- [x] #2 A failing restic backup, forget or check likewise sends no ping
+- [x] #3 Codex's test test_own_install_backup.py passes and fails again when the fix is removed; the full backend suite passes
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -42,3 +43,15 @@ Found 2026-12-15 by Codex's regression test 94d62e7 (codex-intake, by hand). tas
 3. Mutation-check: drop the return on the first pg_dump and on r backup, confirm the test catches each.
 4. Run test_own_install.py and the new file, then the full backend suite, gated on the exit code; shellcheck if installed.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-15, built as planned (commits 1ca228e test, 3649672 fix). Beyond the plan: prepare had the same gap (it is called as prepare || return 1, so set -e is off inside it too); its key copy and pgpass write now also return on failure. The work-folder setup and the final rm return too. Codex's test was refactored into a helper `_run_nightly` shared with four new cases: restic backup, forget and the Sunday check (the stand-in date answers weekday 7) each failing send no ping, and a good night still runs every step and pings, so a script that never pings cannot pass. Mutants: return removed on the first pg_dump, restic backup, forget, check, and the ping removed; each fails exactly its own test; restoring the original script fails the three failure cases. Backend full suite 2358 passed (before the Sunday case; after it, the own-install files 20 passed), ruff clean. Not checked: a real nightly run on the server (no stack started here); the logic is shell and the stand-ins cover each step's exit code.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The nightly backup no longer reports success after a failed step: each step of backup_once (both dumps, restic backup, forget, the Sunday check, the work-folder setup and cleanup) and the secret-file writes in prepare now return on failure, so the uptime monitor is pinged only after a backup that finished. Cause: backup_once runs on the left of ||, where sh ignores set -e. Verified by Codex's test plus four new cases, five mutants each caught, and the full backend suite (2358 passed). A run against the real server is still to happen with task-347.
+<!-- SECTION:FINAL_SUMMARY:END -->
