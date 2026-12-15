@@ -16,6 +16,10 @@
 # rest. A backup that finished is reported to UPTIME_PING_BACKUP, so one that
 # silently stopped is noticed. On Sundays restic also checks the repository.
 #
+# Every step returns on failure by hand (|| return 1): the nightly loop calls
+# backup_once on the left of ||, where the shell ignores set -e, so without
+# it a failed dump would still upload, prune and ping (task-347.7).
+#
 # Secrets are files (ADR-152): the repository password, the SSH key for the
 # storage, its known host key, and both database passwords. None is ever put
 # on a command line or in the log.
@@ -43,11 +47,11 @@ prepare() {
   : "${RESTIC_REPOSITORY:?set RESTIC_REPOSITORY}"
   umask 077
   # ssh refuses a key others could read; a mounted secret's mode is the host's.
-  cp "$secrets/BACKUP_SSH_KEY" "$tmp/backup-key"
+  cp "$secrets/BACKUP_SSH_KEY" "$tmp/backup-key" || return 1
   {
     printf '%s:5432:app:app:%s\n' "$platform_db" "$(cat "$secrets/POSTGRES_PASSWORD")"
     printf '%s:5432:%s:%s:%s\n' "$twenty_db" "$twenty_name" "$twenty_user" "$(cat "$secrets/TWENTY_PG_PASSWORD")"
-  } > "$PGPASSFILE"
+  } > "$PGPASSFILE" || return 1
 }
 
 r() {
@@ -56,14 +60,14 @@ r() {
 
 backup_once() {
   prepare || return 1
-  r cat config >/dev/null 2>&1 || { log "no repository yet, creating it"; r init; }
-  rm -rf "$work" && mkdir -p "$work"
-  pg_dump -h "$platform_db" -U app -d app -Fc -f "$work/platform.dump"
-  pg_dump -h "$twenty_db" -U "$twenty_user" -d "$twenty_name" -Fc -f "$work/twenty.dump"
-  r backup --host own-install --tag nightly "$work" /data/assets /data/twenty-storage
-  r forget --host own-install --tag nightly --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
-  if [ "$(date -u +%u)" = 7 ]; then r check; fi
-  rm -rf "$work"
+  r cat config >/dev/null 2>&1 || { log "no repository yet, creating it"; r init || return 1; }
+  { rm -rf "$work" && mkdir -p "$work"; } || return 1
+  pg_dump -h "$platform_db" -U app -d app -Fc -f "$work/platform.dump" || return 1
+  pg_dump -h "$twenty_db" -U "$twenty_user" -d "$twenty_name" -Fc -f "$work/twenty.dump" || return 1
+  r backup --host own-install --tag nightly "$work" /data/assets /data/twenty-storage || return 1
+  r forget --host own-install --tag nightly --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune || return 1
+  if [ "$(date -u +%u)" = 7 ]; then r check || return 1; fi
+  rm -rf "$work" || return 1
   log "finished"
   if [ -n "${UPTIME_PING_BACKUP:-}" ]; then
     wget -q -T 10 -O /dev/null "$UPTIME_PING_BACKUP" || log "uptime ping failed"
