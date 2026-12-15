@@ -1525,6 +1525,22 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
                 target.status = "expired"
             outcomes.append((target, sent))
         result = _combined_result([sent for _, sent in outcomes])
+        # Which of the person's addresses took it (ADR-205 point 4), whatever
+        # the execution's outcome: a sent execution carries it in its full
+        # record below; one nobody received keeps only this list (task-431),
+        # so it never reads as a record of what the person got (ADR-183).
+        addresses = [
+            {
+                "address_id": target.id,
+                "outcome": (
+                    "sent" if sent.success else "gone" if sent.address_gone
+                    else UNCERTAIN if sent.uncertain else "failed"
+                ),
+                "provider_message_id": sent.provider_message_id,
+                "message": sent.message,
+            }
+            for target, sent in outcomes
+        ] if fan_out else None
 
         if result.uncertain:
             # The provider may have accepted it (task-327): recorded as maybe
@@ -1534,9 +1550,14 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
                 f"provider outcome unknown ({result.message or 'no answer'}), "
                 "so this person was not sent again"
             )
+            if addresses:
+                execution.delivery_record = {"addresses": addresses}
             db.commit()
             continue
         execution.status = "sent" if result.success else "failed"
+        if not result.success and addresses:
+            # Replaced whole: a retry's record describes its own attempt.
+            execution.delivery_record = {"addresses": addresses}
         execution.provider_message_id = (
             result.provider_message_id
         )
@@ -1557,20 +1578,8 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
             # a rebuild uses these and never this person's data as it is now.
             if artifact.personal:
                 execution.delivery_record["personal"] = artifact.personal
-            # Which of the person's addresses took it (ADR-205 point 4).
-            if fan_out:
-                execution.delivery_record["addresses"] = [
-                    {
-                        "address_id": target.id,
-                        "outcome": (
-                            "sent" if sent.success else "gone" if sent.address_gone
-                            else UNCERTAIN if sent.uncertain else "failed"
-                        ),
-                        "provider_message_id": sent.provider_message_id,
-                        "message": sent.message,
-                    }
-                    for target, sent in outcomes
-                ]
+            if addresses:
+                execution.delivery_record["addresses"] = addresses
             execution.artifact_hash = artifact_hash(artifact)
 
         # Commit after each execution — if provider.send() raises mid-batch,
@@ -1709,7 +1718,9 @@ def sent_content_ids(db: Session, execution: DeliveryExecutionDB) -> set[int] | 
     from app.snapshots.db_models import SnapshotDB
 
     record = execution.delivery_record
-    if not record:
+    # Only a sent execution's record says what it carried: one nobody
+    # received keeps just its addresses' outcomes (task-431).
+    if execution.status != "sent" or not record:
         return None
     snapshot = db.get(SnapshotDB, record.get("snapshot_id"))
     if snapshot is None or not snapshot.render_context:

@@ -31,3 +31,29 @@ def test_preserves_each_address_result_when_no_push_was_accepted(
     assert {row["address_id"]: row["outcome"] for row in (execution.delivery_record or {}).get("addresses", [])} == {
         laptop.id: "gone", phone.id: second_outcome,
     }
+
+
+def test_a_devices_only_record_credits_no_content(db, world, push_send):
+    """A record that only lists device outcomes says nothing about what was
+    carried (task-431): asking it which content was sent answers None, and
+    never looks up a snapshot it does not name."""
+    import warnings
+
+    from app.delivery.service import sent_content_ids
+
+    person = world["person"]("push", picks=True)
+    _app_token_only(db, person)
+    laptop = _subscription(db, person, "laptop")
+
+    _, executions = push_send([person], {
+        laptop.value["token"]: SendResult(success=False, message="HTTP 500"),
+    })
+
+    execution = executions[person.id]
+    assert execution.status == "failed"
+    assert execution.delivery_record == {"addresses": [{
+        "address_id": laptop.id, "outcome": "failed", "provider_message_id": None, "message": "HTTP 500",
+    }]}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert sent_content_ids(db, execution) is None
