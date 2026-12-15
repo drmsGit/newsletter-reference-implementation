@@ -49,6 +49,13 @@ BRAND_PROFILES_MANAGE = "brand_profiles.manage"  # a brand's profiles
 # out without the marketing opt-in check. Its own key because that is a legal
 # basis, not a look: a Manager who may edit profiles may not make one.
 BRAND_PROFILES_TRANSACTIONAL = "brand_profiles.transactional"
+# ADR-205 point 1: what the website's backend holds to hand in a browser's
+# push subscription — store that one address and the push opt-in that comes
+# with it, for a person the platform already knows. Its own key rather than
+# `recipients.manage` + `recipients.consent`, for the reason ADR-166 split
+# `audiences.pin` off: a website form should be able to do this one thing,
+# not edit every recipient or assert consent on any channel.
+RECIPIENTS_PUSH_SUBSCRIBE = "recipients.push_subscribe"
 
 ALL_PERMISSIONS: dict[str, str] = {
     VIEW: "See dashboards, campaigns, signals and delivery history",
@@ -69,6 +76,7 @@ ALL_PERMISSIONS: dict[str, str] = {
     INTEGRATIONS_MANAGE: "Issue, rotate and revoke machine credentials",
     BRAND_PROFILES_MANAGE: "Create and edit a brand's profiles: look, texts and legal details",
     BRAND_PROFILES_TRANSACTIONAL: "Create or mark a transactional brand profile, sent without the opt-in check",
+    RECIPIENTS_PUSH_SUBSCRIBE: "Hand in a browser's push subscription, with its push opt-in, for a known person",
 }
 
 # `recipients.consent` is separate from `recipients.manage` deliberately
@@ -117,6 +125,8 @@ BRAND_SCOPED: frozenset[str] = frozenset({
     BRAND_PROFILES_MANAGE,
     # The same rows (ADR-195 point 5).
     BRAND_PROFILES_TRANSACTIONAL,
+    # It writes a push consent event, which carries a brand (ADR-205 point 7).
+    RECIPIENTS_PUSH_SUBSCRIBE,
 })
 
 # Platform-level by omission, and each for a reason from ADR-150 point 5:

@@ -272,3 +272,54 @@ class RecipientAudienceGroup(BaseModel):
     group_name: str
     member: bool
     reasons: list[MembershipReason]
+
+
+# --- Web Push intake (ADR-205 points 1, 2 and 7; task-428) -----------------
+
+class PushSubscriptionKeys(BaseModel):
+    """The browser's `PushSubscription.toJSON().keys`, base64url as the
+    browser gives them."""
+
+    p256dh: str = Field(min_length=1, max_length=200)
+    auth: str = Field(min_length=1, max_length=100)
+
+
+class PushSubscriptionData(BaseModel):
+    """What `PushSubscription.toJSON()` returns in the browser, passed on as is."""
+
+    endpoint: str = Field(min_length=1, max_length=2048)
+    keys: PushSubscriptionKeys
+
+
+class PushSubscribeRequest(BaseModel):
+    """A browser's subscription, for a person the platform already knows.
+
+    Exactly one of `external_id` (the CRM's id) or `email` names the person.
+    A visitor the platform does not know is refused for now: creating them in
+    the CRM without an email is task-430's decision.
+    """
+
+    external_id: str | None = Field(default=None, max_length=255)
+    email: str | None = Field(default=None, max_length=320)
+    subscription: PushSubscriptionData
+    #: Which version of the soft ask the visitor accepted before the browser's
+    #: prompt — the consent proof ADR-205 point 7 keeps, with the time and the
+    #: integration. The website names its own versions ("2026-12-v1").
+    consent_wording: str = Field(min_length=1, max_length=200)
+
+
+class PushUnsubscribeRequest(BaseModel):
+    endpoint: str = Field(min_length=1, max_length=2048)
+
+
+class PushSubscriptionResult(BaseModel):
+    external_id: str
+    address_id: int
+    status: str
+    #: False when the latest push opt-in for this brand was already a grant:
+    #: a second device is a new address, not a new consent.
+    consent_recorded: bool = False
+
+
+class VapidPublicKey(BaseModel):
+    public_key: str

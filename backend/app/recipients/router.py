@@ -18,7 +18,13 @@ from app.recipients.models import (
     RecipientCreate,
     RecipientSignal,
     RecipientPreferenceCreate,
+    PushSubscribeRequest,
+    PushSubscriptionResult,
+    PushUnsubscribeRequest,
+    VapidPublicKey,
 )
+from app.recipients import push as push_intake
+from app.recipients.db_models import RecipientDB
 from app.recipients.service import (
     PERSONAL_FIELDS,
     create_recipient,
@@ -161,6 +167,55 @@ def get_consent_sync_log(
     from app.recipients.service import page_consent_sync_logs
 
     return page_consent_sync_logs(db, params, recipient_id=recipient_id)
+
+
+@router.post("/push-subscriptions", response_model=PushSubscriptionResult)
+def subscribe_to_push(
+    request: Request,
+    payload: PushSubscribeRequest,
+    db: Session = Depends(get_db),
+    brand_id: int = Depends(working_brand),
+):
+    """A browser's Web Push subscription, handed in by the website's backend
+    (ADR-205 point 1). Stores it as the person's push address and records the
+    push opt-in for the working brand (points 2 and 7). Known people only —
+    see `app/recipients/push.py`."""
+    try:
+        person, address, recorded = push_intake.subscribe(
+            db, brand_id,
+            external_id=payload.external_id, email=payload.email,
+            endpoint=payload.subscription.endpoint,
+            p256dh=payload.subscription.keys.p256dh, auth=payload.subscription.keys.auth,
+            consent_wording=payload.consent_wording,
+            actor=actor_of(request),
+        )
+    except push_intake.PushIntakeError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail)
+    return PushSubscriptionResult(external_id=person.external_id, address_id=address.id,
+                                  status=address.status, consent_recorded=recorded)
+
+
+@router.post("/push-subscriptions/unsubscribe", response_model=list[PushSubscriptionResult])
+def unsubscribe_from_push(payload: PushUnsubscribeRequest, db: Session = Depends(get_db),
+                          brand_id: int = Depends(working_brand)):
+    """The browser unsubscribed: that address is marked expired. No opt-out
+    is written — the person's other devices keep their push (ADR-205 point 5).
+    An endpoint nobody holds answers an empty list, not an error."""
+    rows = push_intake.unsubscribe(db, endpoint=payload.endpoint)
+    owners = {r.id: r.external_id for r in db.query(RecipientDB).filter(
+        RecipientDB.id.in_([row.recipient_id for row in rows]))} if rows else {}
+    return [PushSubscriptionResult(external_id=owners[row.recipient_id], address_id=row.id, status=row.status)
+            for row in rows]
+
+
+@router.get("/push-subscriptions/vapid-public-key", response_model=VapidPublicKey)
+def get_vapid_public_key(brand_id: int = Depends(working_brand)):
+    """The `applicationServerKey` the website gives the browser (ADR-205
+    point 7). Not a secret. Unset, push cannot be offered at all."""
+    key = push_intake.vapid_public_key()
+    if key is None:
+        raise HTTPException(status_code=503, detail="VAPID_PUBLIC_KEY is not set on this installation")
+    return VapidPublicKey(public_key=key)
 
 
 @router.post("/{external_id}/consent", response_model=Recipient)

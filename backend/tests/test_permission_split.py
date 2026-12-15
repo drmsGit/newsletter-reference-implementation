@@ -48,14 +48,16 @@ def session():
 
 class TestTheVocabularyIsComplete:
 
-    def test_eighteen_keys(self):
+    def test_nineteen_keys(self):
         """Sixteen from the split, `brand_profiles.manage` (ADR-194's addendum,
-        point 9) and `brand_profiles.transactional` (ADR-195), both 2026-10-11."""
-        assert len(ALL_PERMISSIONS) == 18, sorted(ALL_PERMISSIONS)
+        point 9) and `brand_profiles.transactional` (ADR-195), both 2026-10-11,
+        and `recipients.push_subscribe` (ADR-205 point 1, 2026-12-15)."""
+        assert len(ALL_PERMISSIONS) == 19, sorted(ALL_PERMISSIONS)
 
     def test_every_key_is_classified_exactly_once(self):
-        """**Ten brand-scoped and eight platform-level** since 2026-10-11 (eight and
-        eight from 2026-09-20 until `brand_profiles.manage` joined).
+        """**Eleven brand-scoped and eight platform-level** since 2026-12-15 (ten
+        and eight from 2026-10-11; eight and eight from 2026-09-20 until
+        `brand_profiles.manage` joined).
 
         Asserted as a partition of the vocabulary rather than as two lists, so
         adding a key without classifying it fails here instead of silently
@@ -80,6 +82,9 @@ class TestTheVocabularyIsComplete:
             "brand_profiles.manage",
             # Its rows are the same profiles (ADR-195 point 5).
             "brand_profiles.transactional",
+            # It writes a push consent event, which carries the brand
+            # (ADR-205 point 7).
+            "recipients.push_subscribe",
         }
         assert "recipients.manage" in platform, (
             "recipients themselves carry no brand (ADR-150 point 9) — only "

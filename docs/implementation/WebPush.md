@@ -46,6 +46,8 @@ The adapter is `backend/app/delivery/providers/webpush.py`. It declares channel 
 
 A subscription is stored as a `push` address: `{"token": <endpoint>, "platform": "webpush", "p256dh": …, "auth": …}`.
 
+The website's backend hands a browser's subscription in through `POST /recipients/push-subscriptions` with an integration credential holding `recipients.push_subscribe` (`backend/app/recipients/push.py`, task-428). That stores the address and the push opt-in. For now this works only for people the platform already knows (task-430). `GET /recipients/push-subscriptions/vapid-public-key` gives the website the key to subscribe with.
+
 The send loop calls the adapter once for every live subscription a person has. A push service's 404 or 410 marks that one subscription `expired`.
 
 The keys come from the environment: `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY` and `VAPID_SUBJECT`. `backend/scripts/generate_vapid_keys.py` prints a fresh set. Generate it once: a new pair strands every existing subscription.

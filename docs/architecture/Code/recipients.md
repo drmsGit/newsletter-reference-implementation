@@ -26,6 +26,7 @@ affinity. It deliberately does not try to own contact management.
 - `backend/app/recipients/db_models.py` — `RecipientDB`, `ConsentSyncLogDB`, **and `SignalContributionDB`** (the signal table lives here — its *logic* lives in [[insight]])
 - `backend/app/recipients/service.py` — recipient CRUD, consent sync + drift detection, `recipient_top_score`
 - `backend/app/recipients/router.py` — the `/recipients/*` JSON endpoints
+- `backend/app/recipients/push.py` — Web Push intake (ADR-205 points 1, 2, 7; task-428): a browser subscription handed in server to server becomes a `push` address plus a push opt-in, for a known person only
 - Exposes `CONSENTING_STATUS` (= `"opted_in"`) — the single constant every consent gate imports
 
 ## Public surface
@@ -37,7 +38,7 @@ affinity. It deliberately does not try to own contact management.
 - `suppress_recipient(db, recipient_id, reason)` — opt a recipient out from a delivery-feedback signal (hard bounce / spam complaint). Idempotent; deliberately does **not** write the CRM sync log (see invariants). Called by [[providers]]'s webhook handler.
 - `create_recipient_preference` / `list_preferences_for_recipient` — declared (manual) preferences → seed `manual` signal contributions
 
-**Routes** (`/recipients`, tag `recipients`): create/list recipients; get by external id; consent drift; consent sync-log; post a consent update.
+**Routes** (`/recipients`, tag `recipients`): create/list recipients; get by external id; consent drift; consent sync-log; post a consent update; `POST /push-subscriptions`, `POST /push-subscriptions/unsubscribe` and `GET /push-subscriptions/vapid-public-key`, all behind `recipients.push_subscribe` (brand-scoped), listed above the broad `/recipients/` prefix in `auth/policy.py`.
 
 ## Data model
 

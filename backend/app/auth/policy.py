@@ -24,7 +24,7 @@ ones they live inside.
 from app.auth.permissions import (
     AI_RUN, AUDIENCES_MANAGE, AUDIENCES_PIN, CAMPAIGNS_MANAGE, CONTENT_MANAGE,
     BRAND_PROFILES_MANAGE, INSIGHT_WRITE, INTEGRATIONS_MANAGE, OVERRIDES_MANAGE,
-    RECIPIENTS_CONSENT, RECIPIENTS_MANAGE,
+    RECIPIENTS_CONSENT, RECIPIENTS_MANAGE, RECIPIENTS_PUSH_SUBSCRIBE,
     SENDS_EXECUTE, SENDS_PLAN, SETTINGS_MANAGE, USERS_MANAGE, VIEW,
 )
 
@@ -259,6 +259,11 @@ WRITE_POLICY: tuple[tuple[str, str], ...] = (
     # an integration which only imports contact records cannot also assert
     # consent for them (ADR-150 point 5, ADR-142 §7's hard floor).
     ("/recipients/{external_id}/consent", RECIPIENTS_CONSENT),
+    # A browser's push subscription, handed in by the website's backend
+    # (ADR-205 point 1). Above the broad prefix, or it would need
+    # `recipients.manage` — the order hazard the `/delivery/process-due` note
+    # below describes.
+    ("/recipients/push-subscriptions", RECIPIENTS_PUSH_SUBSCRIBE),
     ("/recipients/", RECIPIENTS_MANAGE),
 
     # Sending: preparing is not firing, the same split as the UI half.
@@ -304,6 +309,9 @@ MACHINE_READS: dict[str, str] = {
     # What a CRM connector writes: the person, their addresses and consent status.
     "/recipients/": RECIPIENTS_MANAGE,
     "/recipients/{external_id}": RECIPIENTS_MANAGE,
+    # The key a browser subscribes with (ADR-205 point 7): what a website's
+    # backend needs to do the one thing its grant allows.
+    "/recipients/push-subscriptions/vapid-public-key": RECIPIENTS_PUSH_SUBSCRIBE,
     # The catalogue and its taxonomy.
     "/content/": CONTENT_MANAGE,
     "/content/{content_id}": CONTENT_MANAGE,

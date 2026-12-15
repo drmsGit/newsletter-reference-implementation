@@ -1787,6 +1787,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recipients/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subscribe To Push
+         * @description A browser's Web Push subscription, handed in by the website's backend
+         *     (ADR-205 point 1). Stores it as the person's push address and records the
+         *     push opt-in for the working brand (points 2 and 7). Known people only —
+         *     see `app/recipients/push.py`.
+         */
+        post: operations["subscribe_to_push_recipients_push_subscriptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipients/push-subscriptions/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unsubscribe From Push
+         * @description The browser unsubscribed: that address is marked expired. No opt-out
+         *     is written — the person's other devices keep their push (ADR-205 point 5).
+         *     An endpoint nobody holds answers an empty list, not an error.
+         */
+        post: operations["unsubscribe_from_push_recipients_push_subscriptions_unsubscribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipients/push-subscriptions/vapid-public-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Vapid Public Key
+         * @description The `applicationServerKey` the website gives the browser (ADR-205
+         *     point 7). Not a secret. Unset, push cannot be offered at all.
+         */
+        get: operations["get_vapid_public_key_recipients_push_subscriptions_vapid_public_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recipients/{external_id}/consent": {
         parameters: {
             query?: never;
@@ -6866,6 +6932,62 @@ export interface components {
             /** Provider */
             provider: string;
         };
+        /**
+         * PushSubscribeRequest
+         * @description A browser's subscription, for a person the platform already knows.
+         *
+         *     Exactly one of `external_id` (the CRM's id) or `email` names the person.
+         *     A visitor the platform does not know is refused for now: creating them in
+         *     the CRM without an email is task-430's decision.
+         */
+        PushSubscribeRequest: {
+            /** External Id */
+            external_id?: string | null;
+            /** Email */
+            email?: string | null;
+            subscription: components["schemas"]["PushSubscriptionData"];
+            /** Consent Wording */
+            consent_wording: string;
+        };
+        /**
+         * PushSubscriptionData
+         * @description What `PushSubscription.toJSON()` returns in the browser, passed on as is.
+         */
+        PushSubscriptionData: {
+            /** Endpoint */
+            endpoint: string;
+            keys: components["schemas"]["PushSubscriptionKeys"];
+        };
+        /**
+         * PushSubscriptionKeys
+         * @description The browser's `PushSubscription.toJSON().keys`, base64url as the
+         *     browser gives them.
+         */
+        PushSubscriptionKeys: {
+            /** P256Dh */
+            p256dh: string;
+            /** Auth */
+            auth: string;
+        };
+        /** PushSubscriptionResult */
+        PushSubscriptionResult: {
+            /** External Id */
+            external_id: string;
+            /** Address Id */
+            address_id: number;
+            /** Status */
+            status: string;
+            /**
+             * Consent Recorded
+             * @default false
+             */
+            consent_recorded: boolean;
+        };
+        /** PushUnsubscribeRequest */
+        PushUnsubscribeRequest: {
+            /** Endpoint */
+            endpoint: string;
+        };
         /** Recipient */
         Recipient: {
             /** Id */
@@ -8087,6 +8209,11 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VapidPublicKey */
+        VapidPublicKey: {
+            /** Public Key */
+            public_key: string;
         };
         /** Variant */
         Variant: {
@@ -11817,6 +11944,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    subscribe_to_push_recipients_push_subscriptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsubscribe_from_push_recipients_push_subscriptions_unsubscribe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushUnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionResult"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_vapid_public_key_recipients_push_subscriptions_vapid_public_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VapidPublicKey"];
                 };
             };
         };
