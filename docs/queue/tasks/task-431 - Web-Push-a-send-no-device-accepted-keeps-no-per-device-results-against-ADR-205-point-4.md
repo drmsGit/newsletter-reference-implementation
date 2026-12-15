@@ -3,9 +3,11 @@ id: TASK-431
 title: >-
   Web Push: a send no device accepted keeps no per-device results, against
   ADR-205 point 4
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-15 14:09'
+updated_date: '2026-12-15 14:23'
 labels:
   - backend
 milestone: m-3
@@ -35,3 +37,12 @@ Found 2026-12-15 by Codex's regression test 1159aa7 (codex-intake by hand; propo
 - [ ] #3 Nothing that reads delivery_record treats a devices-only record as a sent message; sent_content_ids returns None for it
 - [ ] #4 Codex's test from 1159aa7 passes, fails again with the fix removed, and the full backend suite passes
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Land Codex's test (1159aa7, test_webpush_delivery_record.py) by path, as its own commit, failing until the fix.
+2. backend/app/delivery/service.py send loop: build the per-address list once when fan_out, before the uncertain branch. Uncertain and failed fan-out executions get delivery_record = {addresses: [...]} and nothing else (replaced wholesale, so a retry describes its own attempt); the sent path keeps its full ADR-183 record with the same list. Pick-one channels unchanged.
+3. sent_content_ids: return None unless the execution was sent, like the reconstruction does; add a test that a devices-only record credits no content.
+4. Mutation-check both changes; full backend suite gated on the exit code; ruff.
+<!-- SECTION:PLAN:END -->
