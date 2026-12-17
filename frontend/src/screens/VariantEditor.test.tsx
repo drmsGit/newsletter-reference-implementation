@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { onlineManager } from '@tanstack/react-query'
 import { Route, Routes } from 'react-router'
 
 import VariantEditor from './VariantEditor'
@@ -396,14 +397,22 @@ describe('the module stack', () => {
     name: 'quote', channel: 'email', label: 'Quote', description: '', cms: false,
     variables: [{ name: 'quote', required: true, label: 'Quote text', envelope: false, type: 'text' }],
   }
-  function withDroppedQuote(serverManifests: unknown[], answered: Promise<unknown> = Promise.resolve()) {
+  function withDroppedQuote(
+    serverManifests: unknown[] | (() => Response), answered: Promise<unknown> = Promise.resolve(), onComposition = () => {},
+  ) {
     const { state, handlers } = server({ accepted: ['cta', 'editorial', 'hero', 'quote'] })
     state.modules.unshift({ id: 14, position: 0, module_type: 'quote', content_record_id: null,
       decision_slot_id: null, module_data: { quote: 'Up high' }, known: true, overrideable: false,
       active_override: null, updated_at: T(1) } as never)
     const client = makeQueryClient()
     client.setQueryData(['modules', 'email'], MANIFESTS)   // read before the file was dropped
-    const fetchMock = stubFetch({ ...handlers, 'GET /modules': async () => { await answered; return jsonResponse(serverManifests) } } as never)
+    const fetchMock = stubFetch({ ...handlers, 'GET /modules': async () => {
+      await answered
+      return typeof serverManifests === 'function' ? serverManifests() : jsonResponse(serverManifests)
+    }, 'GET /campaigns/1/composition': () => {
+      onComposition()
+      return handlers['GET /campaigns/1/composition']()
+    } } as never)
     renderWithProviders(
       <Routes>
         <Route path="/campaigns/:id/variants/:variantId" element={<VariantEditor />} />
@@ -412,6 +421,47 @@ describe('the module stack', () => {
     )
     return () => fetchMock.mock.calls.filter(([r]) => new URL((r as Request).url).pathname === '/modules')
   }
+
+  it('says a failed module-list read failed, and Try again reads it without losing a draft (task-432)', async () => {
+    let down = true
+    const modulesRead = withDroppedQuote(() => down
+      ? jsonResponse({ detail: 'Module list temporarily unavailable' }, 503)
+      : jsonResponse([...MANIFESTS, QUOTE]))
+    expect(await screen.findByText('The module list could not be read.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/^Subject/), { target: { value: 'Half typed' } })
+
+    // Still down: the same answer, and a person can try once more.
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(modulesRead()).toHaveLength(2))
+    expect(await screen.findByText('The module list could not be read.')).toBeInTheDocument()
+    expect(screen.queryByText(/has no module called/)).not.toBeInTheDocument()
+
+    down = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByLabelText(/^Quote text/)).toHaveValue('Up high')
+    expect(screen.queryByText('The module list could not be read.')).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/^Subject/)).toHaveValue('Half typed')
+    expect(modulesRead()).toHaveLength(3)
+  })
+
+  it('keeps reading, not calling the module missing, while the browser is offline (task-432)', async () => {
+    try {
+      // The composition arrives, then the connection drops: the read waits.
+      // Once only: coming back online reads the composition again.
+      let dropped = false
+      const modulesRead = withDroppedQuote([...MANIFESTS, QUOTE], undefined, () => {
+        if (!dropped) onlineManager.setOnline(false)
+        dropped = true
+      })
+      expect(await screen.findByText('Reading this module from the server…')).toBeInTheDocument()
+      expect(screen.queryByText(/has no module called/)).not.toBeInTheDocument()
+      expect(modulesRead()).toHaveLength(0)
+      onlineManager.setOnline(true)
+      expect(await screen.findByLabelText(/^Quote text/)).toHaveValue('Up high')
+    } finally {
+      onlineManager.setOnline(true)
+    }
+  })
 
   it('reads the manifests again for a module the cached ones lack, then offers it by its label with its fields', async () => {
     let answer = () => {}

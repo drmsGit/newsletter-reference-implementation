@@ -936,7 +936,8 @@ export type ModuleVariable = components['schemas']['ModuleVariableOut']
  * next request (the registry rescans when the folder changes,
  * backend/app/modules/registry.py), so the composition names it before this
  * cache knows it (task-405). A type still missing after that read is one the
- * server does not list.
+ * server does not list, unless the read failed: then `unread` is true and
+ * nothing is known about the type until `refetch` succeeds (task-432).
  */
 export function useModuleManifests(channel: string | undefined, needed: readonly string[] = []) {
   const query = useQuery({
@@ -960,8 +961,10 @@ export function useModuleManifests(channel: string | undefined, needed: readonly
       void refetch()
     }
   }, [missing, refetch])
-  const settling = !!missing && (asked.current !== missing || query.isFetching)
-  return { ...query, settling }
+  // Not `isFetching`: a read paused while offline has not answered either.
+  const settling = !!missing && (asked.current !== missing || query.fetchStatus !== 'idle')
+  const unread = !!missing && !settling && query.isError
+  return { ...query, settling, unread }
 }
 
 

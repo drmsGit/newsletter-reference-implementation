@@ -90,6 +90,8 @@ export default function VariantEditor() {
         composed={composed!}
         manifests={manifests.data!}
         settling={manifests.settling}
+        unread={manifests.unread}
+        readManifests={() => void manifests.refetch()}
         reload={() => {
           setGeneration((n) => n + 1)
           composition.refetch()
@@ -107,6 +109,8 @@ function Editor({
   composed,
   manifests,
   settling,
+  unread,
+  readManifests,
   reload,
   generation,
   stamp,
@@ -116,6 +120,8 @@ function Editor({
   composed: ComposedVariant
   manifests: ModuleManifest[]
   settling: boolean
+  unread: boolean
+  readManifests: () => void
   reload: () => void
   generation: number
   stamp: number
@@ -173,6 +179,8 @@ function Editor({
                 module={selected}
                 manifest={byName.get(selected.module_type)}
                 settling={settling}
+                unread={unread}
+                readManifests={readManifests}
                 channel={variant.channel}
                 reload={reload}
                 otherRecordIds={modules.flatMap((m) =>
@@ -496,6 +504,8 @@ function ModuleFields({
   module,
   manifest,
   settling,
+  unread,
+  readManifests,
   channel,
   reload,
   otherRecordIds,
@@ -504,6 +514,8 @@ function ModuleFields({
   module: ComposedModule
   manifest: ModuleManifest | undefined
   settling: boolean
+  unread: boolean
+  readManifests: () => void
   channel: string
   reload: () => void
   otherRecordIds: number[]
@@ -517,12 +529,23 @@ function ModuleFields({
         <h3 id="fields-heading" className="group-title">
           {title}
         </h3>
-        <p className="group group-body">
-          {settling
-            // The cached manifests lack it and are being read again (task-405).
-            ? 'Reading this module from the server…'
-            : `This channel has no module called ${module.module_type}, so it cannot be edited or rendered.`}
-        </p>
+        {unread ? (
+          // The read failed, so whether the channel has it is not known
+          // (task-432). Read again here: a page reload would drop drafts.
+          <div className="group group-body">
+            <p role="alert">The module list could not be read.</p>
+            <Button className="btn-sm" onPress={readManifests}>
+              Try again
+            </Button>
+          </div>
+        ) : (
+          <p className="group group-body">
+            {settling
+              // The cached manifests lack it and are being read again (task-405).
+              ? 'Reading this module from the server…'
+              : `This channel has no module called ${module.module_type}, so it cannot be edited or rendered.`}
+          </p>
+        )}
       </>
     )
   }
