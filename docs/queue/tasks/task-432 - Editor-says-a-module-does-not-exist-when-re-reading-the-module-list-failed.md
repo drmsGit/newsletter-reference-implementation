@@ -1,9 +1,11 @@
 ---
 id: TASK-432
 title: Editor says a module does not exist when re-reading the module list failed
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-15 14:09'
+updated_date: '2026-12-17 20:08'
 labels:
   - frontend
 milestone: m-0
@@ -31,3 +33,13 @@ Found 2026-12-15 by Codex's regression test cc6cf6e (codex-intake by hand; propo
 - [ ] #3 The no-such-module message still appears when a successful read lacks the type (task-405 AC 2 holds)
 - [ ] #4 Codex's test from cc6cf6e, brought in by diff, passes and fails with the fix removed; a client test covers the retry; the frontend suite passes
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Bring in Codex's test (cc6cf6e) as a diff, keeping main's import line; its own commit, failing until the fix.
+2. useModuleManifests (frontend/src/api/resources.ts): report unread when the re-read for a missing type ended in an error; a paused (offline) read counts as settling, since it has not answered either.
+3. VariantEditor module panel: on unread, say the module list could not be read, with a plain Try again button calling the query's refetch. The editor stays mounted.
+4. Tests: failed read then Try again shows the fields, with a draft elsewhere in the editor kept; the no-such-module message stays after a successful read (existing task-405 test).
+5. Mutation-check, full frontend suite, lint, tsc, build, then a live check on a scratch database.
+<!-- SECTION:PLAN:END -->
