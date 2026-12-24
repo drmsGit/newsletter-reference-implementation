@@ -4,13 +4,13 @@ title: A system-mail channel on its own domain — and probably its own transpor
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-13 16:17'
+updated_date: '2026-12-24 14:50'
 labels:
   - backend
-milestone: m-1
+  - after-golive
 dependencies: []
 type: feature
-ordinal: 200800
+ordinal: 404100
 ---
 
 ## Description
@@ -29,4 +29,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 228, section "Features", positio
 2026-12-13, the user's position (given in chat during task-347.2, recorded here, not yet worked through as a decision): system mail runs on its own subdomain, system.<domain>, next to news.<domain> for marketing and later order.<domain> for sales-related mail (see task-123). The transport is still open.
 
 2026-12-13: task-123 is decided as ADR-204. This task is now only the SMTP adapter build, on demand: when the first company needs it. The adapter must declare that it cannot report bounces (ADR-101), and the marketing-send provider picker must leave it out (ADR-106).
+
+2026-12-24, decided with the user: back to on demand, as ADR-204 point 2 says; moved to the 4xxxxx range. The template step of ADR-204 point 3 is its own task now. Checked the same day: Resend also accepts SMTP (smtp.resend.com, ports 465 or 587, the API key as password). That is the same provider by another route, so it gives no independence, but it can serve to try the adapter against a real server. The independent path is still the company's own mail host.
 <!-- SECTION:NOTES:END -->

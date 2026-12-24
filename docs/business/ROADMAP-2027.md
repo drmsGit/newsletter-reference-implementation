@@ -48,7 +48,7 @@ clearance has legal lead time nobody here controls.
 | What | Task |
 |---|---|
 | Run the reference deployment: install, health checks, logging, tested backup and restore (unparked) | task-347 |
-| System mail: decide transport, then build it on its own domain | task-123, task-76 |
+| System mail: transport decided (ADR-204); the sign-in mail as a template file, sent from its own subdomain | task-123, task-436 |
 | An integration-fired send measured end to end (the CDP triggers will use this path) | task-363 |
 | Supply-chain review of the least-known packages | task-238 |
 | Deletion and retention policy | task-136 |
@@ -138,7 +138,8 @@ task-104 (send-hygiene bundle), task-134 (transactional model), task-124,
 task-126, task-114, task-130, task-225, task-226, task-336, task-107,
 task-305, task-82.
 
-**Only if a client asks or pays:** task-99 (passkeys), task-131 (sponsored
+**Only if a client asks or pays:** task-76 (an SMTP adapter for system
+mail), task-99 (passkeys), task-131 (sponsored
 slots), task-68, task-74, task-75, task-77, task-79, task-81 (AI cost and
 model refinements), the second, EU-hosted AI adapter.
 
