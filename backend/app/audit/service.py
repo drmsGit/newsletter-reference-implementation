@@ -41,6 +41,10 @@ logger = logging.getLogger(__name__)
 # Constants rather than an enum column: a new event costs a line here, not a
 # migration. Named as `subject.verb_past_tense` so the log reads as a sentence.
 SIGNED_IN = "user.signed_in"
+# ADR-204 point 3, task-436: a system mail the platform tried to send, and how
+# it went. The detail names the kind of mail, never what was in it.
+SYSTEM_MAIL_SENT = "system_mail.sent"
+SYSTEM_MAIL_FAILED = "system_mail.failed"
 ROLE_GRANTED = "user.role_granted"
 ROLE_REVOKED = "user.role_revoked"
 USER_DEACTIVATED = "user.deactivated"

@@ -1,0 +1,10 @@
+{# The sign-in mail (ADR-204 point 3, ADR-151). Written here, never in the manager.
+   No link, because mail scanners open links; and the code stays out of the
+   subject, because subjects show in inbox lists and on lock screens. #}
+{% block subject %}Your sign-in code for {{ product_name }}{% endblock %}
+{% block body %}<div lang="en" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a">
+<p>Your sign-in code for {{ product_name }} is</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ code }}</p>
+<p>It works once and expires in {{ minutes }} minutes.</p>
+<p>If you did not try to sign in, you can ignore this email. Do not share the code with anyone.</p>
+</div>{% endblock %}

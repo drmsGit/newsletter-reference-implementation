@@ -7,7 +7,7 @@ topic:
   - security
   - system-mail
 created: 2026-12-13
-modified: 2026-12-13
+modified: 2026-12-24
 source:
   - "Decided by the user in the system-mail interview, 2026-12-13 (task-123)"
 depends_on:
@@ -98,6 +98,27 @@ The user decided the open questions in an interview on task-123, 2026-12-13.
 - **Secrets for a later SMTP adapter** (host credentials) follow [[ADR-152 — Secret and Credential Handling]]; nothing new is decided about them here.
 - **The reference deployment (`docs/reference-deployment.md`) is documentation, not an ADR.** Its runbook carries point 1's configuration and the reason for it.
 - **Not decided here:** the template format and where the files live, how languages are selected beyond "language is one of the values", and the platform actions an orchestrator calls for later system mails (approvals, AI-suggestion alerts). These belong to the final-design pass before the build.
+
+## Addendum 2026-12-24 — the template files, their language and their audit entry
+
+Decided by the user on 2026-12-24, in the final-design pass for queue task-436 (the sign-in mail as a template file). It settles what the Notes left to that pass: the template format, where the files live and how the language is chosen. It also settles what the audit record holds. Task-436 builds it. Nothing above changes: point 1's sender rule stands, and SMTP stays on demand (point 2, task-76).
+
+**1. One Jinja file per mail and language, holding subject and text together.** The files live in `backend/app/system_mail/templates/` and are named `<mail>.<language>.html`. The first is `sign_in_code.en.html`. The folder is deliberately outside `backend/app/templates/`, which holds the old server-rendered pages, so retiring those (task-312) cannot remove a system mail.
+
+**2. English only for now.** The manager app is English and accounts have no language. Because the language is in the file name, a further language is one more file per mail, plus the setting that chooses it. That setting is not designed.
+
+**3. Every real attempt to send a system mail writes one audit entry, sent or failed.**
+
+- **What it says:** the kind of mail and the account, by its internal identifier. Never the code and never an email address ([[ADR-153 — Audit and Accountability]] point 5).
+- **The actor is the system,** since nobody is signed in.
+- **Weighed against ADR-153 point 6,** which refuses one row per failed sign-in attempt because an unauthenticated attacker could flood the log. Here the number is bounded. A code is mailed only to an existing active account, and at most five codes per address are issued in fifteen minutes. [[ADR-151 — Authentication and Sessions]] point 2 requires that limit; its addendum of 2026-09-29 states the numbers.
+- **The development path writes no entry.** There the code goes to the server log and nothing is sent.
+
+**4. The sign-in mail's text.** It names the product, gives the code and how long it is valid, and says what to do if you did not ask for it. It has no link, and the code is not in the subject.
+
+**5. A template that is missing or cannot be filled counts as a failed delivery.** It never raises an error to the person signing in, and it never shows the code.
+
+**Still open:** the platform actions an orchestrator calls for later system mails (approvals, AI-suggestion alerts).
 
 ## Related ADRs
 

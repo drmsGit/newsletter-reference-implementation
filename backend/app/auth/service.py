@@ -665,7 +665,15 @@ def deliver_code(email: str, code: str) -> CodeDelivery:
         logger.warning("auth: DEV sign-in code for %s is %s", email, code)
         return CodeDelivery.dev_not_attempted
 
+    outcome = _mail_code(email, code)
+    _record_code_mail(email, outcome)
+    return outcome
+
+
+def _mail_code(email: str, code: str) -> CodeDelivery:
+    """The real attempt: compose the mail and hand it to the provider."""
     from app.delivery.providers.factory import get_provider
+    from app.system_mail.service import compose
 
     sender = system_mail_from()
     if sender is None:
@@ -679,29 +687,47 @@ def deliver_code(email: str, code: str) -> CodeDelivery:
         # System mail, not delivery: no campaign, no snapshot, no consent gate
         # and no channel behind it — but the same adapter, so it builds a plain
         # artifact rather than the addressed interface growing a second method
-        # for a case that is not a send (ADR-161 point 1).
-        from app.rendering.renderers.base import RenderedArtifact
-
+        # for a case that is not a send (ADR-161 point 1). The text is a file
+        # (ADR-204 point 3); one that cannot be filled is a failed delivery.
         result = get_provider(system_mail_provider(), from_address=sender).send(
             {"email": email},
-            RenderedArtifact.email(
-                subject="Your sign-in code",
-                html=(
-                    f"<p>Your sign-in code is <strong>{code}</strong>.</p>"
-                    f"<p>It expires in {CODE_TTL_MINUTES} minutes.</p>"
-                ),
-            ),
+            compose("sign_in_code", code=code, minutes=CODE_TTL_MINUTES),
         )
         if not result.success:
             # error, not warning: nobody can sign in, and the person affected
             # is told nothing (deliberately — see request_login_code), so this
-            # log line is the only signal anyone gets.
+            # line and the audit entry are the only signals anyone gets.
             logger.error("auth: sign-in code delivery FAILED: %s", result.message)
             return CodeDelivery.failed
         return CodeDelivery.sent
     except Exception as error:  # noqa: BLE001 — never let login raise
         logger.error("auth: sign-in code delivery ERROR: %s", error)
         return CodeDelivery.failed
+
+
+def _record_code_mail(email: str, outcome: CodeDelivery) -> None:
+    """One audit entry per mail attempted (ADR-204 point 3), never the code.
+
+    Not the row per anonymous attempt ADR-153 point 6 refuses: a code is mailed
+    only to an existing account, at most `CODE_REQUESTS_PER_ADDRESS` times per
+    window. Its own session, because this runs after the response, and its own
+    guard, because a log that cannot be written must not undo a sent mail.
+    """
+    from app.audit import service as audit
+    from app.database import SessionLocal
+
+    try:
+        with SessionLocal() as db:
+            user_id = db.query(UserDB.id).filter(UserDB.email == normalise_email(email)).scalar()
+            audit.record(
+                db,
+                audit.SYSTEM_MAIL_SENT if outcome is CodeDelivery.sent else audit.SYSTEM_MAIL_FAILED,
+                actor_type=audit.ACTOR_SYSTEM,
+                subject_type="user", subject_id=user_id,
+                detail={"mail": "sign_in_code"},
+            )
+    except Exception as error:  # noqa: BLE001 — never let login raise
+        logger.error("auth: the sign-in mail's audit entry was not written: %s", error)
 
 
 def trust_proxy_headers() -> bool:
