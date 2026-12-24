@@ -7,7 +7,7 @@ topic:
   - governance
   - content
 created: 2026-07-31
-modified: 2026-10-17
+modified: 2026-12-24
 source:
   - "AI Layer design interview (interview-prep, 2026-07-27 – 31), Cluster 2"
 depends_on:
@@ -320,6 +320,39 @@ records' own content and the categories.
   records, so an older record that fits is not suggested. The fixed shape suits
   a newsletter edition, not every email. A record not marked machine ready is
   never suggested, even though a person reviews every block.
+
+Nothing here changes the Decision section above.
+
+## Addendum 2026-12-24 — The variant-from-a-topic task places every record in an Image left block
+
+Prompted by
+[[ADR-207 — The Standard Package Ships Three Content Blocks as Worked Examples]],
+which takes Image right out of the standard package. The user was asked on
+2026-12-24 whether AI drafts should use Image left for every content record, with
+mixing in Single text as the alternative, and answered: *"Yes, Image left"*.
+
+**1. Each of the two to four records goes in an Image left block.** This replaces
+the alternation of Image left and Image right in the addendum of 2026-10-17, point
+3. Everything else in that addendum stands. The block set it draws on is now
+ADR-207's, which supersedes ADR-198; the Hero and Editorial stay in it.
+
+**2. The decision slot's block is an Image left block too.** It used to continue
+the alternation. This follows from the answer and from Image right leaving. The
+user was not asked about the slot separately.
+
+**Why not mix in Single text.** Image left uses the short body text
+(`body_medium`). Single text uses the long one (`body_long`), which a record may
+lack. Neither block's manifest requires its body text, so a record without a long
+text would show in Single text as a headline and a link, and no check would
+refuse it.
+
+**Consequence.** Drafts look more uniform: the records follow each other in one
+layout. The manager can change the blocks in the editor after building.
+
+**Not built.** The work is queue task-434. Today the code still alternates, in
+`backend/app/ai/tasks/variant_from_topic.py` (`IMAGE_BLOCKS`),
+`backend/app/campaigns/from_topic.py` (the records and the slot's block) and
+`frontend/src/screens/TopicProposal.tsx` (the names shown in the review).
 
 Nothing here changes the Decision section above.
 

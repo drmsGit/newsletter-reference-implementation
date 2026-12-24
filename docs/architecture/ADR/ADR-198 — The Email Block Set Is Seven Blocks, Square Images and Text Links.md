@@ -1,6 +1,6 @@
 ---
 type: adr
-status: accepted
+status: superseded by ADR-207
 topic:
   - architecture
   - rendering
@@ -8,7 +8,7 @@ topic:
   - content
   - design
 created: 2026-10-15
-modified: 2026-10-15
+modified: 2026-12-24
 source:
   - "task-371 design, decided by the user 2026-10-15, one question at a time"
 depends_on:
@@ -25,7 +25,7 @@ depends_on:
 ---
 
 ## Status
-Accepted
+Superseded by ADR-207
 
 ## Context
 

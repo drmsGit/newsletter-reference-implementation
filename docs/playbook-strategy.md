@@ -928,6 +928,15 @@ Launch gate 8 is closed in `LAUNCH-GATES.md`. Still open for 4C: how the ADRs ar
 3. **Backups go off-site to the user's own Strato HiDrive,** another company than the server's, encrypted before they leave the server; to check: protocol access on the HiDrive plan (fallback: a Hetzner Storage Box).
 4. **Watching is a free outside uptime service** that emails the user; no monitoring stack is run.
 
+### 2026-12-24 — The library shows no reading order; a passage has its own
+
+**Context:** clarifies points 7 and 9 of the 2026-12-12 entry on the playbook's structure; neither changes. A **passage** is a whole course of steps sent by email or push. A passage has an order, and a page or decision can belong to several passages, so the website needed a rule for when that order shows. Decided by the user.
+
+1. **Reached from the website itself,** a page lists the passages it belongs to, without step numbers. The library keeps no reading order.
+2. **Reached from a passage's email or push, or by opening a passage from that list,** the page shows the reader's place in that passage ("step 3 of 6") and the next step.
+
+How the website knows which passage a reader came through is left to the website's design. Nothing is built.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*

@@ -8,7 +8,7 @@ topic:
   - rendering
   - frontend
 created: 2026-10-05
-modified: 2026-10-15
+modified: 2026-12-24
 source:
   - "Design interview with the user, 2026-10-05, one question at a time (task-218)"
   - "[[Manager Workflow - design interview]] Cluster 3, question 3b: the user's brief for the editor"
@@ -209,6 +209,14 @@ Prompted by the first MJML blocks ([[ADR-198 — The Email Block Set Is Seven Bl
 - **The Hero gains `image_url`,** because ADR-198 gives it a square image.
 - **`section_heading` leaves the image blocks** (ADR-198 point 5). Only the retired Single Stack keeps it.
 - **Hidden fields apply to each Column of a pair separately.**
+
+## Addendum 2026-12-24 — four blocks of the table leave the standard package
+
+Prompted by [[ADR-207 — The Standard Package Ships Three Content Blocks as Worked Examples]], which supersedes ADR-198. Nothing above changes this record's Decision section.
+
+- **The entries for Headline, Image right, Column and CTA describe blocks that leave the package.** This is the table in point 2 of the addendum of 2026-10-15. They still describe those blocks in an installation that keeps a copy. The blocks are not removed yet (queue task-434).
+- **The entries for Hero, Image left, Single text, Editorial and the envelope stand.**
+- **Every rule stands,** for the shipped blocks and for a company's own. That includes the guard rule, the load-time check, and the check of a pairing module's second template, although no shipped block will pair.
 
 ## Related ADRs
 

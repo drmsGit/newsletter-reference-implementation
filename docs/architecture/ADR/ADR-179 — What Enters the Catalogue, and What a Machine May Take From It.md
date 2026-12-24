@@ -8,7 +8,7 @@ topic:
   - governance
   - data-model
 created: 2026-09-27
-modified: 2026-10-15
+modified: 2026-12-24
 source:
   - "[[Variant Editor - design interview]] question 1.8 (resolved 2026-09-25) and question 2.9 (resolved 2026-09-26)"
 depends_on:
@@ -140,6 +140,15 @@ Prompted by [[ADR-198 — The Email Block Set Is Seven Blocks, Square Images and
 - **The retired Single Stack still carries it.** Its manifest, `storage/modules/email/single_stack.json`, keeps `section_heading` with `source: "module"`, and the block renders it unchanged (ADR-198's addendum of 2026-10-15, point 5). It is now the only manifest that declares `source: "module"`. The tests of the mechanism now use Single Stack.
 - **The concern behind the 2026-10-04 addendum is accepted as a cost.** That addendum kept the heading inside the module because a separate heading module "would float above nothing for exactly the recipients [[ADR-086 — Decision Slots Fail Gracefully]] protects". ADR-198's Headline block is such a separate module, and ADR-198 accepts this in its Negative: when a slot finds nothing, the module below is hidden and a Headline above it still shows.
 - **The Headline block is `cms: false`.** The fifth Note expected a section-heading module to be classified static by point 1's test.
+
+## Addendum 2026-12-24 — the Headline block leaves the standard package
+
+Prompted by [[ADR-207 — The Standard Package Ships Three Content Blocks as Worked Examples]], which supersedes ADR-198. Nothing above changes this record's Decision section.
+
+- **The Headline block leaves the package.** The addendum of 2026-10-15 says it takes the role of `section_heading`. Once it is removed (queue task-434), no shipped block prints a section heading.
+- **The cost that addendum accepted leaves with it.** No shipped heading can then stand above an empty slot. It returns in an installation that keeps the Headline block or writes a separate heading block of its own.
+- **The mechanism of the addendum of 2026-10-04 is unchanged.** A catalogue-bound module may still declare a field with `source: "module"`. No shipped manifest does so today: Single Stack, the last one, was deleted by task-381 on 2026-10-17, and the tests of the mechanism now use a block of their own.
+- **Point 1's test is unchanged.** The CTA, which point 1 keeps static, also leaves the package. The test still classifies such a block in an installation that keeps or writes one.
 
 ## Related ADRs
 
