@@ -23,6 +23,10 @@ venv/
 # business decisions branding
 docs/business/decisions/
 
+# Brand design drafts: private until legal clearance (2026-12-17). Remove this
+# rule when the brand is cleared and adopted.
+docs/design/brand/
+
 # Generated snapshot files
 storage/snapshots/*.html
 
