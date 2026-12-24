@@ -1,11 +1,13 @@
 ---
-id: doc-37
+id: doc-41
 title: Regression tests — campaign Results visibility — source 8a45bbd
 type: other
 created_date: '2026-12-01T15:24:26Z'
 updated_date: '2026-12-01T15:24:57Z'
 ---
 # Regression-test handoff — campaign Results visibility
+
+_Numbered doc-37 until 2026-12-24; two documents had that number. Task-424 cites it as doc-37._
 
 Source tested: `8a45bbd2e2211a8982804a5294d6363658a63e71`. Test batch: `1a4ae0cf019fc648285bf7fa35b6301ad2fc4fe8`. Changed test file: `frontend/src/screens/CampaignDetail.test.tsx`.
 
