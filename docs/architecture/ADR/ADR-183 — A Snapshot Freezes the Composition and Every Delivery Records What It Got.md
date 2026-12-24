@@ -8,7 +8,7 @@ topic:
   - delivery
   - auditability
 created: 2026-10-02
-modified: 2026-10-16
+modified: 2026-12-24
 source:
   - "task-129 (needs-adr: snapshot storage strategy)"
   - "Code review finding P1-04 (reviewed snapshot does not prove content sent)"
@@ -158,6 +158,17 @@ Point 7's second bullet, on retention and erasure of delivery records, stays ope
 
 **Nothing in this record's Decision changes.**
 
+## Addendum 2026-12-24 — the record leaves out the personal code in links
+
+Prompted by [[ADR-206 — A Personal Link Recognises the Reader on the Company's Own Website]] point 6, decided by the user and accepted on 2026-12-24. Links to a company's own website may carry a personal code. Nothing of this is built yet.
+
+- **The as-sent view and the delivery record leave the code out.** The rebuilt message shows the same links without it, and says so.
+- **This narrows points 3 and 4 in one detail.** The hash of the rendered output is taken over the output without the personal code, both at send and at reconstruction. A match then says that the rebuilt output is what was sent, apart from the code.
+- **The unsubscribe link is unchanged.** It stays in the record as today.
+- **Messages without personal links are unaffected.**
+
+Everything else in the Decision stands, including that content is exact. Its text is not changed.
+
 ## Related ADRs
 
 ### Depends On
@@ -177,3 +188,4 @@ Point 7's second bullet, on retention and erasure of delivery records, stays ope
 - [[ADR-163 — Per-Channel Consent and Addressability]]
 - [[ADR-176 — A Negative Decision Outranks a Positive One]]
 - [[ADR-199 — Inline Personalisation Is a Brand's Expression Dictionary, Substituted After Escaping]]
+- [[ADR-206 — A Personal Link Recognises the Reader on the Company's Own Website]]
