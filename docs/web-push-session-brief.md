@@ -42,7 +42,8 @@ and the queue entries are the handover; the session's conversation is not.
 > keys in the environment and the website's service worker.
 >
 > **Open, in the queue (read each with `backlog task view task-N --plain`):**
-> - task-429: the website side, in the website's own repository. The service
+> - task-429 (archived 2026-12-24, tracked with the website): the website side,
+>   in the website's own repository. The service
 >   worker, a soft ask before `Notification.requestPermission()`, and the iOS
 >   Home Screen step, which the user decided to build now. The
 >   `notificationclick` handler must open `push_link` as given, so a tracked

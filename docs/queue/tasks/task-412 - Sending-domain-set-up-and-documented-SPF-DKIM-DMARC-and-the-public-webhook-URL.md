@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-01T14:10:02Z'
+updated_date: '2026-12-24 10:12'
 labels:
   - docs
   - backend
@@ -26,7 +27,11 @@ Roadmap 2027, tier A, opened 2026-12-01; listed without a task in docs/business/
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The own install sends from its own domain with SPF, DKIM and DMARC passing
-- [ ] #2 The provider's webhooks reach the own install over a public URL and are verified
-- [ ] #3 docs/reference-deployment.md has a step-by-step section for an adopter's domain
+- [ ] #1 docs/reference-deployment.md has a step-by-step section for an adopter's domain
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-24, decided with the user: criteria 1 and 2 (the own install sends from its own domain, and receives the provider's webhooks over a public URL) moved to the private repository for the user's own installation. This task keeps the adopter's step-by-step section, written from that experience.
+<!-- SECTION:NOTES:END -->

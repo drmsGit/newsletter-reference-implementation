@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-10T20:54:00Z'
-updated_date: '2026-12-13 14:10'
+updated_date: '2026-12-24 10:12'
 labels:
   - docs
   - backend
@@ -39,7 +39,7 @@ Parked: it must be prioritised before anything else happens to it.
 
 Priority set to P1 on unparking: the CLI cannot clear a priority, and Parked had to be replaced by an actual one. P1 because the Q2 2027 IT talk with the pilot client depends on it.
 
-2026-12-13, decided with the user, question 1: the reference deployment runs on a small rented Linux server in the EU; built and tried locally in Docker first, then the same install goes on the server. The user rents it (a purchase, not done by Claude). Hetzner is the candidate; the user already uses Strato for business mail and HiDrive backup. Not chosen: the Mac mini (macOS, no public address), Docker locally only.
+2026-12-13, decided with the user, question 1: the reference deployment runs on a small rented Linux server in the EU; built and tried locally in Docker first, then the same install goes on the server. The user rents it (a purchase, not done by Claude). Hetzner is the candidate. Not chosen: the Mac mini (macOS, no public address), Docker locally only.
 
 2026-12-13: the server is to be a Hetzner Cloud CX33 (4 vCPU, 8 GB, 80 GB disk, German location; about EUR 8.49 + 0.50 IPv4 a month excl. VAT as of Nov 2026), sized for the platform plus Twenty. Timing, as suggested and agreed: not bought yet. The install is built and run locally in Docker first (image, compose stack, health checks, backup and restore); the CX33 is rented once that stack runs end to end locally. Features keep being built locally; the server then receives each release, so the deployment process is practised continuously, not once at the end. At first the server is closed (firewall to the user's own address, no real people's data, mock email provider until task-412).
 
@@ -61,5 +61,7 @@ Priority set to P1 on unparking: the CLI cannot clear a priority, and Parked had
 
 2026-12-13: the user checked Hetzner: no CX product can be ordered at the moment. Not blocking: task-347.1 to .6 are built and run locally first; the server question returns once task-347.5 runs (CX33 if available again, otherwise the next fitting size).
 
-2026-12-13: subtasks 347.1 to 347.6 are done; the install is built and tried on a laptop. What is left needs the rented server: order it (the user), DNS for the app and CRM addresses, the first start per docs/reference-deployment.md, real Let's Encrypt certificates, the outside uptime monitor, and the first backup against HiDrive (does its SFTP accept the key).
+2026-12-13: subtasks 347.1 to 347.6 are done; the install is built and tried on a laptop. What is left needs a server.
+
+2026-12-24, decided with the user: details that belong only to the user's own installation live in a separate private repository. That now holds the server order, DNS, the uptime monitor, the first real backup, and unedited copies of this task and task-412, task-418 and task-429. This task stays for the reference: once the example has run on a server, fill the page's 'Not covered yet' gaps and change its status line. Two passages in the notes above were shortened for the same reason.
 <!-- SECTION:NOTES:END -->

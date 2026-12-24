@@ -150,25 +150,26 @@ These follow from decisions already taken; the platform cannot do them for you.
   (business baseline P2-E1). A deployment under other law changes that in its
   fork, knowingly.
 
-## The own install
+## A worked example: the own install
 
-Decided with the user one question at a time on 2026-12-13 (task-347). This is
-how **we** run it: a worked example of the shape above, not a requirement. An
-adopter keeps the seams and swaps any of these for what they already operate.
-Decided, **not yet built or run**; the status line above changes only once it has
-run on the server.
+Decided one question at a time on 2026-12-13 (task-347); reworded on 2026-12-24
+so that it describes any own install, with named products as examples. It is a
+worked example of the shape above, not a requirement. An adopter keeps the seams
+and swaps any of these for what they already operate. Built and tried on a
+laptop, **not yet run on a server**; the status line above changes only once it
+has.
 
-1. **A small rented Linux server in the EU.** A Hetzner Cloud CX33 (4 vCPU,
-   8 GB memory, 80 GB disk, German location), sized for the platform and Twenty
-   next to it ([[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]]
-   point 7; Twenty needs about 2–4 GB of its own). The install is built and run
-   locally in Docker first; the server is rented once that runs end to end. From
-   then on features are still built locally and each release goes to the server,
-   so the deployment is practised with every release, not once at the end. At
-   first the server is closed: a firewall lets in only our own address, it holds
-   no real people's data, and mail stays on the mock provider until the sending
-   domain exists (task-412). Not chosen: the Mac mini (macOS, no public address);
-   Docker on a laptop only.
+1. **A small rented Linux server, in the region your data must stay in.** About
+   4 vCPU, 8 GB memory and 80 GB disk is enough for the platform with a
+   self-hosted CRM next to it. Any provider will do; a small Hetzner Cloud
+   server in an EU location is one example. The example CRM is Twenty ([[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]]
+   point 7), which needs about 2–4 GB of its own. Run the install locally in
+   Docker first and rent the server once that works end to end. From then on
+   each release goes to the server, so the deployment is practised with every
+   release, not once at the end. Keep the server closed at first: a firewall
+   lets in only the team's own addresses, it holds no real people's data, and
+   mail stays on the mock provider until the sending domain exists (task-412).
+   Not chosen: an office computer (no public address); Docker on a laptop only.
 2. **Docker Compose.** The app is one container image built from the repository,
    with the backend and the built manager client inside, so the server needs no
    Python or Node. A compose file starts it with PostgreSQL 16 and the proxy.
@@ -198,21 +199,21 @@ run on the server.
    environment file (the development `.env` pattern, and every value visible in
    `docker inspect`); a managed secret store (one more service for a handful of
    keys).
-5. **Backup off-site, to Strato HiDrive.** Every night: dumps of both databases
+5. **Backup off-site, at another company than the server's.** Every night: dumps of both databases
    (the platform's and Twenty's) and the uploaded-image folder, encrypted on the
    server before they leave it, with rolling retention (about 7 daily, 4 weekly,
-   6 monthly). HiDrive is another company than the server's, so losing the server
-   or its account does not take the backup with it. A restore onto a fresh
-   machine is tried once the install runs. The HiDrive plan allows SFTP, rsync
-   and WebDAV (checked 2026-12-13), so the Storage Box fallback is not needed.
-   The tool is restic over SFTP (task-347.6). Not chosen:
-   a Storage Box first (same company and account as the server); Hetzner's server
-   backup (a whole-disk snapshot in the same account, not a database backup that
-   restores elsewhere; it may be added on top later).
+   6 monthly). With another company, losing the server or its account does not
+   take the backup with it. The tool is restic over SFTP (task-347.6), so any
+   storage reachable over SFTP with an SSH key works; Strato HiDrive is one
+   example. Check that your plan includes SFTP, and try a restore onto a fresh
+   machine once the install runs. Not chosen: storage from the server's own
+   provider (same company and account); the provider's server backup (a
+   whole-disk snapshot in the same account, not a database backup that restores
+   elsewhere; it may be added on top).
 6. **Watched from outside.** The app has a health endpoint, `GET /health`, that
    answers OK only while the app and its database work (task-347.1). Docker checks every
    container and restarts one that stops answering. A free outside uptime service
-   checks the public addresses every few minutes and emails us on downtime or a
+   checks the public addresses every few minutes and emails you on downtime or a
    certificate close to expiry; the nightly backup reports to it too, so a backup
    that silently stopped is noticed. Logs stay in Docker's log files with a size
    limit. Not chosen: a monitor on the server itself (it goes down with the
@@ -316,10 +317,10 @@ and DNS.
 
 **Setting it up**, after the first start:
 
-1. Put `BACKUP_SSH_KEY.pub` on the storage. For HiDrive, add it as an SSH key
-   in its settings.
+1. Put `BACKUP_SSH_KEY.pub` on the storage, usually as an SSH key in the
+   provider's settings.
 2. Write the storage's host key into `BACKUP_KNOWN_HOSTS`, for example with
-   `ssh-keyscan sftp.hidrive.strato.com`. Compare its fingerprint with the one
+   `ssh-keyscan storage.example.com`. Compare its fingerprint with the one
    the provider publishes.
 3. Set `RESTIC_REPOSITORY` in `.env`.
 4. Run `docker compose --env-file .env -f backup/compose.yml up -d --build`.
@@ -343,7 +344,8 @@ Every command below runs from `docker/own-install/` with `--env-file .env`.
 4. Start everything: `docker compose up -d`, then
    `docker compose -f twenty/compose.yml up -d`, then the backup stack.
 
-**Tried on a laptop, 2026-12-13.** A local OpenSSH server stood in for HiDrive.
+**Tried on a laptop, 2026-12-13.** A local OpenSSH server stood in for the
+storage.
 The check went like this:
 
 1. Both stacks ran with data in them: an integration, an uploaded image, and a
@@ -361,9 +363,8 @@ The check went like this:
 A second backup uploaded 1.5 MB of 38 MB. Retention removed a superseded
 same-day snapshot.
 
-Not yet tried against HiDrive itself: whether its SFTP takes the key, and how
-long the first upload takes. That is the first thing to do on the rented
-server.
+Not yet tried against a rented storage: whether its SFTP takes the key, and how
+long the first upload takes. Make that the first thing you do on the server.
 
 ### Deploying a release
 
@@ -386,7 +387,7 @@ back too: restore the backup from step 1. Migrations only go forward.
 
 ## Not covered yet
 
-- The backup against HiDrive itself; it is tried on the rented server first.
+- The backup against a storage provider rather than a local stand-in.
 - Log shipping beyond Docker's own log files.
 - Running it on a rented server. When it runs there, this page's status line
   changes and the gaps above get answers.

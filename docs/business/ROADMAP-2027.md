@@ -79,7 +79,7 @@ clearance has legal lead time nobody here controls.
 |---|---|
 | AI setup session: a prepared prompt that works through the intake document, bounded by ADR-201, tried on the own install in May | task-421 |
 | Marketing strategy: messages, channels, content calendar, launch sequence | task-417 |
-| Own website on the own install, signup through double opt-in | task-418 |
+| Own website on the own install, signup through double opt-in | tracked outside this repository since 2026-12-24 (was task-418) |
 | Playbook written (Phase 4C), ready to publish at go-live | task-415 |
 | Starter package v1.0: release tag, changelog, upgrade notes, a page of what is in and out, the intake document and the setup instructions | task-419 |
 

@@ -4,7 +4,7 @@ title: 'Own website: service worker, soft ask and push subscribe flow'
 status: To Do
 assignee: []
 created_date: '2026-12-15T09:49:24Z'
-updated_date: '2026-12-15T10:03:34Z'
+updated_date: '2026-12-24 10:12'
 labels:
   - frontend
 milestone: m-3
@@ -48,4 +48,6 @@ ordinal: 203080
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-15, the user decided: (1) the iOS Home Screen step is built now, for launch; iPhone and iPad visitors get a guided 'add to Home Screen first' step, not email-only. (2) Soft ask first: Notification.requestPermission() is called only after the visitor accepts an in-page explanation, never on page load.
+
+2026-12-24, decided with the user: this is work on the user's own installation, not on the reference. It moved to the private repository for that installation and is archived here, not dropped.
 <!-- SECTION:NOTES:END -->
