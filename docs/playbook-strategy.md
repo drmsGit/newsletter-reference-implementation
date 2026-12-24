@@ -937,6 +937,17 @@ Launch gate 8 is closed in `LAUNCH-GATES.md`. Still open for 4C: how the ADRs ar
 
 How the website knows which passage a reader came through is left to the website's design. Nothing is built.
 
+### 2026-12-24 — The public repository comes first; the own installation is set up in one onboarding session
+
+**Context:** with the own domain in place, the question was whether to build the own, real-world platform now in a private repository and move useful parts into the starter package afterwards, or to keep working here and set the own installation up once the package is ready. **Decided by the user:**
+
+1. **Work continues in this repository.** The own installation is not built up alongside it. Growing both together would hide how hard a first setup really is, and moving parts back would mean separating them from the own details each time.
+2. **The own installation is set up in one onboarding session** when the package is ready for a first install. That is the dry run of task-421, planned for May 2027, with the own installation as the filled-in example of the intake document (task-420). It tests whether a platform can be set up as easily as claimed.
+3. **A bare server run comes earlier, in January or February 2027** (task-347): the standard package with demo data and nothing of the own installation in it. The pilot client's IT talk in Q2 rests on it, and it settles server, certificate and backup problems before the session.
+4. **The own installation has a private repository and installs a released version.** The session changes only an installation's seams, as [[ADR-201 — An Adopter's Setup Session Changes Only the Installation's Seams]] proposes; that record has to be accepted first. What fits no seam is written down as a gap and handled here, not patched there.
+
+Preparing the own domain for sending may happen at any time and does not start the session. Name clearance (task-376) still comes before anything goes public.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*
