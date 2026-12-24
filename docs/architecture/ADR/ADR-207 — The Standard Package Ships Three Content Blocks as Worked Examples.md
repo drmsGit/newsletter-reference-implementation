@@ -166,6 +166,33 @@ These rules describe the shipped blocks. A company's own block may depart from t
   - [[ADR-179 — What Enters the Catalogue, and What a Machine May Take From It]]: what follows for its addendum of 2026-10-15, which relies on the Headline block.
 - **No decision-log entry.** `docs/playbook-strategy.md` §5 had no entry for this decision on 2026-12-24. Its entry on MJML as the source format is consistent with this record. The reasoning here comes from the 2026-12-24 session.
 
+## Addendum 2026-12-24 — a block is archived by moving its files
+
+Decided by the user on 2026-12-24, after this record was accepted. It answers what point 9 left open: archiving comes back, as queue task-435, before the first live installation. Nothing is built. The four blocks of point 2 are still deleted, not archived. Nothing above changes.
+
+**The user:** *"content blocks are added by the dev by dropping a file. Archiving could be moving the files into an archived-folder. The only thing that must work is that an old email knows where the block lives [...] The email builder just doesn't show the archived blocks anymore; maybe if they open an old email and try to edit they have to select a differen existing one. This would also happen when trying to duplicate a campaign."*
+
+**1. A developer archives a block by moving its files into an archive folder.** There is no setting, no screen and no database field. Moving the files back undoes it.
+
+**2. What is already planned or sent keeps working; anything new needs a current block.**
+
+- **Planned sends and past deliveries** still render the archived block.
+- **The email builder** no longer offers it.
+- **In a draft or a duplicated email** the block stays in its place, marked as archived. Planning a send is refused until it is replaced or removed. Asked whether it should stay visible in a duplicate until then, the user answered: *"Yes, keep it marked"*.
+
+**3. Proposed by the session, not confirmed by the user:** if an upgrade puts the same block back in the main folder, the archived one wins.
+
+**What the build has to cover** (read in the code on 2026-12-24, not run):
+
+- **Finding the block.** Discovery in `backend/app/modules/registry.py` reads only the files directly in a channel's folder, so a block in a subfolder would be unknown today. Rendering (`get_manifest`) and offering (`list_manifests`) already go through separate functions, which keeps the change small.
+- **Finding its templates.** `get_template_html` in the same file and the pair template in `backend/app/rendering/service.py` build their paths from the channel folder.
+- **Refusing it for new use.** `_refuse_module_type` in `backend/app/campaigns/service.py` refuses only what `get_manifest` does not find. Once that finds archived blocks, they need a refusal of their own.
+- **Compiling.** `frontend/scripts/build-modules.mjs` reads only the channel folder and collects `_mjml_head.html` from the blocks there. Archived blocks must still count, or their columns may stop stacking on a phone.
+- **Fields.** The block's fields stay defined in `storage/fields.json`, or its manifest is skipped.
+- **The fingerprint.** Moving the files changes it, so past deliveries report changed templates, as the Negative list says. It also reads only files directly in the channel folder, so a later edit to an archived template would go unreported unless the archive folder is included.
+
+**Left to the final-design pass:** the folder's exact name and the wording of the mark.
+
 ## Related ADRs
 
 ### Depends On

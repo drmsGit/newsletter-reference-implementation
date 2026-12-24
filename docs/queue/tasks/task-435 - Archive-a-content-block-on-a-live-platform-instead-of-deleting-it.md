@@ -4,11 +4,10 @@ title: Archive a content block on a live platform instead of deleting it
 status: To Do
 assignee: []
 created_date: '2026-12-24 14:40'
-updated_date: '2026-12-24 14:40'
+updated_date: '2026-12-24 14:52'
 labels:
   - backend
   - frontend
-  - needs-adr
 milestone: m-3
 dependencies: []
 documentation:
@@ -22,24 +21,38 @@ ordinal: 203275
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-The user, 2026-12-24: "in live platforms I'd recommend to archive content blcoks instead of deleting them." [[ADR-207 — The Standard Package Ships Three Content Blocks as Worked Examples]] point 9 records the recommendation and says the platform cannot do it. The user asked for this task the same day.
+The user, 2026-12-24: "in live platforms I'd recommend to archive content blcoks instead of deleting them." [[ADR-207 — The Standard Package Ships Three Content Blocks as Worked Examples]] point 9 records the recommendation; its addendum of 2026-12-24 records how.
 
-**Why it matters on a live platform.** Deleting a block's files leaves a gap in saved emails that use it, may make a send planned before the deletion fail when it fires (`missing_required_in_frame`, `backend/app/rendering/frame.py`, read in the code and not run), and means a past delivery that used it cannot be rebuilt in full. Archived means: no longer offered to add, still rendered where it is already used. It should be there before the first live installation, so it sits before task-419 (v1.0).
+**Why it matters on a live platform.** Deleting a block's files leaves a gap in saved emails that use it, may make a planned send fail when it fires (`missing_required_in_frame`, `backend/app/rendering/frame.py`, read in the code and not run), and means a past delivery cannot be rebuilt in full. It should be there before the first live installation, so it sits before task-419 (v1.0).
 
-**It existed once.** A `retired: true` key in a block's manifest did this for Single Stack (ADR-198 point 5, now superseded) and was removed with it by task-381, commit `6ce82c5`. That commit shows every place it touched: the manifest dataclass and allowed keys, `list_manifests(offered=True)`, `_refuse_module_type`, the API's module manifest and the tests. A module already of a retired type could still be edited, and duplicating an email kept it.
+**The user's simpler design, 2026-12-24** (replaces the first version of this text, which asked for a mark in a manifest and a possible screen):
+- A developer adds a block by dropping its files into the folder, and archives it by moving them into an archive folder. No screen, no setting, no database field.
+- Old emails still find the block there.
+- The email builder no longer offers it.
+- Someone who edits an old email that uses it, or duplicates its campaign, has to choose a different block ("maybe", in the user's words).
 
-**To decide first, hence needs-adr:**
-- Where the mark lives. In the manifest it sits in a file the package ships, so archiving a shipped block means editing a file the next upgrade may overwrite. ADR-201 expects a company's changes in files an upgrade leaves alone.
-- Who archives: whoever maintains the installation, in a file, or a manager on a screen.
-- What a duplicated campaign or variant does with an archived block. The old mechanism copied it.
-- Whether AI drafts and the block set of `variant_from_topic.py` must skip archived blocks.
+**Confirmed by the user, 2026-12-24 ("Yes, keep it marked"):** one rule for the last point. An archived block renders what is already planned or sent; anything new needs a current block. In a draft or a copy the block stays in its place, marked as archived, and planning a send is refused until it is replaced or removed. That keeps its position and content, where dropping it from a copy would lose both without a word.
+
+**Where it lands** (read in the code 2026-12-24, not run):
+- `backend/app/modules/registry.py`: discovery reads only the files directly in a channel's folder, so an archive subfolder is ignored today and its blocks would be unknown. It has to read that folder too. `get_manifest` (used to render) then finds an archived block, and `list_manifests` (used to offer) leaves it out: the split exists already.
+- `get_template_html` and the pair template in `backend/app/rendering/service.py` build the path from the channel folder and need the archive folder as well.
+- `frontend/scripts/build-modules.mjs` reads only the channel folder. `_mjml_head.html` is collected from every block, so archived ones must still count, or their columns may stop stacking on a phone.
+- `_refuse_module_type` in `backend/app/campaigns/service.py` refuses unknown blocks; it has to refuse archived ones too.
+- The block's fields stay defined in `storage/fields.json`.
+- The content record form takes its fields from `list_manifests` too (`content_field_groups` and `catalogue_fields`, `backend/app/content/service.py:142` and `:228`), as do AI drafting and translation of a record. If that list leaves out archived blocks, a field only an archived block uses disappears from the form, while drafts may still show it: archiving Single text would hide "Body text (long)". *Proposed:* keep such a field visible.
+- The templates fingerprint (`backend/app/rendering/frame.py:97`) reads only the channel folder, so a later edit to an archived template would go unreported unless the archive folder is included.
+- *Proposed:* if an upgrade puts the same block back in the main folder, the archived one wins.
+
+Task-381 (commit `6ce82c5`) removed an earlier version of this, a `retired` key in the manifest.
+
+Recorded in ADR-207, addendum of 2026-12-24. The folder's name and the wording of the mark are left to the final-design pass.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An archived block is not offered when adding a block, and adding it or switching to it is refused with a clear reason
-- [ ] #2 Saved emails, planned sends and past deliveries that use an archived block render as before, and the block can still be edited in place
-- [ ] #3 Archiving can be undone
-- [ ] #4 Archiving a shipped block survives an upgrade of the package
-- [ ] #5 An AI draft never places an archived block
+- [ ] #1 Moving a block's files into the archive folder is all it takes to archive it, and moving them back undoes it
+- [ ] #2 An archived block is not offered in the email builder or placed by an AI draft, and adding it is refused with a clear reason
+- [ ] #3 Planned sends and past deliveries that use it render as before, on a phone too
+- [ ] #4 A draft or a duplicate that holds it says so and asks for a different block
+- [ ] #5 Archiving a block hides no text already written in a content record
 <!-- AC:END -->
