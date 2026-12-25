@@ -137,3 +137,6 @@ This follows [[ADR-176 — A Negative Decision Outranks a Positive One]] point 2
 - [[ADR-191 — Unsubscribe Is a Per-Message Token, a Confirm Page and One-Click]] — the unsubscribe line and one-click header that a transactional email does not carry.
 - [[ADR-150 — Tenancy and Access Model]] — permissions as rows, brand-scoped.
 - [[ADR-153 — Audit and Accountability]] — the audit of every transactional mark and choice.
+
+### Referenced By
+- [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]

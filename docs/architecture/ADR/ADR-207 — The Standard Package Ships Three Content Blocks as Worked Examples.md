@@ -8,7 +8,7 @@ topic:
   - content
   - design
 created: 2026-12-24
-modified: 2026-12-24
+modified: 2026-12-25
 source:
   - "Decided by the user, 2026-12-24 (points 1–3, and 9–10 on acceptance)"
   - "Proposed by the session, agreed by the user, 2026-12-24 (points 4–8)"
@@ -193,6 +193,22 @@ Decided by the user on 2026-12-24, after this record was accepted. It answers wh
 
 **Left to the final-design pass:** the folder's exact name and the wording of the mark.
 
+## Addendum 2026-12-25 — the archived copy wins, and two copies are reported
+
+Decided by the user on 2026-12-25, when the open decision tasks were gone through one by one. It confirms point 3 of the 2026-12-24 addendum, which was only proposed, and adds to it. The addition came from an architecture review by Codex (queue note doc-46).
+
+**1. If an upgrade puts an archived block back in the main folder, the archived one wins.** The block stays archived.
+
+**2. All its files come from the archived copy:** manifest, template, pair template and the shared styles collected from it. Mixing the two copies could render an old email with the wrong template.
+
+**3. The platform reports that two copies exist,** so that a developer can resolve it.
+
+**What follows from point 2 of the 2026-12-24 addendum, for the build:** planning any new send that holds an archived block is refused, also when it is planned from an older snapshot and the editor is never opened. Task-435 carries it as a criterion.
+
+**Also on 2026-12-25:** ADR-201 was accepted, so point 8's remark that it is still Proposed is out of date.
+
+Nothing above changes, and nothing is built.
+
 ## Related ADRs
 
 ### Depends On
@@ -203,7 +219,7 @@ Decided by the user on 2026-12-24, after this record was accepted. It answers wh
 - [[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]] — what a rebuilt delivery can still show after a block is deleted.
 - [[ADR-187 — A Manager Hides Fields Per Module, and Required Means Required When Shown]] — hidden fields in the blocks that ship, and the guard rule for new ones.
 - [[ADR-194 — Brand Profiles Carry an Email's Look, Texts and Legal Details]] — the visible header and footer, and the legal footer.
-- [[ADR-201 — An Adopter's Setup Session Changes Only the Installation's Seams]] — the seams where a company adds its own block (Proposed).
+- [[ADR-201 — An Adopter's Setup Session Changes Only the Installation's Seams]] — the seams where a company adds its own block.
 - [[ADR-086 — Decision Slots Fail Gracefully]] — an empty slot does not break a pair.
 - [[ADR-084 — Decision Slots May Resolve One or Multiple Content Records]] — several picks in a slot whose block pairs.
 

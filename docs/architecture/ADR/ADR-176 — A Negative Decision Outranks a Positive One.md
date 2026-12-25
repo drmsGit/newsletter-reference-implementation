@@ -7,7 +7,7 @@ topic:
   - consent
   - delivery
 created: 2026-09-24
-modified: 2026-10-11
+modified: 2026-12-25
 source:
   - "Manager Workflow design interview (interview-prep, Cluster 4 Q2–Q4 and Cluster 5 Q2, closed 2026-09-24)"
   - "[[Variant Editor - design interview]] question 1.6, resolved 2026-09-25 (addendum 2026-10-09)"
@@ -376,6 +376,12 @@ still show a hand-bound record again in a global slot. The rule holds at send.
 No decision-log entry in `docs/playbook-strategy.md` stands behind this
 addendum.
 
+## Addendum 2026-12-25 — the two kinds of exclusion can be told apart
+
+[[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]] settles what point 3 described as not expressible. A legal block is a `source_block` entry on the person and cannot be overridden in an audience. Exclude rules in an audience stay editorial, so there is still no second rule kind. Point 2 is unchanged: the refusal wins.
+
+Nothing above changes, and nothing is built.
+
 ## Related ADRs
 
 ### Depends On
@@ -384,3 +390,6 @@ addendum.
 - [[ADR-142 — Autonomous Workflows and the Automation Boundary]]
 - [[ADR-163 — Per-Channel Consent and Addressability]]
 - [[ADR-169 — Operational Flows Are Sequenced Variants, Not a Canvas]]
+
+### Referenced By
+- [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]

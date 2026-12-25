@@ -7,7 +7,7 @@ topic:
   - governance
   - content
 created: 2026-07-31
-modified: 2026-12-24
+modified: 2026-12-25
 source:
   - "AI Layer design interview (interview-prep, 2026-07-27 – 31), Cluster 2"
 depends_on:
@@ -355,6 +355,20 @@ layout. The manager can change the blocks in the editor after building.
 `frontend/src/screens/TopicProposal.tsx` (the names shown in the review).
 
 Nothing here changes the Decision section above.
+
+## Addendum 2026-12-25 — one subject per variant, and no fetching of web addresses
+
+Decided by the user on 2026-12-25, when the open decision tasks were gone through one by one. The queue tasks were task-125 and task-388.
+
+**1. The subject suggestion stays one per variant, and a person picks.** It still offers three options. There is no subject written per reader or per rendering, so point 4's human choice holds.
+
+**2. The suggestion learns about decision slots.** The model also gets the category names of the variant's slots, and the screen says that those blocks differ per reader. Today the task reads only the content records bound to modules and does not say that it left the slots out (`gather_inputs`, `backend/app/ai/tasks/subject_preheader.py`, read in the code on 2026-12-25).
+
+**Why not one subject per reader.** Nobody can review the options for thousands of renderings, and the estimate of 2026-08-02 in task-125 put one campaign to a million recipients at about $9,100 to $12,000. That is a dated estimate, not a current price.
+
+**3. The server does not fetch a web address as the source of a draft.** The source stays pasted text, as point 2 of the 2026-10-16 addendum has it. That point said the question needed its own decision; this is it. It can be reopened if a client asks. It would then need limits on addresses, redirects, size and time.
+
+Nothing above changes, and nothing is built.
 
 ## Related ADRs
 

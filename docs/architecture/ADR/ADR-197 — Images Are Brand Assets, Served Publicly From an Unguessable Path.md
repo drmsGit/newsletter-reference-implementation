@@ -272,3 +272,6 @@ Decided by the user on 2026-10-17 in task-71 (realistic demo content and a demo 
 - [[ADR-150 — Tenancy and Access Model]] — one library per brand, and `content.manage` is brand-scoped.
 - [[ADR-162 — Channel Rendering and Artifacts]] — push renders a field dict, so it carries the resolved address.
 - [[ADR-154 — Erasure and Retention]] — erasure of a person's records; it does not yet reach images in a brand's library.
+
+### Referenced By
+- [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]

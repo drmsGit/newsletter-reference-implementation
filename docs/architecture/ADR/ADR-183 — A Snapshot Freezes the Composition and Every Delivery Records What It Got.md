@@ -189,3 +189,5 @@ Everything else in the Decision stands, including that content is exact. Its tex
 - [[ADR-176 — A Negative Decision Outranks a Positive One]]
 - [[ADR-199 — Inline Personalisation Is a Brand's Expression Dictionary, Substituted After Escaping]]
 - [[ADR-206 — A Personal Link Recognises the Reader on the Company's Own Website]]
+- [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]
+- [[ADR-211 — A Draft Preview Can Be Shared by an Expiring Link]]

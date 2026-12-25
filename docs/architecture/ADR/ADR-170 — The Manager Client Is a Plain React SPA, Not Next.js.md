@@ -86,3 +86,6 @@ That record already places compilation in the frontend layer and keeps the Pytho
 - [[ADR-131 — Email Module Templates Use MJML as Source Format]]
 - [[ADR-166 — Inbound Machine Callers Are Authenticated Principals]]
 - [[ADR-168 — The Manager SPA Authenticates With Its Session Cookie]]
+
+### Referenced By
+- [[ADR-210 — The Jinja UI Is Retired Screen by Screen]]

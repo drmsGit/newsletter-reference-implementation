@@ -7,7 +7,7 @@ topic:
   - security
   - governance
 created: 2026-08-02
-modified: 2026-10-16
+modified: 2026-12-25
 source:
   - "Security Chapter design interview, Part 2 (playbook-strategy.md Decision Log, 2026-08-02)"
 depends_on:
@@ -107,6 +107,18 @@ columns on the recipient. They are identity, and point 2's default removes them 
 
 **Nothing in this record's Decision changes.**
 
+## Addendum 2026-12-25 — personal texts are cleared even where history is kept
+
+Decided by the user on 2026-12-25, when the open decision tasks were gone through one by one. It answers the question the user had asked to get back when erasure is designed (task-136, note of 2026-10-16).
+
+**A company that takes point 2's documented variation must still clear the personal texts.** The variation deletes the identity and keeps activity under the internal identifier. Each delivery record also holds the personal texts a recipient got (`delivery_record`, key `personal`), for example a salutation with a last name. Those are always cleared on erasure, because a name in the history identifies the person.
+
+**The cost.** An email sent to that person can afterwards be rebuilt only without those texts.
+
+**The default is unchanged.** Under full erasure the delivery executions go with the person, which already covers it. How long records are kept without an erasure request is decided in [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]].
+
+Nothing above changes, and nothing is built.
+
 ## Related ADRs
 
 ### Depends On
@@ -118,3 +130,5 @@ columns on the recipient. They are identity, and point 2's default removes them 
 ### Referenced By
 - [[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]]
 - [[ADR-199 — Inline Personalisation Is a Brand's Expression Dictionary, Substituted After Escaping]]
+- [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]
+- [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]

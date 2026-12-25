@@ -7,7 +7,7 @@ topic:
   - integration
   - consent
 created: 2026-12-13
-modified: 2026-12-13
+modified: 2026-12-25
 source:
   - "Double opt-in and CRM adapter interview (task-324, 2026-12-12 – 13)"
 depends_on:
@@ -197,6 +197,20 @@ Two installation facts follow, and both belong in the installation how-to:
 - Contract item a returns the CRM's person ID, but the recipient is still created
   only by the sync's upsert keyed on `external_id`. The return value does not
   open a second creation path, which is what keeps ADR-126 and ADR-167 intact.
+
+## Addendum 2026-12-25 — a person without an email is keyed on an ID the platform makes
+
+Decided by the user on 2026-12-25, when the open decision tasks were gone through one by one. The queue task is task-430, which stays open until point 4 is checked. It fills the gap [[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]] names: a visitor who only allows push has given no email, and contract item a finds a person by email.
+
+**1. The platform makes a random ID for such a visitor.** It travels on the outbox entry and is stored on the CRM contact. A repeated call looks for that ID before it creates anyone, so a retry makes no duplicate. That keeps point 5's rule that every call is safe to repeat.
+
+**2. It is an optional part of the contract.** A CRM that cannot hold a contact without an email is still supported. Push there works only for people the website can already name, and the setup check says so plainly.
+
+**3. Merging stays with the CRM.** If the visitor later signs up by email, the CRM connects the two. [[ADR-167 — Anonymous Push Recipients Originate in the Source System]] point 4 already says so.
+
+**4. Not checked yet:** whether self-hosted Twenty can create and find such a contact by that ID through its API.
+
+Nothing above changes, and nothing is built.
 
 ## Related ADRs
 

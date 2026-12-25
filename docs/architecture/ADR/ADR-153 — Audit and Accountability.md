@@ -231,3 +231,6 @@ above.
 
 ### Enables
 - [[ADR-154 — Erasure and Retention]]
+
+### Referenced By
+- [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]

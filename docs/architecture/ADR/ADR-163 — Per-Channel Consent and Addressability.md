@@ -8,7 +8,7 @@ topic:
   - privacy
   - data-model
 created: 2026-09-01
-modified: 2026-10-11
+modified: 2026-12-25
 source:
   - "Omni-Channel design interview (interview-prep, closed 2026-09-01), Cluster 4 / Q16–Q20"
 depends_on:
@@ -238,6 +238,25 @@ Nothing here changes the Decision section above.
 
 **Stage order still changes only the recorded reason** (point 9). Who is excluded is the same in any order. A marketing bounce on the marketing cell is also a missing grant, so it is still recorded under consent.
 
+## Addendum 2026-12-25 — the consent note is a reason code, and drift has one direction
+
+Decided by the user on 2026-12-25, when the open decision tasks were gone through one by one. The queue tasks were task-246 and task-314.
+
+**1. The note on a consent event becomes a short reason code.** The CRM sync sends a code from a fixed list and no free text. The list is the one in [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]].
+
+- **Why.** Today that field takes any text of any length, personal details included, and nothing would clear it. A code can be kept in the minimised consent proof ([[ADR-154 — Erasure and Retention]] point 6) without carrying anything personal.
+- **Provisional.** The user's position of 2026-12-13 applies: this is listed for legal review before real people's data is used.
+- **The push wording needs a place of its own first.** [[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]] requires keeping the version of the wording a visitor accepted, and the code stores it only in this note (`backend/app/recipients/push.py`). It is part of the proof of consent and must not be lost when the note is restricted.
+- **Left to the final-design pass:** what happens to notes already stored, and to the internal notes that `create_recipient` and the seed write.
+
+**2. `crm_ahead` is removed.** Point 4 of the 2026-09-12 addendum gave drift two directions. The second cannot occur: a CRM assertion is itself an event and the newest event wins, so whatever disagrees with it is newer. Drift then only means that the platform is ahead and the CRM has not been told.
+
+- **What the second direction meant to catch** still shows elsewhere: a sync that failed is a failed row in the consent sync log.
+- **The API changes,** so the generated client has to be regenerated.
+- **Left to the final-design pass:** whether the direction field goes too, now that it has one value.
+
+Nothing in the Decision section changes. Point 4 of the 2026-09-12 addendum is narrowed as described. Nothing is built.
+
 ## Related ADRs
 
 ### Depends On
@@ -260,3 +279,4 @@ Nothing here changes the Decision section above.
 - [[ADR-150 — Tenancy and Access Model]]
 - [[ADR-153 — Audit and Accountability]]
 - [[ADR-195 — A Transactional Send Skips the Opt-In Check, Never Provider Suppression]]
+- [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]

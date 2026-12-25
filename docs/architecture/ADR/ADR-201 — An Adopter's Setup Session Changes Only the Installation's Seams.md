@@ -1,18 +1,18 @@
 ---
 type: adr
-status: proposed
+status: accepted
 topic:
   - ai
   - deployment
   - governance
 created: 2026-12-02
-modified: 2026-12-02
+modified: 2026-12-25
 source:
   - "Roadmap 2027 session, 2026-12-01/02 (docs/business/ROADMAP-2027.md)"
 ---
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 
@@ -131,8 +131,8 @@ assistant. Neutral mechanism, one worked example, documented as swappable.
 
 ## Notes
 
-Proposed 2026-12-02 from the roadmap session; acceptance is the user's. The
-build is task-420 (the intake document) and task-421 (the prompt and its dry
+Proposed 2026-12-02 from the roadmap session; acceptance is the user's.
+Accepted by the user on 2026-12-25. The build is task-420 (the intake document) and task-421 (the prompt and its dry
 run on the own install), with the declared-attributes setup file in task-422.
 
 ## Related ADRs

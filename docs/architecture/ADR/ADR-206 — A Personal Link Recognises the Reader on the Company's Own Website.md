@@ -9,7 +9,7 @@ topic:
   - recipients
   - delivery
 created: 2026-12-24
-modified: 2026-12-24
+modified: 2026-12-25
 source:
   - "Decided by the user, 2026-12-24 (points 1–7)"
   - "Design proposals of the same session, agreed by the user (points 8–12)"
@@ -159,6 +159,23 @@ Otherwise an erasure in the platform would not reach a reader the website still 
   - Which identifier the "recipient reference" is, and the permission's name.
   - Where the website gets a reader's history. The lookup does not return it.
 - **No decision-log entry.** `docs/playbook-strategy.md` §5 has no entry for this decision. The reasoning is from the 2026-12-24 session.
+
+## Addendum 2026-12-25 — a switch of its own, and what happens to a copied link
+
+Decided by the user on 2026-12-25, when the open decision tasks were gone through one by one. Both questions came from an architecture review by Codex (queue note doc-45).
+
+**1. Personal links have a switch of their own per brand, off by default.** They need the website address and the switch. This narrows point 2, under which the address alone turned the feature on. The same address serves the double opt-in redirect ([[ADR-203 — Double Opt-In Is a Server-to-Server Signup, a Guest Entry and a Self-Confirming Page]] point 8), so an upgrade could otherwise have started sending personal codes without anyone choosing it.
+
+**2. A copied link stays the person's own risk.** Points 4 and 11 already say how: a notice makes people aware, and the website removes the code from the address bar. The user added that a reader whose mail program fails to open a link must be able to paste it into a browser. So nothing is refused.
+
+**3. The platform removes a code where it can see one.** This is about a link pasted into the platform's own content, for example by a manager who copied it from an email they received. The user: *"If possible you can remove the code"*. It is best effort:
+
+- **It does not touch a link in a received email or in a browser.**
+- **It may miss a link wrapped by the provider's click tracking,** because the code is then not visible in the address.
+
+**Proposed by the session, not confirmed by the user:** the code's parameter name is reserved, and a brand's own further link parameters may not use it, as `nl_content` is refused there today.
+
+Nothing else in this record changes, and nothing is built.
 
 ## Related ADRs
 

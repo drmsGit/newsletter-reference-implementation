@@ -7,7 +7,7 @@ topic:
   - automation
   - governance
 created: 2026-07-31
-modified: 2026-10-10
+modified: 2026-12-25
 source:
   - "AI Layer design interview (interview-prep, 2026-07-27 – 31), Cluster 3"
 depends_on:
@@ -808,6 +808,14 @@ not decided. **Withdrawal happens only on an approve attempt.** Rejecting a requ
 unaffected, and the check runs before the claim of the first 2026-09-29 addendum, so a
 withdrawn request never passes through `executing`.
 
+## Addendum 2026-12-25 — pauses are stored on the person, not as an audience segment
+
+[[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]] decides the data model that point 7 left open. A pause, fatigue included, is an event on the person with a reason code.
+
+**What this changes.** The 2026-09-24 addendum on soft suppression preferred a system's suggestion as an audience group or segment, with removing it from the group as the override. ADR-208 governs instead. How a soft pause is overridden for one send is open again; its point 9 proposes a "released" event. A legal block stays overridable by nobody.
+
+Nothing else in this record changes, and nothing is built.
+
 ## Related ADRs
 
 ### Depends On
@@ -822,3 +830,4 @@ withdrawn request never passes through `executing`.
 
 ### Referenced By
 - [[ADR-192 — A Stranded Send Is Flagged, and a Person Releases It]]
+- [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]

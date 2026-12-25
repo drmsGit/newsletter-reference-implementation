@@ -165,3 +165,6 @@ Explicitly out of scope for the first build (companion items, tracked in
 
 ### Enables
 - [[ADR-085 — Decision Resolution Should Be Optionally Explainable]]
+
+### Referenced By
+- [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]

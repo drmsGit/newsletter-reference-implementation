@@ -786,3 +786,6 @@ classification of permissions are untouched.
 - [[ADR-153 — Audit and Accountability]]
 - [[ADR-154 — Erasure and Retention]]
 - [[ADR-166 — Inbound Machine Callers Are Authenticated Principals]]
+
+### Referenced By
+- [[ADR-210 — The Jinja UI Is Retired Screen by Screen]]

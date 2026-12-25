@@ -1,0 +1,138 @@
+---
+type: adr
+status: accepted
+topic:
+  - architecture
+  - privacy
+  - content
+  - delivery
+  - data-model
+  - governance
+created: 2026-12-25
+modified: 2026-12-25
+source:
+  - "Decided by the user in a chat session, 2026-12-25, question by question (task-136, task-117)"
+  - "The principle for the catalogue was stated by the user on 2026-09-27 (task-117)"
+depends_on:
+  - "[[ADR-132 — Signal Layer Implementation Event-Sourced Contributions with Decay-on-Read]]"
+  - "[[ADR-153 — Audit and Accountability]]"
+  - "[[ADR-154 — Erasure and Retention]]"
+  - "[[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]]"
+  - "[[ADR-191 — Unsubscribe Is a Per-Message Token, a Confirm Page and One-Click]]"
+  - "[[ADR-197 — Images Are Brand Assets, Served Publicly From an Unguessable Path]]"
+---
+
+## Status
+Accepted
+
+## Context
+
+**Two questions look like one and have opposite answers.** What happens to an item in the catalogue when somebody deletes it (task-117)? And how long are records about people kept (task-136)? The first should never lose anything. The second should not keep everything.
+
+**The catalogue.** The user stated the principle on 2026-09-27: *"delete = hide from picker; similar as no deletion on content records or categories for example as those are woven into the affinity profiles (deleting would mean we can't interpret it)"*. An image is still fetched by emails sent months ago. A content record and a category give meaning to a person's interest profile.
+
+**The records.** [[ADR-154 — Erasure and Retention]] leaves the periods to each company and says the architecture owes a clean-up mechanism. None exists for these records, so they only grow.
+
+**What the code does today** (read on 2026-12-25, not run).
+
+- **A content record can be deleted for good.** `delete_content_record` (`backend/app/content/service.py:1256-1355`) refuses when decision resolutions or overrides point at the record. Otherwise it deletes. With `force` it also deletes category assignments and versions, and empties the modules that used the record.
+- **A category can always be deleted with `force`.** `delete_category` (`backend/app/content/service.py:1358-1404`) removes its assignments and its links to other categories. It does not look at the interest signals, although `SignalContributionDB.category_id` is a foreign key to the category (`backend/app/recipients/db_models.py:204`).
+- **An image is already only hidden.** `hide` (`backend/app/assets/service.py:118-124`) takes it out of the picker, and it is served as before.
+- **A content record can already be set inactive** (`CONTENT_STATUSES`, `backend/app/content/service.py:108`).
+- **An unsubscribe link needs three rows:** the delivery execution, its send and the brand (`message_for`, `backend/app/subscriptions/service.py:69-80`). If the execution is pruned, the link stops working.
+
+**Options the user was offered and did not choose.**
+
+- *Real deletion for items that were never used.*
+- *A clean-up that is off by default.*
+- *A clean-up that only runs by hand.*
+
+## Decision
+
+### Decided by the user, 2026-12-25
+
+**1. Content records, categories and images are never hard-deleted.**
+
+- **Delete means:** no longer selectable, still resolvable.
+- **So old emails and interest profiles keep working.**
+- **Erasing a person is separate** (ADR-154).
+
+**2. A daily clean-up removes old records about people's mail.**
+
+- **It covers three kinds of data:** sends; engagement events (opens and clicks); login and integration-authentication failure records.
+- **Each kind has its own period,** and each period is a setting per installation.
+- **The default is 24 months.** The session suggested that figure and the user accepted it. It is not a legal figure. It goes to legal review before go-live.
+
+**3. Unsubscribe links in old mail keep working despite the clean-up.**
+
+**4. Personal texts in delivery records are always cleared on erasure.**
+
+- **This holds even where a company keeps history under the internal identifier,** which is ADR-154's documented variation.
+- **The old email can then only be rebuilt without those texts.**
+
+ADR-154's addendum of 2026-12-25 records the same.
+
+### Proposed by the session, not confirmed by the user
+
+**5. The data an unsubscribe link needs has a longer period of its own.** It is kept apart from the send's period. Its length is not decided.
+
+**6. An archived category stops contributing to new scoring.** The influence it already has fades with the normal decay. This is an earlier leaning in task-136, not a decision.
+
+## Consequences
+
+### Positive
+
+- **Old emails and interest profiles stay readable,** because what they point at is never gone.
+- **One rule for the whole catalogue.** A new table does not have to work it out again.
+- **Records about people no longer grow without end,** and a company can say how long it keeps them.
+- **Each company sets its own periods,** as ADR-154 asks.
+- **A name does not survive an erasure inside a delivery record.**
+
+### Negative
+
+- **The catalogue only grows.** Storage for images does too, as ADR-197 already accepts.
+- **A mistake stays.** A record created by accident can be hidden, not removed. Personal data typed into a content record is not covered by erasing a person either.
+- **Past figures shrink.** Campaign results are computed when read, so a pruned send loses its numbers ([[ADR-196 — Reporting Is the Campaign's Results Section; Analysis Belongs in the Adopter's Tools]]).
+- **What a person received can no longer be shown** once the send is pruned.
+- **Pruning is on by default.** An installation that wants to keep longer has to say so before the first run removes data.
+- **The unsubscribe data outlives the send.** It still leads to a person, so it is a small exception to the clean-up.
+- **24 months may turn out wrong** in the legal review.
+
+## Notes
+
+- **Accepted by the user on 2026-12-25. Nothing is built.** A final-design pass comes first.
+- **A build task has to replace the two delete functions named in Context.** Their API routes and the old server-rendered forms call them, so both change. Images already follow point 1.
+- **The unsubscribe period.** [[ADR-191 — Unsubscribe Is a Per-Message Token, a Confirm Page and One-Click]]'s addendum of 2026-10-09 requires a minimum period for the lookup. It rejects the promise of a table that is never pruned. So point 3 does not mean "forever". It needs a figure, and that figure is open. The same addendum says the token itself never expires, which stands.
+- **Retained consent proof is not pruned by this.** ADR-154 point 6 keeps it. A consent event points at the delivery it came through, and that pointer is emptied when the delivery goes (`backend/app/recipients/db_models.py:79-81`).
+- **An order matters when pruning.** Interest signals can point at an engagement event, and engagement events point at a delivery execution (`backend/app/recipients/db_models.py:235`, `backend/app/insight/db_models.py:14-19`). The build must handle these links, or the clean-up fails.
+- **The fatigue rule needs its data.** [[ADR-142 — Autonomous Workflows and the Automation Boundary]] point 9 says its window must fit inside the retention period.
+- **The demo reset is unaffected.** ADR-197's addendum of 2026-10-17 lets an explicit command on a demo or development database empty the library. The product and its API never delete.
+- **Content blocks have their own rule.** A developer archives a block by moving its files ([[ADR-207 — The Standard Package Ships Three Content Blocks as Worked Examples]], addendum 2026-12-24).
+- **Login failures.** The integration failures are the table `integration_auth_failures`. The sign-in rate-limit counters are already pruned on write, and task-136 calls them limits, not evidence. Which records count as login failures is for the final-design pass.
+- **Not decided here.**
+  - How long the unsubscribe data is kept, and in which form.
+  - Snapshots and decision resolutions: whether and when they are pruned.
+  - Interest signals. [[ADR-132 — Signal Layer Implementation Event-Sourced Contributions with Decay-on-Read]] asks for a bounded window and an export, without a figure.
+  - The audit log. [[ADR-153 — Audit and Accountability]] left its retention to task-136, and this record does not settle it.
+  - The pause log of [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]], the consent sync log, and provider events that matched no delivery.
+  - Whether totals are saved before sends are pruned, so old campaign figures survive. ADR-196 asks for that decision together with this one.
+  - From which date the period counts, and whether a period can be set to "never".
+  - Whether an archived item can be brought back, and what campaigns, variants and audiences do. Point 1 names only content records, categories and images.
+  - What erasure does to unsubscribe links. ADR-191 left that open.
+- **Decision log:** `docs/playbook-strategy.md` §5, entry of 2026-12-25, point 2.
+
+## Related ADRs
+
+### Depends On
+- [[ADR-132 — Signal Layer Implementation Event-Sourced Contributions with Decay-on-Read]] — interest profiles are built on categories, and decay.
+- [[ADR-153 — Audit and Accountability]] — left audit retention to task-136.
+- [[ADR-154 — Erasure and Retention]] — erasure, the retained consent proof, and periods as each company's choice.
+- [[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]] — the delivery record, and rebuilding an old email.
+- [[ADR-191 — Unsubscribe Is a Per-Message Token, a Confirm Page and One-Click]] — the lookup that must survive the clean-up.
+- [[ADR-197 — Images Are Brand Assets, Served Publicly From an Unguessable Path]] — images are already hidden, never deleted.
+
+### Related
+- [[ADR-142 — Autonomous Workflows and the Automation Boundary]] — the fatigue window.
+- [[ADR-196 — Reporting Is the Campaign's Results Section; Analysis Belongs in the Adopter's Tools]] — figures that shrink with pruning.
+- [[ADR-207 — The Standard Package Ships Three Content Blocks as Worked Examples]] — archiving a content block.
+- [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]] — another log about a person.

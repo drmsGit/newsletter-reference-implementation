@@ -8,7 +8,7 @@ topic:
   - deliverability
   - delivery
 created: 2026-10-09
-modified: 2026-10-11
+modified: 2026-12-25
 source:
   - "Decided by the user in chat, 2026-10-09, one question at a time (task-56)"
 depends_on:
@@ -178,6 +178,12 @@ Prompted by the task-350 design session on brand profiles. The user decided on 2
 
 **Nothing is built by this addendum.**
 
+## Addendum 2026-12-25 — the clean-up must leave the unsubscribe lookup working
+
+[[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]] takes up the constraint of the 2026-10-09 addendum, point 3: links in old mail keep working despite the daily clean-up. The length of that period is still not decided.
+
+Nothing above changes, and nothing is built.
+
 ## Related ADRs
 
 ### Depends On
@@ -193,3 +199,6 @@ Prompted by the task-350 design session on brand profiles. The user decided on 2
 - [[ADR-161 — Channel Execution Shapes]] — the envelope carries the List-Unsubscribe URL as delivery metadata.
 - [[ADR-193 — An Email's Legal Footer Is Fixed, Its Visible Header and Footer Are Placed Modules]] — makes point 5's footer line permanent and extends it with the brand's legal details.
 - [[ADR-194 — Brand Profiles Carry an Email's Look, Texts and Legal Details]] — moves the legal details and the unsubscribe line's wording into the variant's brand profile, keeping the token link, the one-click header and the visible line on marketing mail.
+- [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]
+- [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]
+- [[ADR-211 — A Draft Preview Can Be Shared by an Expiring Link]]

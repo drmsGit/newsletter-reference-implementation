@@ -223,3 +223,7 @@ that record admitted to the plane.
 - [[ADR-152 — Secret and Credential Handling]]
 - [[ADR-153 — Audit and Accountability]]
 - [[ADR-166 — Inbound Machine Callers Are Authenticated Principals]]
+
+### Referenced By
+- [[ADR-210 — The Jinja UI Is Retired Screen by Screen]]
+- [[ADR-211 — A Draft Preview Can Be Shared by an Expiring Link]]

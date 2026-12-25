@@ -258,3 +258,6 @@ Erasure is not built ([[ADR-154 — Erasure and Retention]], Notes, 2026-09-14).
 - [[ADR-177 — A Field Is Defined Once, Required Per Module]] — field types decide where substitution applies.
 - [[ADR-063 — Rendering Parity Over Rendering Implementation]] — preview, test and send show the same personalised text.
 - [[ADR-153 — Audit and Accountability]] — dictionary writes are audited.
+
+### Referenced By
+- [[ADR-211 — A Draft Preview Can Be Shared by an Expiring Link]]

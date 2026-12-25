@@ -7,7 +7,7 @@ topic:
   - operations
   - development
 created: 2026-10-08
-modified: 2026-10-09
+modified: 2026-12-25
 source:
   - "Decided by the user in chat, 2026-10-08, one question at a time (task-105)"
   - "Ruff and gitleaks measurements, 2026-10-08"
@@ -175,6 +175,23 @@ Not before. Paying for Pro on the personal account would gate the wrong account,
 - **Negative: until the move, a red check depends on the developer reading it.** That is a procedure, not the structure this record's Context asks for under [[ADR-143 — AI-Assisted Development Boundary]] point 2. It holds for as long as one person commits and follows every push.
 
 Nothing here changes the Decision section above.
+
+## Addendum 2026-12-25 — unused imports block
+
+Decided by the user on 2026-12-25, when the open decision tasks were gone through one by one. The queue task was task-311.
+
+**1. Ruff's F401, unused imports, joins the blocking set for all of `backend/`:** application, scripts and tests. This widens point 2's set on purpose, as the 2026-10-08 addendum did. Point 2's sentence that unused imports never fail a build no longer holds once this is built.
+
+**2. The existing hits are cleared first.** On 2026-12-25 there were 104. Some are deliberate: `backend/main.py` imports models so that `create_all` knows every table. Those are marked, not removed.
+
+**Why.** The list-paging work left about a dozen unused router imports behind for weeks, next to six dead service functions, until a sweep found them (commit 5a2d653). The rule would have flagged the imports at once.
+
+**Consequences.**
+
+- *Positive:* one rule without exceptions per folder.
+- *Negative:* a deliberate import needs a mark from now on.
+
+Nothing else in this record changes, and nothing is built.
 
 ## Related ADRs
 
