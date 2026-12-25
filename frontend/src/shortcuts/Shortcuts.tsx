@@ -45,6 +45,8 @@ const HintsContext = createContext(false)
 const OpenOverviewContext = createContext<(() => void) | null>(null)
 
 // The key that shows the hints: Alt (Option on a Mac) or Ctrl, held alone.
+// Both on purpose (task-362, 2026-12-25): where one clashes with the browser or
+// the system, the other still works. On some systems Alt opens the menu bar.
 const HINT_KEYS = new Set(['Alt', 'Control'])
 
 const SEQUENCE_TIMEOUT_MS = 1000

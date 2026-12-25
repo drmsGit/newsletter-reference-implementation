@@ -221,6 +221,9 @@ has.
 7. **No egress proxy.** The Resend key is a Compose secret like the others; the
    egress proxy stays the seam described above. Not chosen: building the
    key-free mode now, for a need nobody has raised.
+8. **Open tracking off.** Switch off the provider's open tracking for the sending
+   domain, so only clicks count (decided 2026-12-25). Whether to use opens is each
+   company's choice. If you would need consent for it, don't track opens.
 
 Left to the final-design pass before building: what the health endpoint shows
 (nothing beyond up or down), the backup tool, the uptime service, the exact

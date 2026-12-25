@@ -51,11 +51,11 @@ clearance has legal lead time nobody here controls.
 | System mail: transport decided (ADR-204); the sign-in mail as a template file, sent from its own subdomain | task-123, task-436 |
 | An integration-fired send measured end to end (the CDP triggers will use this path) | task-363 |
 | Supply-chain review of the least-known packages | task-238 |
-| Deletion and retention policy | task-136 |
-| Suppression and opt-out reason model, and the exclusion/blocklist split it blocks; includes a blocking flag from the source as an exclusion | task-135, task-231 |
+| Deletion and retention policy — decided 2026-12-25 ([[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]) | done: task-136 |
+| Suppression and opt-out reason model, and the exclusion/blocklist split it blocks; includes a blocking flag from the source as an exclusion — decided 2026-12-25 ([[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]) | done: task-135, task-231 |
 | Customer master data: which fields are stored, which stay in the CRM or CDP, which are carried or pulled. The intake document's questions follow from it — moved from tier C on 2026-12-02 | task-294 |
-| What a consent note may hold; the stance on open tracking | task-246, task-353 |
-| When and how the frozen Jinja UI goes — a package someone else runs should have one UI | task-312 |
+| What a consent note may hold: a reason code, decided 2026-12-25, to be built. The stance on open tracking: each company's choice, off on the own install | task-246; done: task-353 |
+| When and how the frozen Jinja UI goes — a package someone else runs should have one UI. Decided 2026-12-25: screen by screen, starting with an inventory | task-440; done: task-312 |
 | Naming round and clearance, started as soon as the statement is adopted | task-376 |
 
 ### March–April 2027 — what real subscribers need; the Q2 workshops begin
@@ -65,6 +65,8 @@ clearance has legal lead time nobody here controls.
 | Benchmark at 10k–100k recipients — a B2C client's IT will ask; it also decides whether batching (task-127) becomes a must | task-106, task-234 |
 | Declared attributes: which CRM fields an installation stores, and how audience rules use them | task-422 |
 | Double opt-in endpoint, built | task-409 |
+| Pauses on the person with reason codes, and a source block no audience can override | task-437 |
+| A daily clean-up of old sends, opens, clicks and login failures | task-438 |
 | Erasure of a person, built to the policy | task-411 |
 | Abuse protection for a public signup form | task-410 |
 | Sending domain: SPF, DKIM, DMARC, public webhook URL | task-412 |
@@ -91,7 +93,7 @@ it with the prompt to its AI assistant, and the assistant works through it
 and opens a first setup session that turns the starter package into the
 company's setup. Without an AI, the company's IT works through the same
 document. [[ADR-201 — An Adopter's Setup Session Changes Only the Installation's Seams]]
-(proposed) keeps the result upgradeable: the session changes only the
+(accepted 2026-12-25) keeps the result upgradeable: the session changes only the
 installation's seams, and a need no seam meets becomes a written gap.
 
 ### Marketing, roughly
@@ -110,16 +112,16 @@ Picked up between tier-A work when there is room. None blocks the pilot.
 
 - **Demo polish:** task-407, task-408, task-390, task-391, task-394,
   task-395, task-396, task-397, task-398, task-399, task-400, task-401,
-  task-361, task-362, task-393, task-108, task-92.
+  task-361, task-393, task-108, task-92.
 - **How-tos:** task-379 first (content across brands — the pilot is
   multi-brand), then task-364, task-380, and the integration guide for a
   website, a CRM and n8n (task-413, scoped by task-119).
 - **Product:** task-348 (preference centre — decide in April whether the
-  client wants it at go-live), task-230 (shareable preview link), task-80
+  client wants it at go-live), task-442 (shareable preview link), task-80
   (A/B; brand profiles make design tests cheap), task-89 (bulk remove).
 - **Cleanups and small decisions:** task-308, task-309, task-310, task-311,
-  task-102, task-103, task-65, task-117, task-314, task-125, task-366,
-  task-388.
+  task-102, task-103, task-65, task-439 (archive instead of delete),
+  task-314, task-441 (AI subject and reader-chosen blocks), task-366.
 - **Playbook 4D:** how a company works with and evolves the package, the
   "AI-open" guide.
 
@@ -145,8 +147,7 @@ model refinements), the second, EU-hosted AI adapter.
 
 **Likely to be dropped — each to be confirmed by the user before it is
 archived:** task-94 (brand and theming, which ADR-194's brand profiles appear
-to have absorbed), task-128 (syncing contacts to the sending provider, when
-the CRM or CDP is the source of truth), task-87 (a tiebreak variant nobody has
+to have absorbed), task-87 (a tiebreak variant nobody has
 asked for).
 
 ## Gaps this file opened as tasks
@@ -159,3 +160,7 @@ writing (task-415); brand identity (task-416); marketing strategy
 
 2026-12-02: the intake document (task-420), the AI setup session
 (task-421), declared attributes (task-422), and ADR-201.
+
+2026-12-25, from the round of open decisions: task-437 to task-442. Closed:
+task-117, task-125, task-135, task-136, task-230, task-231, task-312, task-353,
+task-362, task-388. Dropped, confirmed by the user: task-128.

@@ -948,6 +948,23 @@ How the website knows which passage a reader came through is left to the website
 
 Preparing the own domain for sending may happen at any time and does not start the session. Name clearance (task-376) still comes before anything goes public.
 
+### 2026-12-25 — The open decisions, gone through one by one
+
+**Context:** 28 decision tasks were open. The user answered the ones that could be answered without an interview, a legal check or an outside test. The architecture is in the records named here; the business positions are:
+
+1. **Open tracking stays each company's choice (task-353).** The platform keeps offering it with a default weight of 0, and the provider's own switch is the company's. **The own install does not track opens; only clicks count.** Advice to companies: if you would need consent for it, don't track opens. Recording opens only with a tracking consent may become necessary later. The user expects the French rule to become EU law; that has not been checked with legal advice.
+2. **Nothing in the catalogue is ever hard-deleted, and records about people's mail are cleaned up on a schedule (task-136, task-117).** The default period is 24 months per kind of data, adjustable per installation. It is a suggestion and goes to legal review. [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]].
+3. **A pause is recorded on the person with a reason code, and a legal block cannot be overridden in an audience (task-135, task-231).** The consent note becomes a code from the same list (task-246), provisional until legal review. [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]].
+4. **The minimum CRM does not need contacts without an email.** Push for visitors nobody knows yet does need them. A CRM that cannot hold them still works, with push for known people only (task-430, ADR-202 addendum). This adds to the list in the 2026-12-13 entry, "Every installation needs a CRM", point 1.
+5. **AI writes one subject per variant, and a person picks (task-125).** No subject per reader. The server fetches no web address for a draft (task-388). ADR-141 addendum.
+6. **The old Jinja UI goes screen by screen (task-312),** and a draft can be shared by a link that expires (task-230). [[ADR-210 — The Jinja UI Is Retired Screen by Screen]], [[ADR-211 — A Draft Preview Can Be Shared by an Expiring Link]].
+7. **ADR-201 is accepted:** a setup session changes only the installation's seams. The own installation's session rests on it (2026-12-24 entry, point 4).
+8. **Contacts are not synced to the sending provider (task-128, dropped).** The CRM is the source of truth, and sending does not need a copy.
+
+**For legal review before real people's data is used:** the reason codes and the consent note, the 24 months, how long unsubscribe links must keep working, and open tracking.
+
+**Still open:** what n8n must do (task-119). A website signup and the CRM consent sync are in. n8n may not be needed at first, because a tool of the user's own, not in this repository yet, lists a subscriber's next emails and lets them skip or move one.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*
