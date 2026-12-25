@@ -3,12 +3,11 @@ id: TASK-117
 title: >-
   Nothing in the catalogue is ever hard-deleted, and this should probably be
   written down once rather than rediscovered per table.
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:36Z'
+updated_date: '2026-12-25T16:42:21Z'
 labels:
-  - needs-adr
   - backend
   - nice-2027
 dependencies: []
@@ -29,3 +28,9 @@ Migrated 2026-09-27 from `docs/backlog.md` line 410, section "Needs ADR", positi
 
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: content records, categories and images are never hard-deleted (ADR-209). The build is task-439.
+<!-- SECTION:FINAL_SUMMARY:END -->

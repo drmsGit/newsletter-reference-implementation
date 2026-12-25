@@ -4,11 +4,13 @@ title: Erasing a person, built to the deletion policy task-136 sets
 status: To Do
 assignee: []
 created_date: '2026-12-01T14:10:01Z'
+updated_date: '2026-12-25T16:40:04Z'
 labels:
   - backend
 milestone: m-2
 dependencies:
   - TASK-136
+  - TASK-437
 documentation:
   - docs/business/ROADMAP-2027.md
 type: feature
@@ -27,4 +29,11 @@ Roadmap 2027, tier A, opened 2026-12-01. The own website will hold real subscrib
 - [ ] #2 After erasure no contact detail of the person remains outside what the policy keeps on purpose
 - [ ] #3 Snapshots and delivery records follow the policy, and the test shows which is kept and why
 - [ ] #4 The operator guide says how to run an erasure
+- [ ] #5 Personal texts in delivery records are cleared for the erased person even where a company keeps its history
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25: task-136 is decided (ADR-209 and the ADR-154 addendum of that day). Personal texts in delivery_record["personal"] are always cleared, also under ADR-154's documented variation. The pause log of task-437 is one more place erasure must reach.
+<!-- SECTION:NOTES:END -->

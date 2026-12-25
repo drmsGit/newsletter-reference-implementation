@@ -3,12 +3,11 @@ id: TASK-125
 title: >-
   Mode-A subject/preheader generation vs. decision-slot content — today's button
   only works for manually composed campaigns.
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:37Z'
+updated_date: '2026-12-25T16:42:22Z'
 labels:
-  - needs-adr
   - backend
   - nice-2027
 dependencies: []
@@ -35,3 +34,9 @@ Migrated 2026-09-27 from `docs/backlog.md` line 449, section "Needs ADR", positi
 
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: one subject per variant and a person picks; the model also learns the slots' categories and the screen says so (ADR-141 addendum). No subject per reader. The build is task-441.
+<!-- SECTION:FINAL_SUMMARY:END -->

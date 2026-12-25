@@ -6,13 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-08T22:46:00Z'
-updated_date: '2026-12-01T14:10:35Z'
+updated_date: '2026-12-25T16:40:02Z'
 labels:
-  - needs-adr
   - backend
   - nice-2027
 dependencies: []
-type: decision
+type: chore
 ordinal: 222700
 ---
 
@@ -37,8 +36,16 @@ ordinal: 222700
 - (c) Block F401 in `app/` only, excluding tests and scripts.
 <!-- SECTION:DESCRIPTION:END -->
 
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Ruff F401 is in the blocking set for app, scripts and tests, and CI fails on a new unused import
+- [ ] #2 All existing hits are removed, or marked where the import is deliberate
+<!-- AC:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+
+2026-12-25, decided by the user: option (a), block everywhere after a one-time clean-up (ADR-190 addendum 2026-12-25). Counted that day over backend/: 104 hits. What is left is the build. The B008 report fix in the description was not part of the question and stays a suggestion.
 <!-- SECTION:NOTES:END -->

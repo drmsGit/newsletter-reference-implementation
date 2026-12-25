@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-02T15:48:30Z'
+updated_date: '2026-12-25T16:40:03Z'
 labels:
   - needs-adr
   - backend
@@ -34,4 +34,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 414, section "Needs ADR", positi
 2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 
 2026-12-02: moved to tier B with task-294's move to tier A; it scopes the integration guide (task-413).
+
+2026-12-25, the user: website signup and the CRM consent sync are in. n8n may not be needed in the first setup, because a tool of the user's own lists a subscriber's next sends and lets them skip or move upcoming emails. That tool is not in this repository; it is on the MacBook and will be pushed. Skipped until then: read it first, then finish this list. The CRM side is fixed by ADR-202, with Twenty as the first adapter.
 <!-- SECTION:NOTES:END -->

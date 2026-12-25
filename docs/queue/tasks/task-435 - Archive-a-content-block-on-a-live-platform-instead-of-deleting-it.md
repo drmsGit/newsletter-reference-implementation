@@ -3,8 +3,8 @@ id: TASK-435
 title: Archive a content block on a live platform instead of deleting it
 status: To Do
 assignee: []
-created_date: '2026-12-24 14:40'
-updated_date: '2026-12-24 14:52'
+created_date: '2026-12-24T14:40:00Z'
+updated_date: '2026-12-25T16:40:04Z'
 labels:
   - backend
   - frontend
@@ -55,4 +55,12 @@ Recorded in ADR-207, addendum of 2026-12-24. The folder's name and the wording o
 - [ ] #3 Planned sends and past deliveries that use it render as before, on a phone too
 - [ ] #4 A draft or a duplicate that holds it says so and asks for a different block
 - [ ] #5 Archiving a block hides no text already written in a content record
+- [ ] #6 Planning any new send whose snapshot or variant holds an archived block is refused, naming the block, and leaves no send, executions or snapshot behind
+- [ ] #7 If the same block is also in the main folder, all its files come from the archived copy and the platform reports both paths
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25: the user confirmed that the archived copy wins and that two copies are reported (ADR-207 addendum 2026-12-25). The refusal criterion comes from Codex's note doc-46: today a send can be planned from an older snapshot without opening the editor (prepare_send_from_audience and create_send_instance in backend/app/delivery/service.py do not look at the module types).
+<!-- SECTION:NOTES:END -->

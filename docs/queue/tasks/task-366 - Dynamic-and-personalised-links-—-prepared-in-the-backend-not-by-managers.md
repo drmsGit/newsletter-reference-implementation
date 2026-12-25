@@ -1,10 +1,10 @@
 ---
 id: TASK-366
-title: 'Dynamic and personalised links — prepared in the backend, not by managers'
+title: Dynamic and personalised links — prepared in the backend, not by managers
 status: To Do
 assignee: []
 created_date: '2026-10-11T19:10:00Z'
-updated_date: '2026-12-24 13:51'
+updated_date: '2026-12-25T16:40:04Z'
 labels:
   - needs-adr
   - backend
@@ -38,4 +38,6 @@ ordinal: 223400
 2026-12-24: [[ADR-206 — A Personal Link Recognises the Reader on the Company's Own Website]] (accepted, not built) decides the smallest useful part of this task: a random code the platform adds at render to content links to a brand's own website, so the website can ask which reader it belongs to. It answers, for that code only, the questions here on what the delivery record keeps (the code is left out), erasure (the codes are deleted) and expiry (30 days by default).
 
 Still open here: single-sign-on links, links built from transactional JSON, and who defines a dynamic link. Also a company's own identifier in a link, for example a CRM id in a footer link so that its own system can log an unsubscribe. ADR-199 point 9 refuses that today. The user, 2026-12-24: the pilot client needs it, it can become a necessity, but it is company-specific work and not part of the starter package. For logging unsubscribes, relaying the platform's own opt-out to the CRM (task-135) may remove the need.
+
+2026-12-25: ADR-206 has an addendum. Personal links get a switch of their own per brand, off by default. A copied link stays the person's own risk; the platform removes a code from pasted content where it can see it and never refuses the link. No task holds the build of ADR-206 yet.
 <!-- SECTION:NOTES:END -->

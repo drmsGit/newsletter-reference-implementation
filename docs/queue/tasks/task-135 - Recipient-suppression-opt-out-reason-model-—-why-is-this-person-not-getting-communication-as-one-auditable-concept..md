@@ -3,12 +3,11 @@ id: TASK-135
 title: >-
   Recipient suppression + opt-out reason model — "why is this person not getting
   communication?" as one auditable concept.
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-02T15:48:31Z'
+updated_date: '2026-12-25T16:42:23Z'
 labels:
-  - needs-adr
   - backend
 milestone: m-1
 dependencies: []
@@ -35,3 +34,9 @@ Migrated 2026-09-27 from `docs/backlog.md` line 487, section "Needs ADR", positi
 
 2026-12-02 (roadmap 2027): include a source-supplied exclusion in stage 3 of the ADR-163 exclusion stack. The pilot prospect's CRM carries an account flag marking protected or blocked accounts, which a regulated sender must keep out of personally addressed advertising; today stage 3 reads only provider-sourced suppression (task-294's 2026-11-30 note).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: an append-only log of pauses on the person with a fixed code list (ADR-208). The build is task-437. ADR-208 lists what is not decided.
+<!-- SECTION:FINAL_SUMMARY:END -->

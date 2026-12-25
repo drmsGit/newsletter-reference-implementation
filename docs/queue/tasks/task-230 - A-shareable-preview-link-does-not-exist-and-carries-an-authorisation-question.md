@@ -1,12 +1,11 @@
 ---
 id: TASK-230
 title: A shareable preview link does not exist, and carries an authorisation question
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-27T14:20:00Z'
-updated_date: '2026-12-01T14:10:33Z'
+updated_date: '2026-12-25T16:42:24Z'
 labels:
-  - needs-adr
   - backend
   - nice-2027
 dependencies: []
@@ -38,3 +37,9 @@ Logged 2026-09-27 from the "What Cluster N produced" sections of the two design 
 
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: an expiring link, one draft, read-only, sample data, 7 days, can be withdrawn (ADR-211). The build is task-442.
+<!-- SECTION:FINAL_SUMMARY:END -->

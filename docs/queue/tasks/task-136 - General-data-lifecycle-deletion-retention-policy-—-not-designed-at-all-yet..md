@@ -3,12 +3,11 @@ id: TASK-136
 title: >-
   General data lifecycle / deletion & retention policy — not designed at all
   yet.
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:22Z'
+updated_date: '2026-12-25T16:42:23Z'
 labels:
-  - needs-adr
   - backend
 milestone: m-1
 dependencies: []
@@ -39,3 +38,9 @@ Migrated 2026-09-27 from `docs/backlog.md` line 489, section "Needs ADR", positi
 
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: a daily clean-up with a period per kind of data, 24 months by default, for legal review; unsubscribe links must survive it; personal texts are always cleared on erasure (ADR-209, ADR-154 addendum). The builds are task-438 and task-411. ADR-209 lists what is not decided, such as snapshots, signals and the audit log.
+<!-- SECTION:FINAL_SUMMARY:END -->

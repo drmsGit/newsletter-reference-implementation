@@ -6,13 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-03T09:47:00Z'
-updated_date: '2026-12-13 12:50'
+updated_date: '2026-12-25T16:44:18Z'
 labels:
   - backend
-  - needs-adr
 milestone: m-1
 dependencies: []
-type: decision
+type: feature
 ordinal: 201400
 ---
 
@@ -36,9 +35,10 @@ Related: task-136 (retention and erasure), task-225 (override reason as a code),
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 What a consent note may contain is decided and recorded (ADR or ADR-163/154 addendum via the adr-author agent)
+- [x] #1 What a consent note may contain is decided and recorded (ADR or ADR-163/154 addendum via the adr-author agent)
 - [ ] #2 The CRM sync input enforces that decision
-- [ ] #3 Whether and how notes are minimised on erasure is stated for task-136
+- [x] #3 Whether and how notes are minimised on erasure is stated for task-136
+- [ ] #4 The wording version a push visitor accepted is kept in a field of its own, and existing values are carried over
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -47,4 +47,8 @@ Related: task-136 (retention and erasure), task-225 (override reason as a code),
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 
 2026-12-13, the user's position (given in chat during task-347.2, recorded here, not yet worked through as a decision): whatever the consent note becomes is a work in progress until a legal approval before go-live; there are no lawyers yet. So any rule decided here is provisional and must be listed for legal review before real people's data is used.
+
+2026-12-25, decided by the user: the note becomes a short reason code from the fixed list in ADR-208, and no free text (ADR-163 addendum 2026-12-25). Provisional until legal review. For task-136 and erasure: a code carries nothing personal, so it can stay in the minimised consent proof (ADR-154 point 6). What is left is the build, AC #2. Open for the final-design pass: notes already stored, and the internal notes create_recipient and the seed write. Shares its list with task-437.
+
+2026-12-25, found while checking the records: backend/app/recipients/push.py stores the accepted soft-ask wording version only in this note, and ADR-205 requires keeping it. It has to move before the note is restricted, or the proof of push consent is lost.
 <!-- SECTION:NOTES:END -->

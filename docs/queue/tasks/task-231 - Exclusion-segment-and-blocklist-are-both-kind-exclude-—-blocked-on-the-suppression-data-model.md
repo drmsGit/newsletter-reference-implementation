@@ -3,12 +3,11 @@ id: TASK-231
 title: >-
   Exclusion segment and blocklist are both kind="exclude" — blocked on the
   suppression data model
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-27T14:20:00Z'
-updated_date: '2026-12-01T14:10:23Z'
+updated_date: '2026-12-25T16:42:24Z'
 labels:
-  - needs-adr
   - backend
 milestone: m-1
 dependencies:
@@ -37,3 +36,9 @@ Logged 2026-09-27 from the "What Cluster N produced" sections of the two design 
 
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: a legal block is a source_block entry on the person, not a second rule kind (ADR-208 point 4). The build is in task-437.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,12 +1,11 @@
 ---
 id: TASK-353
 title: 'Discuss: drop open tracking altogether (ePrivacy), so only clicks count'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-10T22:02:00Z'
-updated_date: '2026-12-13 12:50'
+updated_date: '2026-12-25T16:42:20Z'
 labels:
-  - needs-adr
   - backend
 milestone: m-1
 dependencies: []
@@ -73,3 +72,9 @@ ordinal: 201500
 
 2026-12-13, the user's position (given in chat during task-347.2, recorded here, not yet worked through as a decision): for the own install only clicks count; opens are not tracked. The platform-wide question (whether the platform offers opens at all, or each company decides) is not answered by this.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: open tracking stays each company's choice (default weight 0); the own install does not track opens. Advice: if you would need consent, don't track opens. Tracking only with consent is a possible later need. Recorded in the decision log (2026-12-25, point 1) and docs/reference-deployment.md. Nothing to build.
+<!-- SECTION:FINAL_SUMMARY:END -->

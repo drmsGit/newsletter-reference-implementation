@@ -6,9 +6,8 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-15T10:19:47Z'
-updated_date: '2026-12-15T12:26:10Z'
+updated_date: '2026-12-25T16:40:03Z'
 labels:
-  - needs-adr
   - backend
   - docs
 milestone: m-3
@@ -37,8 +36,14 @@ ADR-205's Negative section names this gap and says ADR-202 likely needs an adden
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A dated addendum to ADR-202 states how a person without an email is created in the CRM and what key keeps a repeated call from creating a duplicate
+- [x] #1 A dated addendum to ADR-202 states how a person without an email is created in the CRM and what key keeps a repeated call from creating a duplicate
 - [ ] #2 Self-hosted Twenty is checked for creating and finding an email-less contact through its API, and the result is recorded in the task notes
-- [ ] #3 The minimum-CRM list in the decision log says whether an email-less contact is required, or that push from unknown visitors needs it
-- [ ] #4 The behaviour on a CRM that cannot hold an email-less contact is stated: subscriptions from known people only, said plainly at setup
+- [x] #3 The minimum-CRM list in the decision log says whether an email-less contact is required, or that push from unknown visitors needs it
+- [x] #4 The behaviour on a CRM that cannot hold an email-less contact is stated: subscriptions from known people only, said plainly at setup
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25, decided by the user: a random ID made by the platform, carried on the outbox entry and stored on the CRM contact; an optional part of the contract (ADR-202 addendum 2026-12-25; decision log of the same day, point 4). AC #2 is what keeps this open: self-hosted Twenty has not been checked for it.
+<!-- SECTION:NOTES:END -->

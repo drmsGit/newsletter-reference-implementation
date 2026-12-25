@@ -1,12 +1,11 @@
 ---
 id: TASK-312
 title: Retiring the frozen Jinja UI is undecided — no ADR records when or how it goes
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-09T07:02:00Z'
-updated_date: '2026-12-13 12:50'
+updated_date: '2026-12-25T16:42:21Z'
 labels:
-  - needs-adr
   - frontend
   - backend
 milestone: m-1
@@ -41,3 +40,9 @@ ordinal: 201600
 
 2026-12-13, the user's position (given in chat during task-347.2, recorded here, not yet worked through as a decision): the Jinja UI goes as soon as possible. Exit condition: every Jinja screen moved to the React client. A screen that is decided not to move (yet) may be deleted only once a clear note or doc shows what is to be built in its place. Next step this implies: the inventory of every frozen /ui route against the React routes (docs/react-migration-inventory.md is a dated start).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: screen by screen, once React covers a screen or a note says what replaces it (ADR-210). The work is task-440.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -6,13 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-09T07:22:00Z'
-updated_date: '2026-12-01T14:10:37Z'
+updated_date: '2026-12-25T16:40:02Z'
 labels:
-  - needs-adr
   - backend
   - nice-2027
 dependencies: []
-type: decision
+type: chore
 ordinal: 223200
 ---
 
@@ -40,8 +39,16 @@ ordinal: 223200
 Related: task-135 (suppression and opt-out reasons) and task-246 (consent event notes). The same cleanup could name the "latest event wins" ordering once, which task-307's optional step 4 left undone.
 <!-- SECTION:DESCRIPTION:END -->
 
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The API and the generated client no longer offer crm_ahead
+- [ ] #2 The docstring and comments describe drift as platform-ahead only, and the existing direction test still passes
+<!-- AC:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+
+2026-12-25, decided by the user: option 1, remove crm_ahead (ADR-163 addendum 2026-12-25). What is left is the build. Open for the final-design pass: whether the direction field goes too.
 <!-- SECTION:NOTES:END -->

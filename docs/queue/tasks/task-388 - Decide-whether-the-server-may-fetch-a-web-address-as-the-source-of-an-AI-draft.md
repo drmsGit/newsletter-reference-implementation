@@ -1,12 +1,11 @@
 ---
 id: TASK-388
 title: Decide whether the server may fetch a web address as the source of an AI draft
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-16T19:04:00Z'
-updated_date: '2026-12-01T14:10:38Z'
+updated_date: '2026-12-25T16:42:22Z'
 labels:
-  - needs-adr
   - backend
   - nice-2027
 dependencies: []
@@ -25,3 +24,9 @@ Surfaced 2026-10-16 in the task-368 final-design pass. task-368 asked for a sour
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: no, the source stays pasted text (ADR-141 addendum). Reopen if a client asks.
+<!-- SECTION:FINAL_SUMMARY:END -->

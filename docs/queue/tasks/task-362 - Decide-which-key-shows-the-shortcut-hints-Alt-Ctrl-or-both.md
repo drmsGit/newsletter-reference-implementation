@@ -1,10 +1,10 @@
 ---
 id: TASK-362
 title: 'Decide which key shows the shortcut hints: Alt, Ctrl, or both'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-11T10:02:00Z'
-updated_date: '2026-12-01T14:10:30Z'
+updated_date: '2026-12-25T16:42:22Z'
 labels:
   - frontend
   - nice-2027
@@ -29,7 +29,7 @@ ordinal: 221400
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The hint key is decided, with its reason, and the code's comment says why
+- [x] #1 The hint key is decided, with its reason, and the code's comment says why
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -37,3 +37,9 @@ ordinal: 221400
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided by the user 2026-12-25: both Alt and Ctrl stay, so that one still works where the other clashes with the browser or system. The comment in frontend/src/shortcuts/Shortcuts.tsx says why; type check passes.
+<!-- SECTION:FINAL_SUMMARY:END -->
