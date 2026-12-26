@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
+from app.group_lookups import begin_group, remembered
 from app.campaigns.db_models import CampaignDB, VariantDB, ModuleInstanceDB, DecisionSlotDB, DecisionResolutionDB
 from app.campaigns.models import Campaign, CampaignWithVariants, Variant, ModuleInstance, DecisionSlot, DecisionResolution
 from app.channels.registry import get_channel, max_modules_for
@@ -66,12 +67,12 @@ def brand_of_variant(db: Session, variant_id: int) -> int | None:
     "every brand": an unknown brand is not a wildcard, and ADR-150 point 8 is
     explicit that widening is a deliberate act.
     """
-    return (
+    return remembered(db, ("brand_of_variant", variant_id), lambda: (
         db.query(CampaignDB.brand_id)
         .join(VariantDB, VariantDB.campaign_id == CampaignDB.id)
         .filter(VariantDB.id == variant_id)
         .scalar()
-    )
+    ))
 
 
 # --- scoped getters (ADR-172 point 5) ---------------------------------------
@@ -1156,17 +1157,23 @@ def create_decision_resolution(
     # exist. A resolution binds a slot to a content record, and ADR-013's
     # addendum is explicit that across a brand boundary that reference cannot
     # be expressed at all — so "exists" was never the question worth asking.
-    if get_decision_slot(db, decision_slot_id, brand_id=brand_id) is None:
+    if remembered(db, ("slot_in_brand", decision_slot_id, brand_id),
+                  lambda: get_decision_slot(db, decision_slot_id, brand_id=brand_id)) is None:
         raise ValueError(f"DecisionSlot {decision_slot_id} not found")
 
+    # Asked every time, also in a send: content nobody was shown yet can be
+    # deleted while the send still has it as a candidate. The send then looks
+    # everything up again, so only this person goes without (task-127.9).
     if db.query(ContentRecordDB.id).filter(
         ContentRecordDB.id == content_record_id,
         ContentRecordDB.brand_id == brand_id,
     ).first() is None:
+        begin_group(db)
         raise ValueError(f"ContentRecord {content_record_id} not found")
 
     if content_version_id is not None:
-        if db.query(ContentVersionDB.id).filter(ContentVersionDB.id == content_version_id).first() is None:
+        if remembered(db, ("version", content_version_id), lambda: (
+                db.query(ContentVersionDB.id).filter(ContentVersionDB.id == content_version_id).first())) is None:
             raise ValueError(f"ContentVersion {content_version_id} not found")
 
     if recipient_id is not None:

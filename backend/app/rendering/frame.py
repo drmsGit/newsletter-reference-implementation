@@ -225,12 +225,14 @@ def _frozen_profile(db: Session, variant: VariantDB) -> dict:
     }
 
 
-def _picks_for_slot(db: Session, entry: dict, channel: str, recipient_id: int | None) -> list[dict]:
+def _picks_for_slot(db: Session, entry: dict, channel: str, recipient_id: int | None,
+                    resolutions: list | None = None) -> list[dict]:
     """The slot's picks for this recipient now, first pick first: their set,
     else the slot's global one — the order the live render has always used
     (`app.decision.sets`). Each pick carries a copy of its values and its
     rank. Empty when nothing resolved (ADR-086). A pick whose content cannot
-    be rendered now is left out, and the ones after it move up."""
+    be rendered now is left out, and the ones after it move up.
+    `resolutions`: that set, when the caller has just read it."""
     from app.decision.sets import latest_pick_set
     from app.rendering.service import resolve_renderable_content
 
@@ -239,7 +241,9 @@ def _picks_for_slot(db: Session, entry: dict, channel: str, recipient_id: int | 
     # field the module hides is left out of the pick, as of every render.
     hidden = set(entry.get("hidden_fields") or ())
     picks: list[dict] = []
-    for resolution in latest_pick_set(db, entry["decision_slot_id"], recipient_id):
+    if resolutions is None:
+        resolutions = latest_pick_set(db, entry["decision_slot_id"], recipient_id)
+    for resolution in resolutions:
         content = resolve_renderable_content(
             db=db, content_record_id=resolution.content_record_id,
             content_version_id=resolution.content_version_id, mode="send",
@@ -293,6 +297,7 @@ def render_frame(
     db: Session, frame: dict, recipient_id: int | None = None, picks: list[dict] | None = None,
     *, empty_slots: frozenset[int] = frozenset(), unsubscribe: dict | None = None,
     unsubscribe_unlinked: bool = False, personal: dict | None = None, mails=None,
+    resolved: dict[int, list] | None = None,
 ) -> tuple[RenderedArtifact, list[dict]]:
     """Lay a frame out for one recipient. Returns `(artifact, picks)`.
 
@@ -304,6 +309,9 @@ def render_frame(
     render empty instead of falling back to an older stored pick that the
     decision has just refused (task-320). A preview, which runs no decision,
     passes none and shows the last stored pick, as it always has.
+
+    `resolved` — {slot id: the set of picks a send has just read for this
+    recipient}, so it is not read twice (task-127.9).
 
     `unsubscribe` — `{"url", "brand"}` from `subscriptions.footer_for`, or as
     recorded in a delivery record — adds the footer line and puts the URL in the
@@ -351,7 +359,8 @@ def render_frame(
             elif entry["decision_slot_id"] in empty_slots:
                 slot_picks = []
             else:
-                slot_picks = _picks_for_slot(db, entry, channel, recipient_id)
+                slot_picks = _picks_for_slot(db, entry, channel, recipient_id,
+                                             (resolved or {}).get(entry["decision_slot_id"]))
             made.extend(slot_picks)
             copies = [(pick["variables"], pick["content_record_id"]) for pick in slot_picks]
         if entry.get("hidden_fields"):

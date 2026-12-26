@@ -9,6 +9,7 @@ from jinja2 import BaseLoader, Environment
 from markupsafe import Markup, escape
 from sqlalchemy.orm import Session
 
+from app.group_lookups import remembered
 from app.campaigns.db_models import ModuleInstanceDB, DecisionResolutionDB, VariantDB
 from app.content.db_models import ContentRecordDB, ContentVersionDB
 from app.modules.registry import (
@@ -886,7 +887,18 @@ def resolve_renderable_content(
     with every library image (`asset:<id>`) made an absolute address and an
     empty paired alt filled from the image (ADR-197 point 12). Every path into
     rendering comes through here — live preview, frame, slot picks, push — so
-    the frame freezes the address, never the reference."""
+    the frame freezes the address, never the reference.
+
+    A send reads each picked version once per group of people (task-127.9)."""
+    if mode == "send":
+        return remembered(db, ("content", content_record_id, content_version_id),
+                          lambda: _renderable_content(db, content_record_id, content_version_id, mode))
+    return _renderable_content(db, content_record_id, content_version_id, mode)
+
+
+def _renderable_content(
+    db: Session, content_record_id: int, content_version_id: int | None, mode: RenderMode,
+) -> dict | None:
     content = _raw_renderable_content(db, content_record_id, content_version_id, mode)
     if content is None:
         return None

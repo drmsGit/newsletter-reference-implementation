@@ -5,6 +5,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.group_lookups import remembered
 from app.campaigns.db_models import ModuleInstanceDB, DecisionResolutionDB
 from app.content.db_models import (
     ContentRecordDB,
@@ -1233,7 +1234,7 @@ def get_latest_version_for_content(
     *,
     brand_id: int,
 ) -> ContentVersion | None:
-    record = (
+    record = remembered(db, ("latest_version", content_record_id, brand_id), lambda: (
         db.query(ContentVersionDB)
         .join(
             ContentRecordDB,
@@ -1245,7 +1246,7 @@ def get_latest_version_for_content(
         )
         .order_by(ContentVersionDB.version_number.desc())
         .first()
-    )
+    ))
 
     if record is None:
         return None

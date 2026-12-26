@@ -15,7 +15,9 @@ from app.delivery.exclusion import (
 )
 from app.delivery.providers.base import SendResult
 from app.delivery.providers.factory import get_provider, providers_for_channel
+from app import group_lookups
 from app.modules.registry import begin_group, checked_once_per_group
+from app.recipients.db_models import AddressabilityDB
 from app.recipients.consent import DEFAULT_CHANNEL, FAN_OUT_CHANNELS, MARKETING, ConsentDenied
 from app.snapshots.db_models import SnapshotDB
 
@@ -1192,7 +1194,7 @@ def send_send_instance(
     expires = db.expire_on_commit
     db.expire_on_commit = False
     try:
-        with checked_once_per_group():
+        with checked_once_per_group(), group_lookups.group_lookups(db):
             _deliver_claimed(db, send_instance, snapshot, variant, subject, provider)
     except Exception:
         # Any exception, not just ValueError: a database error in the slot
@@ -1218,22 +1220,30 @@ def send_send_instance(
 SEND_GROUP = 100
 
 
-def _in_groups(db: Session, executions: list, shared: dict, mails):
+def _in_groups(db: Session, executions: list, shared: dict, mails, targets: dict):
     """The executions one by one, each read fresh, in groups (task-127.1).
 
     **At the start of a group everything is forgotten:** loaded records, slot
     rankings that do not depend on the person, and the look at the module
-    files; the mails built so far too, if those files changed. So a change made during a send counts from the next group on.
+    files, and whatever `group_lookups` keeps; the mails built so far too, if
+    those files changed. So a change made during a send counts from the next group on.
 
     **Each person's own execution is read again right before their turn.** It
     is what keeps a second run of the same send, after a release of one that
     was slow and not dead (ADR-192), from mailing them twice."""
+    # Noted before anything is forgotten: asking a forgotten record for its id
+    # reads it again, one by one.
+    address_ids = [[t.id for t in targets.get(e.recipient_id, ())] for e in executions]
     for position, execution in enumerate(executions):
         if position % SEND_GROUP == 0:
             db.expire_all()
             shared.clear()
             begin_group()
             mails.begin_group()
+            group_lookups.begin_group(db)
+            # The group's addresses in one query, not one by one (task-127.9).
+            group = [i for ids in address_ids[position:position + SEND_GROUP] for i in ids]
+            db.query(AddressabilityDB).filter(AddressabilityDB.id.in_(group)).all()
         db.refresh(execution)
         yield execution
 
@@ -1373,7 +1383,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
     shared_rankings: dict = {}
     # Each distinct email built once and filled in per person (task-127.8).
     mails = SharedMails(send_channel)
-    for execution in _in_groups(db, executions, shared_rankings, mails):
+    for execution in _in_groups(db, executions, shared_rankings, mails, gate.targets):
 
         # Already sent, by an earlier run of this send that then failed and is
         # being retried (task-318). A known success is never sent again and
@@ -1438,6 +1448,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         # fall back to an older stored pick the decision has just refused
         # (task-320) — the stored resolutions stay as history.
         empty_slots: set[int] = set()
+        resolved: dict[int, list] = {}
         # What this person already sees, which a slot passes over for its next
         # picks: first every record placed by hand, wherever it sits — a
         # person's pick outranks the engine's (ADR-176 addenda 2026-10-09 and
@@ -1449,8 +1460,8 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
                                          exclude=frozenset(shown), shared=shared_rankings) is None:
                     empty_slots.add(slot.id)
                 else:
-                    shown.update(r.content_record_id
-                                 for r in latest_pick_set(db, slot.id, execution.recipient_id))
+                    resolved[slot.id] = latest_pick_set(db, slot.id, execution.recipient_id)
+                    shown.update(r.content_record_id for r in resolved[slot.id])
             except ConsentDenied:
                 # Unreachable in practice — the stack above already excluded
                 # every non-consenting recipient, so this is belt and braces
@@ -1490,6 +1501,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         artifact, picks = render_frame(
             db, snapshot.render_context, recipient_id=execution.recipient_id,
             empty_slots=frozenset(empty_slots), unsubscribe=unsubscribe, mails=mails,
+            resolved=resolved,
         )
 
         # Nothing meaningful for this person (task-228; ADR-086 addendum

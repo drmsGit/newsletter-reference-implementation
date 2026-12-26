@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.campaigns.db_models import DecisionSlotDB
+from app.group_lookups import remembered
 
 
 @dataclass
@@ -190,12 +191,12 @@ def sending_brand_id(db, slot) -> int:
     """
     from app.campaigns.db_models import CampaignDB, VariantDB
 
-    brand_id = (
+    brand_id = remembered(db, ("sending_brand", slot.variant_id), lambda: (
         db.query(CampaignDB.brand_id)
         .join(VariantDB, VariantDB.campaign_id == CampaignDB.id)
         .filter(VariantDB.id == slot.variant_id)
         .scalar()
-    )
+    ))
     if brand_id is None:
         raise BrokenCampaignChain(
             f"Decision slot {getattr(slot, 'id', '?')}: variant {slot.variant_id} "
@@ -305,3 +306,11 @@ def candidate_query(db, slot, *, brand_id: int):
     if category_ids:
         query = query.filter(ContentCategoryAssignmentDB.category_id.in_(category_ids))
     return query
+
+
+def candidates(db, slot, *, brand_id: int) -> list:
+    """The rows of `candidate_query`, for a strategy that ranks them itself
+    for each person: a send reads them once per group of people (task-127.9).
+    Copy the list before sorting it."""
+    return remembered(db, ("candidates", slot.id, brand_id),
+                      lambda: candidate_query(db, slot, brand_id=brand_id).all())

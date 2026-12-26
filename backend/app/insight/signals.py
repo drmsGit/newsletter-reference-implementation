@@ -54,9 +54,10 @@ def _decayed_weight(
 def _configured_half_lives(db: Session) -> dict[str, float]:
     # Lazy import avoids a module-load cycle (settings.service imports the
     # defaults from this module).
+    from app.group_lookups import remembered
     from app.settings.service import get_half_lives
 
-    return get_half_lives(db)
+    return remembered(db, "half_lives", lambda: get_half_lives(db))
 
 
 def record_contribution(

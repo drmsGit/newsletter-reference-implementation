@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.campaigns.db_models import DecisionSlotDB
 from app.content.service import get_latest_version_for_content
 from app.decision.strategies.base import (
-    ConfigField, DecisionStrategy, StrategyMeta, StrategyResult, best_per_record, candidate_query,
+    ConfigField, DecisionStrategy, StrategyMeta, StrategyResult, best_per_record, candidates as slot_candidates,
     sending_brand_id,
 )
 from app.insight.signals import operational_signals_for_recipient
@@ -81,14 +81,12 @@ class RecipientTopScoreStrategy(DecisionStrategy):
         # consumes signals, not raw events (ADR-111).
         signals = operational_signals_for_recipient(db, recipient_id)
 
-        query = candidate_query(db, slot, brand_id=brand_id)
-
         # Only categories the recipient actually has a signal for count — same
         # as the old inner join against a preference row, but now the "score" is
         # the decayed signal.
         candidates = [
             (content_record, content_score, signals[category_id])
-            for (content_record, content_score, category_id) in query.all()
+            for (content_record, content_score, category_id) in slot_candidates(db, slot, brand_id=brand_id)
             if category_id in signals
         ]
         if not candidates:

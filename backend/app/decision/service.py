@@ -2,6 +2,7 @@ import uuid
 
 from sqlalchemy.orm import Session
 
+from app.group_lookups import remembered
 from app.campaigns.db_models import DecisionSlotDB, DecisionResolutionDB, VariantDB
 from app.campaigns.models import DecisionResolution
 from app.campaigns.service import create_decision_resolution, to_decision_resolution
@@ -43,9 +44,8 @@ def execute_decision_slot(
     slot = (
         get_decision_slot(db, decision_slot_id, brand_id=brand_id)
         if brand_id is not None
-        else db.query(DecisionSlotDB)
-        .filter(DecisionSlotDB.id == decision_slot_id)
-        .first()
+        else remembered(db, ("slot", decision_slot_id), lambda: (
+            db.query(DecisionSlotDB).filter(DecisionSlotDB.id == decision_slot_id).first()))
     )
 
     if slot is None:
@@ -69,7 +69,8 @@ def execute_decision_slot(
         # On the slot's own channel (task-321): consent is per channel and
         # purpose (ADR-163), and the default here is email — so a push slot
         # refused push-only consent and accepted email-only consent.
-        channel = db.query(VariantDB.channel).filter(VariantDB.id == slot.variant_id).scalar()
+        channel = remembered(db, ("channel", slot.variant_id), lambda: (
+            db.query(VariantDB.channel).filter(VariantDB.id == slot.variant_id).scalar()))
         require_consent(db, recipient_id, sending_brand_id(db, slot), channel=channel, purpose=MARKETING)
 
     strategy = get_strategy(slot.decision_strategy)

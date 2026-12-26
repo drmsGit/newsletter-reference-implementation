@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from sqlalchemy.orm import Session
 
+from app.group_lookups import remembered
 from app.auth.db_models import BrandDB
 from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
 from app.recipients.consent import MARKETING, latest_consent_status, record_consent
@@ -62,7 +63,7 @@ def footer_for(db: Session, execution: DeliveryExecutionDB, send_instance: SendI
         return None
     if not execution.unsubscribe_token:
         execution.unsubscribe_token = secrets.token_urlsafe(32)
-    brand = db.get(BrandDB, send_instance.brand_id)
+    brand = remembered(db, ("brand", send_instance.brand_id), lambda: db.get(BrandDB, send_instance.brand_id))
     return {"url": unsubscribe_url(execution.unsubscribe_token), "brand": brand.name if brand else ""}
 
 
