@@ -16,6 +16,7 @@ from app.recipients.models import (
     ConsentSyncRequest,
     Recipient,
     RecipientCreate,
+    RecipientSaved,
     RecipientSignal,
     RecipientPreferenceCreate,
     PushSubscribeRequest,
@@ -39,7 +40,7 @@ from app.recipients.service import (
 router = APIRouter(prefix="/recipients", tags=["recipients"])
 
 
-@router.post("/", response_model=Recipient)
+@router.post("/", response_model=RecipientSaved)
 def create_recipient_record(
     request: Request,
     payload: RecipientCreate,
@@ -47,6 +48,9 @@ def create_recipient_record(
     principal=Depends(enforce_api_policy),
 ):
     """Create or upsert a recipient.
+
+    A field the platform cannot use or must not store is left out and named in
+    `ignored_fields`; the rest, a consent included, is saved (task-446).
 
     **This route needs two permissions, not one**, and it is the only route in
     the system that does. The policy table maps it to `recipients.manage`,
@@ -116,8 +120,7 @@ def create_recipient_record(
             actor=actor_of(request),     # who, if consent changes (task-340)
             # Only the personal fields the payload sends (task-365): left out
             # means kept, so a sync that does not know them never wipes them.
-            personal={name: (value.value if hasattr(value, "value") else value)
-                      for name, value in payload.model_dump(include=set(PERSONAL_FIELDS)).items()
+            personal={name: getattr(payload, name) for name in PERSONAL_FIELDS
                       if name in payload.model_fields_set},
         )
     except ValueError as error:

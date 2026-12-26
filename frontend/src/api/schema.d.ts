@@ -1717,6 +1717,9 @@ export interface paths {
          * Create Recipient Record
          * @description Create or upsert a recipient.
          *
+         *     A field the platform cannot use or must not store is left out and named in
+         *     `ignored_fields`; the rest, a consent included, is saved (task-446).
+         *
          *     **This route needs two permissions, not one**, and it is the only route in
          *     the system that does. The policy table maps it to `recipients.manage`,
          *     which is right for creating a contact — but the payload also carries
@@ -5868,7 +5871,8 @@ export interface components {
         /**
          * Gender
          * @description What personalisation can address (task-365, ADR-199). A CRM maps its
-         *     own values onto these; anything else is refused with the allowed list.
+         *     own values onto these; anything else is ignored and named in the answer
+         *     (task-446).
          * @enum {string}
          */
         Gender: "female" | "male" | "diverse";
@@ -7139,7 +7143,8 @@ export interface components {
             attributes?: {
                 [key: string]: unknown;
             } | null;
-            gender?: components["schemas"]["Gender"] | null;
+            /** Gender */
+            gender?: ("female" | "male" | "diverse") | null;
             /** First Name */
             first_name?: string | null;
             /** Last Name */
@@ -7228,6 +7233,58 @@ export interface components {
              * @default manual
              */
             source: string;
+        };
+        /**
+         * RecipientSaved
+         * @description A recipient after a create or update, with what was left out of it.
+         */
+        RecipientSaved: {
+            /** Id */
+            id: number;
+            /** External Id */
+            external_id: string;
+            /** Email */
+            email: string;
+            /** Language */
+            language?: string | null;
+            /** Attributes */
+            attributes?: {
+                [key: string]: unknown;
+            } | null;
+            gender?: components["schemas"]["Gender"] | null;
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** Status */
+            status: string;
+            /** @default pending */
+            email_consent_status: components["schemas"]["ConsentStatus"];
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: components["schemas"]["RecipientAddress"][];
+            /**
+             * Consent
+             * @default []
+             */
+            consent: components["schemas"]["ConsentCell"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Ignored Fields
+             * @default []
+             */
+            ignored_fields: string[];
         };
         /** RecipientSignal */
         RecipientSignal: {
@@ -11870,7 +11927,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Recipient"];
+                    "application/json": components["schemas"]["RecipientSaved"];
                 };
             };
             /** @description Validation Error */

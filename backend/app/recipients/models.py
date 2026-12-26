@@ -1,17 +1,26 @@
 from datetime import datetime
 from enum import Enum
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, WithJsonSchema
 
 
 class Gender(str, Enum):
     """What personalisation can address (task-365, ADR-199). A CRM maps its
-    own values onto these; anything else is refused with the allowed list."""
+    own values onto these; anything else is ignored and named in the answer
+    (task-446)."""
 
     female = "female"
     male = "male"
     diverse = "diverse"
+
+
+# The contract still states what is expected; validation takes anything. A
+# refusal here would refuse the whole call, and with it an unsubscribe sent in
+# it, so `clean_personal_fields` sorts out what cannot be used (task-446).
+_AnyGender = Annotated[Any, WithJsonSchema(
+    {"anyOf": [{"type": "string", "enum": [g.value for g in Gender]}, {"type": "null"}]})]
+_AnyName = Annotated[Any, WithJsonSchema({"anyOf": [{"type": "string", "maxLength": 255}, {"type": "null"}]})]
 
 
 class ConsentStatus(str, Enum):
@@ -76,6 +85,15 @@ class Recipient(BaseModel):
     updated_at: datetime
 
 
+class RecipientSaved(Recipient):
+    """A recipient after a create or update, with what was left out of it."""
+
+    #: Fields sent with a value the platform cannot use or must not store, by
+    #: name ("gender", "attributes.phone") and never by value. Everything else
+    #: in the call was saved; a named personal field is now empty.
+    ignored_fields: list[str] = []
+
+
 class RecipientCreate(BaseModel):
     # Creating a recipient writes a consent event (source="import"), so it
     # carries the same requirement as a CRM assertion for the same reason.
@@ -98,10 +116,11 @@ class RecipientCreate(BaseModel):
     attributes: dict[str, Any] | None = None
     # What personalisation reads (task-365, ADR-199). Left out, a field keeps
     # what it holds, so a sync that does not know them never wipes them; sent
-    # as null, it is cleared. Any gender but these three is refused.
-    gender: Gender | None = None
-    first_name: str | None = Field(None, max_length=255)
-    last_name: str | None = Field(None, max_length=255)
+    # as null, it is cleared. A value that cannot be used is ignored, cleared
+    # and named in the answer's `ignored_fields` (task-446).
+    gender: _AnyGender = None
+    first_name: _AnyName = None
+    last_name: _AnyName = None
     status: str = "active"
     consent_status: ConsentStatus = ConsentStatus.pending
 

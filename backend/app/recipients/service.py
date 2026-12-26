@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.orm import Session
 
 from app.audit import service as audit
@@ -28,6 +30,7 @@ from app.recipients.models import (
     ConsentSyncLog,
     Recipient,
     RecipientAddress,
+    RecipientSaved,
     RecipientSignal,
 )
 
@@ -105,6 +108,8 @@ def suppress_recipient(
 # record for customer data"). Rather than enumerate every allowed key (the
 # allowed set is intentionally open-ended), reject the common CRM-only field
 # shapes by name.
+logger = logging.getLogger(__name__)
+
 _FORBIDDEN_ATTRIBUTE_KEY_PATTERNS = (
     "address",
     "invoice",
@@ -143,20 +148,16 @@ def _audit_consent(
     )
 
 
-def validate_recipient_attributes(attributes: dict | None) -> None:
+def storable_attributes(attributes: dict | None) -> tuple[dict | None, list[str]]:
+    """The attributes to store, and the names of those left out because they
+    look like CRM-owned data: the Recipient Projection must not become a
+    customer profile repository (ADR-126). Left out rather than refused, so
+    the consent in the same call is saved (ADR-212 point 6, task-446)."""
     if not attributes:
-        return
-
-    for key in attributes:
-        normalized = key.lower()
-        for forbidden in _FORBIDDEN_ATTRIBUTE_KEY_PATTERNS:
-            if forbidden in normalized:
-                raise ValueError(
-                    f"attributes key '{key}' looks like CRM-owned data (matches "
-                    f"forbidden pattern '{forbidden}') — the Recipient Projection "
-                    "must not become a customer profile repository (ADR-126). "
-                    "Keep this data in the CRM."
-                )
+        return attributes, []
+    ignored = [key for key in attributes
+               if any(forbidden in key.lower() for forbidden in _FORBIDDEN_ATTRIBUTE_KEY_PATTERNS)]
+    return {key: value for key, value in attributes.items() if key not in ignored}, ignored
 
 
 def to_recipient(db: Session, record: RecipientDB, brand_id: int) -> Recipient:
@@ -244,23 +245,33 @@ def to_recipients(db: Session, records: list[RecipientDB], brand_id: int) -> lis
 #: an expression case may test and use.
 PERSONAL_FIELDS = ("gender", "first_name", "last_name")
 GENDERS = ("female", "male", "diverse")
+#: What the name columns hold.
+MAX_NAME_LENGTH = 255
 
 
-def validate_personal_fields(personal: dict | None) -> dict:
-    """The personal fields to write, cleaned: text trimmed and empty as None,
-    gender one of GENDERS. Raises ValueError naming what is wrong."""
-    cleaned = {}
+def clean_personal_fields(personal: dict | None) -> tuple[dict, list[str]]:
+    """The personal fields to write, and the names of those whose value cannot
+    be used: text trimmed and empty as None, gender one of GENDERS whatever its
+    capitals. An unusable value is written as None, not refused (task-446,
+    ADR-199 addendum 2026-12-26): the old one is no longer what the CRM says,
+    and refusing would lose a consent sent in the same call. A field that does
+    not exist is the caller's mistake and raises ValueError."""
+    cleaned, ignored = {}, []
     for name, value in (personal or {}).items():
         if name not in PERSONAL_FIELDS:
             raise ValueError(f"{name!r} is not a personal field; they are {', '.join(PERSONAL_FIELDS)}.")
-        if value is not None and not isinstance(value, str):
-            raise ValueError(f"{name} must be text.")
-        value = (value or "").strip() or None
-        if name == "gender" and value is not None and value not in GENDERS:
-            raise ValueError(f"gender {value!r} is not one of {', '.join(GENDERS)} (or empty). "
-                             "Map the CRM's values onto these.")
-        cleaned[name] = value
-    return cleaned
+        usable = value is None or isinstance(value, str)
+        value = (value.strip() or None) if isinstance(value, str) else None
+        if value is not None:
+            if name == "gender":
+                value = value.lower()
+                usable = value in GENDERS
+            else:
+                usable = len(value) <= MAX_NAME_LENGTH
+        if not usable:
+            ignored.append(name)
+        cleaned[name] = value if usable else None
+    return cleaned, ignored
 
 
 def create_recipient(
@@ -276,7 +287,7 @@ def create_recipient(
     *,
     actor: tuple[str, int | None] | None = None,
     personal: dict | None = None,
-) -> Recipient:
+) -> RecipientSaved:
     """Upserts keyed on external_id — a repeat CRM sync updates in place
     rather than hitting the unique constraint with a blind insert.
 
@@ -294,9 +305,13 @@ def create_recipient(
     updates the same recipient in place and asserts consent for its own
     channel. A list of addresses would be more general and would need rules
     for partial failure that nothing is asking for yet.
+
+    **An unusable field never refuses the call** (task-446): it is left out and
+    named in `ignored_fields`, because a consent change may be in the same call.
     """
-    validate_recipient_attributes(attributes)
-    personal = validate_personal_fields(personal)
+    personal, ignored = clean_personal_fields(personal)
+    attributes, blocked = storable_attributes(attributes)
+    ignored += [f"attributes.{key}" for key in blocked]
 
     recipient = (
         db.query(RecipientDB)
@@ -344,8 +359,12 @@ def create_recipient(
 
     db.commit()
     db.refresh(recipient)
+    if ignored:
+        # Names only, never values: this is personal data the platform chose
+        # not to keep.
+        logger.warning("recipient %s: ignored unusable fields %s", recipient.id, ignored)
 
-    return to_recipient(db, recipient, brand_id)
+    return RecipientSaved(**to_recipient(db, recipient, brand_id).model_dump(), ignored_fields=ignored)
 
 
 def _upsert_address(db: Session, recipient_id: int, channel: str, address: str) -> None:

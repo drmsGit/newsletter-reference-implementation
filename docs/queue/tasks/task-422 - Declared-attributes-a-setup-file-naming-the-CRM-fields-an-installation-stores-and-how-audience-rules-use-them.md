@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-02T15:48:49Z'
-updated_date: '2026-12-26 12:08'
+updated_date: '2026-12-26 12:50'
 labels:
   - backend
 milestone: m-2
@@ -37,4 +37,6 @@ Roadmap 2027, tier A, opened 2026-12-02. Today RecipientDB.attributes (backend/a
 2026-12-26: task-294 is decided ([[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]]), so this is needed. What it settles: an entry names the CRM's field, the label, the kind (text with a length, one of a list, number whole or decimal, date, yes/no) and whether audiences may use it. Values are open or fixed per field: departure airport is open text of length 3, a customer tier is a fixed list. Criterion 3: an undeclared field is ignored and reported, and the person and their consent are saved; today a blocked field name refuses the whole call. A value the field does not allow counts the same and removes the old value; the report names the field, never the value (both proposed, not objected to).
 
 Left to the final-design pass: where the report appears; how a manager picks values of an open field (suggested: those actually stored, as languages work today); what happens to a rule whose field leaves the file; what happens to what the attributes column holds today and to the list of blocked names; when texts may use a declared field (ADR-199 point 2).
+
+2026-12-26: task-446 already leaves out a blocked attribute name, names it in ignored_fields and saves the rest (storable_attributes in backend/app/recipients/service.py). The setup file replaces the list of names, not that behaviour.
 <!-- SECTION:NOTES:END -->
