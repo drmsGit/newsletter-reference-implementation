@@ -4,7 +4,7 @@ title: 'How-to: connecting a website, a CRM and n8n'
 status: To Do
 assignee: []
 created_date: '2026-12-01T14:10:02Z'
-updated_date: '2026-12-26 09:24'
+updated_date: '2026-12-26 12:41'
 labels:
   - docs
   - nice-2027
@@ -33,4 +33,6 @@ Roadmap 2027, tier B, opened 2026-12-01; listed without a task in docs/business/
 2026-12-26: task-119 is decided; the guide covers its five points (ADR-142 addendum 2026-12-26). n8n is optional there: the examples use a plain timer first, and an n8n-fired send is one example of an outside caller. The general rule for website actions such as a download or a booking: they belong to the CRM (ADR-164 point 8), which passes on what an email needs.
 
 Still to decide with the user, handed over from task-119: what compatibility the package promises outside callers, including when a response keeps its shape but changes its meaning. ADR-170 point 5 gives them no promise through the generated client.
+
+2026-12-26 (task-447): the push part of the guide has to say that the website saves the time of the visitor's yes once, on its server, sends it as accepted_at on every repeat, and reads consent_status in the answer. docs/implementation/WebPush.md has the rules.
 <!-- SECTION:NOTES:END -->

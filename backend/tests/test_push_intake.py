@@ -7,6 +7,7 @@ route table are under test as well as the service.
 """
 import base64
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from cryptography.hazmat.primitives import serialization
@@ -146,13 +147,106 @@ def test_a_browser_that_changes_hands_moves_to_the_new_person(db):
     assert [r.status for r in _push_rows(db, ben)] == ["active"]
 
 
-def test_a_withdrawn_push_consent_is_granted_again_on_subscribe(db):
+# --- what proves a fresh opt-in after a refusal (task-447; ADR-205 addendum
+# 2026-12-26): the time the visitor said yes, later than the last opt-out ---
+
+def _refuse(db, person, brand_id=None):
+    """An opt-out, and the moment the database gave it. That is when the
+    transaction began, so one the test left open is ended first."""
+    db.commit()
+    event = record_consent(db, person.id, "opted_out", brand_id or ensure_default_brand(db).id,
+                           source="test", channel="push", purpose="marketing")
+    db.refresh(event)
+    return event.created_at
+
+
+def _statuses(db, person):
+    db.expire_all()
+    return [e.status for e in sorted(_push_events(db, person), key=lambda e: e.id)]
+
+
+def test_repeating_an_old_sign_up_after_an_unsubscribe_grants_nothing(db):
     person = _person(db)
-    brand = ensure_default_brand(db).id
-    record_consent(db, person.id, "opted_out", brand, source="test", channel="push", purpose="marketing")
+    endpoint = f"https://push.example.invalid/{uuid.uuid4().hex}"
+    accepted = datetime.now(timezone.utc).isoformat()
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        first = _subscribe(headers, external_id=person.external_id, subscription=_subscription(endpoint),
+                           accepted_at=accepted)
+        _refuse(db, person)
+        fresh_keys = _subscription(endpoint)
+        again = _subscribe(headers, external_id=person.external_id, subscription=fresh_keys, accepted_at=accepted)
+
+    assert first.json()["consent_status"] == "opted_in"
+    assert again.status_code == 200, again.text
+    assert (again.json()["consent_recorded"], again.json()["consent_status"]) == (False, "opted_out")
+    assert _statuses(db, person) == ["opted_in", "opted_out"]
+    [row] = _push_rows(db, person)
+    assert (row.status, row.value["p256dh"]) == ("active", fresh_keys["keys"]["p256dh"]), "the keys are updated anyway"
+
+
+def test_a_yes_later_than_the_unsubscribe_opts_in_again_and_keeps_its_time(db):
+    person = _person(db)
+    accepted = _refuse(db, person) + timedelta(milliseconds=1)
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        response = _subscribe(headers, external_id=person.external_id, accepted_at=accepted.isoformat())
+    assert (response.json()["consent_recorded"], response.json()["consent_status"]) == (True, "opted_in")
+    assert _statuses(db, person) == ["opted_out", "opted_in"]
+    note = max(_push_events(db, person), key=lambda e: e.id).note
+    assert accepted.astimezone(timezone.utc).isoformat() in note and "2026-12-v1" in note
+
+
+@pytest.mark.parametrize("offset", [timedelta(0), None], ids=["the same moment", "no time sent"])
+def test_a_yes_that_is_not_provably_later_leaves_the_refusal(db, offset):
+    person = _person(db)
+    refused = _refuse(db, person)
+    body = {} if offset is None else {"accepted_at": (refused + offset).isoformat()}
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        response = _subscribe(headers, external_id=person.external_id, **body)
+    assert response.json()["consent_recorded"] is False
+    assert _statuses(db, person) == ["opted_out"]
+
+
+def test_a_pending_consent_does_not_hide_an_earlier_refusal(db):
+    person = _person(db)
+    _refuse(db, person)
+    record_consent(db, person.id, "pending", ensure_default_brand(db).id, source="test", channel="push",
+                   purpose="marketing")
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        response = _subscribe(headers, external_id=person.external_id)
+    assert (response.json()["consent_recorded"], response.json()["consent_status"]) == (False, "pending")
+
+
+def test_a_pending_consent_alone_is_not_a_refusal(db):
+    person = _person(db)
+    record_consent(db, person.id, "pending", ensure_default_brand(db).id, source="test", channel="push",
+                   purpose="marketing")
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        response = _subscribe(headers, external_id=person.external_id)
+    assert (response.json()["consent_recorded"], response.json()["consent_status"]) == (True, "opted_in")
+
+
+def test_a_refusal_of_email_does_not_block_a_first_push_sign_up(db):
+    person = _person(db)
+    record_consent(db, person.id, "opted_out", ensure_default_brand(db).id, source="test", channel="email",
+                   purpose="marketing")
     with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
         response = _subscribe(headers, external_id=person.external_id)
     assert response.json()["consent_recorded"] is True
+
+
+def test_a_time_in_the_future_or_without_a_zone_is_refused_and_stores_nothing(db):
+    person = _person(db)
+    now = datetime.now(timezone.utc)
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        future = _subscribe(headers, external_id=person.external_id,
+                            accepted_at=(now + timedelta(minutes=5)).isoformat())
+        naive = _subscribe(headers, external_id=person.external_id, accepted_at="2026-12-20T10:00:00")
+        assert (future.status_code, naive.status_code) == (422, 422)
+        assert "future" in future.json()["detail"]
+        assert _push_rows(db, person) == [] and _push_events(db, person) == []
+        skewed = _subscribe(headers, external_id=person.external_id,
+                            accepted_at=(datetime.now(timezone.utc) + timedelta(seconds=30)).isoformat())
+    assert skewed.status_code == 200, "a clock half a minute ahead is tolerated"
 
 
 def test_unsubscribe_expires_the_address_and_writes_no_opt_out(db):

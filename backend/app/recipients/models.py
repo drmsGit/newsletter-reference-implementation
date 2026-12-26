@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 
 class Gender(str, Enum):
@@ -306,6 +306,11 @@ class PushSubscribeRequest(BaseModel):
     #: prompt — the consent proof ADR-205 point 7 keeps, with the time and the
     #: integration. The website names its own versions ("2026-12-v1").
     consent_wording: str = Field(min_length=1, max_length=200)
+    #: When the visitor accepted that soft ask, with a time zone. Save it once,
+    #: at the click, and send the same time on every repeat: after an
+    #: unsubscribe only a later time opts the person in again (task-447).
+    #: Without it a first sign-up works and an earlier unsubscribe stands.
+    accepted_at: AwareDatetime | None = None
 
 
 class PushUnsubscribeRequest(BaseModel):
@@ -316,9 +321,14 @@ class PushSubscriptionResult(BaseModel):
     external_id: str
     address_id: int
     status: str
-    #: False when the latest push opt-in for this brand was already a grant:
-    #: a second device is a new address, not a new consent.
+    #: False when the latest push opt-in for this brand was already a grant (a
+    #: second device is a new address, not a new consent), and when an earlier
+    #: unsubscribe stands. `consent_status` tells the two apart.
     consent_recorded: bool = False
+    #: The person's push consent for this brand after a subscribe: only
+    #: "opted_in" means they get pushes. Null on an unsubscribe, which changes
+    #: an address and no consent.
+    consent_status: str | None = None
 
 
 class VapidPublicKey(BaseModel):

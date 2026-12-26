@@ -22,8 +22,14 @@ What a subscription writes:
   - a (brand, push, marketing) opt-in, source `web_push`, only when the latest
     push consent for the brand is not already a grant: a second device is a
     new address, not a new consent. The proof is the event's time, the audit
-    row's actor (the integration) and the soft-ask wording the visitor
-    accepted, in the note. No IP address (ADR-203 point 10).
+    row's actor (the integration) and, in the note, the soft-ask wording the
+    visitor accepted and when. No IP address (ADR-203 point 10).
+  - **after an opt-out, only when the visitor said yes later than it**
+    (`accepted_at`; ADR-205 addendum 2026-12-26, task-447). A website repeats a
+    subscription when a reply is lost or the browser's keys change, and a
+    repeat carries the old time, so it cannot undo an unsubscribe. No time, or
+    the same moment, leaves the refusal standing. The address is stored either
+    way.
 
 An unsubscribe marks that address expired and writes no opt-out: the person's
 other devices keep their push, the same reading as a push service's 410
@@ -31,17 +37,21 @@ other devices keep their push, the same reading as a push service's 410
 """
 import base64
 import os
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.recipients.consent import latest_consent_status, record_consent
+from app.recipients.consent import CONSENTING_STATUS, latest_consent_event, latest_consent_status, record_consent
 from app.recipients.db_models import AddressabilityDB, RecipientDB
 
 CHANNEL = "push"
 PLATFORM = "webpush"
 PURPOSE = "marketing"
 SOURCE = "web_push"
+#: How far ahead of ours the website's clock may be. Small on purpose: within
+#: it, a repeat could still beat an unsubscribe made in the same minute.
+CLOCK_TOLERANCE = timedelta(minutes=1)
 
 
 class PushIntakeError(ValueError):
@@ -118,6 +128,16 @@ def _rows_for_endpoint(db: Session, endpoint: str) -> list[AddressabilityDB]:
     )
 
 
+def _is_fresh_opt_in(db: Session, recipient_id: int, brand_id: int, accepted_at: datetime | None) -> bool:
+    """Whether this yes may become a grant: nobody refused before, or the yes
+    is later than the last refusal. The last *refusal*, not the latest event: a
+    `pending` written after an opt-out does not lift it."""
+    refusal = latest_consent_event(db, recipient_id, brand_id, channel=CHANNEL, purpose=PURPOSE, status="opted_out")
+    if refusal is None:
+        return True
+    return accepted_at is not None and accepted_at > refusal.created_at
+
+
 def subscribe(
     db: Session,
     brand_id: int,
@@ -128,13 +148,17 @@ def subscribe(
     p256dh: str,
     auth: str,
     consent_wording: str,
+    accepted_at: datetime | None = None,
     actor: tuple[str, int | None] | None,
-) -> tuple[RecipientDB, AddressabilityDB, bool]:
-    """Store the subscription and the push opt-in. Returns the person, their
-    address row and whether a consent event was written."""
+) -> tuple[RecipientDB, AddressabilityDB, bool, str]:
+    """Store the subscription and, when it is one, the push opt-in. Returns the
+    person, their address row, whether a consent event was written, and the
+    push consent they now have."""
     from app.recipients.service import _audit_consent
 
     _validate_subscription(endpoint, p256dh, auth)
+    if accepted_at is not None and accepted_at > datetime.now(timezone.utc) + CLOCK_TOLERANCE:
+        raise PushIntakeError(422, "accepted_at is in the future; send the time the visitor accepted")
     person = find_person(db, external_id=external_id, email=email)
     value = {"token": endpoint, "platform": PLATFORM, "p256dh": p256dh, "auth": auth}
 
@@ -154,17 +178,20 @@ def subscribe(
         mine.value = value
         mine.status = "active"
 
-    granted = latest_consent_status(db, person.id, brand_id, channel=CHANNEL, purpose=PURPOSE) == "opted_in"
-    if not granted:
+    status = latest_consent_status(db, person.id, brand_id, channel=CHANNEL, purpose=PURPOSE)
+    record = status != CONSENTING_STATUS and _is_fresh_opt_in(db, person.id, brand_id, accepted_at)
+    if record:
+        status = CONSENTING_STATUS
+        when = f" at {accepted_at.astimezone(timezone.utc).isoformat()}" if accepted_at else ""
         record_consent(
-            db, person.id, "opted_in", brand_id, source=SOURCE, channel=CHANNEL, purpose=PURPOSE,
-            note=f"web push subscription; soft ask accepted: {consent_wording}", commit=False,
+            db, person.id, status, brand_id, source=SOURCE, channel=CHANNEL, purpose=PURPOSE,
+            note=f"web push subscription; soft ask accepted{when}: {consent_wording}", commit=False,
         )
-        _audit_consent(db, actor, person.id, brand_id, status="opted_in", channel=CHANNEL,
+        _audit_consent(db, actor, person.id, brand_id, status=status, channel=CHANNEL,
                        purpose=PURPOSE, source=SOURCE)
     db.commit()
     db.refresh(mine)
-    return person, mine, not granted
+    return person, mine, record, status
 
 
 def unsubscribe(db: Session, *, endpoint: str) -> list[AddressabilityDB]:

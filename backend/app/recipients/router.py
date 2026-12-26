@@ -178,21 +178,23 @@ def subscribe_to_push(
 ):
     """A browser's Web Push subscription, handed in by the website's backend
     (ADR-205 point 1). Stores it as the person's push address and records the
-    push opt-in for the working brand (points 2 and 7). Known people only —
-    see `app/recipients/push.py`."""
+    push opt-in for the working brand (points 2 and 7), after an unsubscribe
+    only when `accepted_at` is later. Known people only — see
+    `app/recipients/push.py`."""
     try:
-        person, address, recorded = push_intake.subscribe(
+        person, address, recorded, consent_status = push_intake.subscribe(
             db, brand_id,
             external_id=payload.external_id, email=payload.email,
             endpoint=payload.subscription.endpoint,
             p256dh=payload.subscription.keys.p256dh, auth=payload.subscription.keys.auth,
-            consent_wording=payload.consent_wording,
+            consent_wording=payload.consent_wording, accepted_at=payload.accepted_at,
             actor=actor_of(request),
         )
     except push_intake.PushIntakeError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail)
     return PushSubscriptionResult(external_id=person.external_id, address_id=address.id,
-                                  status=address.status, consent_recorded=recorded)
+                                  status=address.status, consent_recorded=recorded,
+                                  consent_status=consent_status)
 
 
 @router.post("/push-subscriptions/unsubscribe", response_model=list[PushSubscriptionResult])

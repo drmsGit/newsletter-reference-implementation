@@ -1800,8 +1800,9 @@ export interface paths {
          * Subscribe To Push
          * @description A browser's Web Push subscription, handed in by the website's backend
          *     (ADR-205 point 1). Stores it as the person's push address and records the
-         *     push opt-in for the working brand (points 2 and 7). Known people only —
-         *     see `app/recipients/push.py`.
+         *     push opt-in for the working brand (points 2 and 7), after an unsubscribe
+         *     only when `accepted_at` is later. Known people only — see
+         *     `app/recipients/push.py`.
          */
         post: operations["subscribe_to_push_recipients_push_subscriptions_post"];
         delete?: never;
@@ -6948,6 +6949,8 @@ export interface components {
             subscription: components["schemas"]["PushSubscriptionData"];
             /** Consent Wording */
             consent_wording: string;
+            /** Accepted At */
+            accepted_at?: string | null;
         };
         /**
          * PushSubscriptionData
@@ -6982,6 +6985,8 @@ export interface components {
              * @default false
              */
             consent_recorded: boolean;
+            /** Consent Status */
+            consent_status?: string | null;
         };
         /** PushUnsubscribeRequest */
         PushUnsubscribeRequest: {

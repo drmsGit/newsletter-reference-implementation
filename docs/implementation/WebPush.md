@@ -48,6 +48,14 @@ A subscription is stored as a `push` address: `{"token": <endpoint>, "platform":
 
 The website's backend hands a browser's subscription in through `POST /recipients/push-subscriptions` with an integration credential holding `recipients.push_subscribe` (`backend/app/recipients/push.py`, task-428). That stores the address and the push opt-in. For now this works only for people the platform already knows (task-430). `GET /recipients/push-subscriptions/vapid-public-key` gives the website the key to subscribe with.
 
+The website also sends `accepted_at`: when the visitor accepted the soft ask, with a time zone. Its server saves that time once, at the click, and sends the same time on every repeat. It matters after an unsubscribe:
+
+- Accepted later than the last unsubscribe: the person is opted in again.
+- Accepted earlier, at the same moment, or no time sent: the unsubscribe stands. A person who never unsubscribed can still sign up without a time.
+- More than a minute in the future, or without a time zone: refused, and nothing is stored.
+
+The browser's address and keys are stored in the first two cases. The answer's `consent_status` says whether the person is opted in now, so the website never shows "subscribed" to someone who is not. The time is kept in the consent record, beside the wording (ADR-205 addendum 2026-12-26, task-447).
+
 The send loop calls the adapter once for every live subscription a person has. A push service's 404 or 410 marks that one subscription `expired`.
 
 The keys come from the environment: `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY` and `VAPID_SUBJECT`. `backend/scripts/generate_vapid_keys.py` prints a fresh set. Generate it once: a new pair strands every existing subscription.

@@ -129,11 +129,14 @@ def latest_consent_event(
     channel: str = DEFAULT_CHANNEL,
     purpose: str,
     source: str | None = None,
+    status: str | None = None,
 ) -> ConsentEventDB | None:
     """The newest event for one cell, or None if the cell has never been set.
 
     `source` narrows to one origin — `source="crm"` gives the CRM's last
-    assertion, which is what drift compares against.
+    assertion, which is what drift compares against. `status` narrows to one
+    answer — `status="opted_out"` gives the person's last refusal, which is
+    what a fresh push opt-in has to be later than (task-447).
     """
     q = db.query(ConsentEventDB).filter(
         ConsentEventDB.recipient_id == recipient_id,
@@ -143,6 +146,8 @@ def latest_consent_event(
     )
     if source is not None:
         q = q.filter(ConsentEventDB.source == source)
+    if status is not None:
+        q = q.filter(ConsentEventDB.status == status)
     return q.order_by(
         ConsentEventDB.created_at.desc(), ConsentEventDB.id.desc()
     ).first()
