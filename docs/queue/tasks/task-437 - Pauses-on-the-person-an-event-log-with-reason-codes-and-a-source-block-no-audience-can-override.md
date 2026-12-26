@@ -6,14 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T16:39:36Z'
+updated_date: '2026-12-26T08:51:04Z'
 labels:
   - backend
   - frontend
 milestone: m-2
 dependencies: []
 documentation:
-  - docs/architecture/ADR/ADR-208 — A Pause Is an Event on the Person
-  - With a Reason Code.md
+  - ADR-208
 type: feature
 ordinal: 202270
 ---
@@ -36,4 +36,12 @@ A final-design pass comes first. ADR-208 lists what is not decided, such as how 
 - [ ] #4 A source block keeps the person out of every campaign, and no audience setting can bring them back
 - [ ] #5 After a company-wide refusal, a grant from a CRM sync or import does not take effect, and a fresh opt-in by the person does
 - [ ] #6 One person can be opted out from the recipient page as one audited act
+- [ ] #7 Ending one pause leaves every other pause of that person in place
+- [ ] #8 Only the source or someone allowed to act for it can lift a source block
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26: the user confirmed that each pause ends on its own (ADR-208, addendum of that day). Erasure removes the whole pause log, legal blocks included; nothing is kept to recognise the person later (ADR-154, addendum 2026-12-26).
+<!-- SECTION:NOTES:END -->

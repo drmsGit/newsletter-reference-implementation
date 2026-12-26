@@ -4,13 +4,13 @@ title: A daily clean-up removes old sends, opens, clicks and login-failure recor
 status: To Do
 assignee: []
 created_date: '2026-12-25T16:39:37Z'
+updated_date: '2026-12-26T08:51:05Z'
 labels:
   - backend
 milestone: m-2
 dependencies: []
 documentation:
-  - docs/architecture/ADR/ADR-209 — Catalogue Items Are Archived
-  - and Person-Related Records Are Pruned on a Schedule.md
+  - ADR-209
 type: feature
 ordinal: 202280
 ---
@@ -29,4 +29,13 @@ Watch the unsubscribe links: a token is resolved through its delivery execution,
 - [ ] #2 A daily run removes what is older than its period and records how much it removed
 - [ ] #3 The unsubscribe link of an email whose delivery record was cleaned up still works
 - [ ] #4 Consent proof kept under ADR-154 point 6 is not touched
+- [ ] #5 Before sends are removed their totals (sent, delivered, clicks, unique clickers) are saved per variant and campaign, in the same step
+- [ ] #6 The Results section shows the saved totals of a cleaned-up campaign and says that they are saved totals
+- [ ] #7 The unsubscribe record holds only token, person, brand and channel, lasts as long as the person, and an installation can shorten it
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26: this settles the length the description leaves open. The unsubscribe record is kept as long as the person is in the system, unless the company sets a shorter period. Totals are saved first, without clicks per link (ADR-209, ADR-191 and ADR-196, addenda of that day).
+<!-- SECTION:NOTES:END -->

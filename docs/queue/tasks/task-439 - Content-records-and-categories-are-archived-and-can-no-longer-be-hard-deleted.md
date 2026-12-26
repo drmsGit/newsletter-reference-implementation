@@ -4,15 +4,14 @@ title: Content records and categories are archived, and can no longer be hard-de
 status: To Do
 assignee: []
 created_date: '2026-12-25T16:39:37Z'
-updated_date: '2026-12-25T16:42:19Z'
+updated_date: '2026-12-26T08:51:05Z'
 labels:
   - backend
   - frontend
   - nice-2027
 dependencies: []
 documentation:
-  - docs/architecture/ADR/ADR-209 — Catalogue Items Are Archived
-  - and Person-Related Records Are Pruned on a Schedule.md
+  - ADR-209
 type: feature
 ordinal: 223100
 ---
