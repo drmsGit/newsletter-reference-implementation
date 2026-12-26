@@ -7,7 +7,7 @@ topic:
   - governance
   - content
 created: 2026-07-31
-modified: 2026-12-25
+modified: 2026-12-26
 source:
   - "AI Layer design interview (interview-prep, 2026-07-27 – 31), Cluster 2"
 depends_on:
@@ -369,6 +369,26 @@ Decided by the user on 2026-12-25, when the open decision tasks were gone throug
 **3. The server does not fetch a web address as the source of a draft.** The source stays pasted text, as point 2 of the 2026-10-16 addendum has it. That point said the question needed its own decision; this is it. It can be reopened if a client asks. It would then need limits on addresses, redirects, size and time.
 
 Nothing above changes, and nothing is built.
+
+## Addendum 2026-12-26 — what the subject suggestion is told about decision slots
+
+Decided by the user on 2026-12-26, prompted by Codex's review note doc-49 (`docs/queue/docs/`): a slot without a category filter has no category names to pass on. This makes point 2 of the 2026-12-25 addendum precise.
+
+**1. Three cases, when a manager asks for a subject and preheader.**
+
+- **Only fixed content.** Unchanged: three options from that content.
+- **Fixed and dynamic content.** The subject is about the fixed content. The slots' topics go along as background.
+- **Only dynamic content.** The model gets the topics that can appear, and an optional line from the manager about what the email is about. It offers three options general enough for every reader, never one subject per person.
+
+**2. A slot without a category filter passes on topics it can really show.** An omitted and an empty filter both mean all categories. The model gets at most ten main topics, most common first, from the content the slot could pick in the variant's brand and language. It never gets the installation's whole category list or a real reader's picks, so no recipient data reaches it ([[ADR-144 — AI Data and Model Governance]] point 4).
+
+**3. No topic is promised to everyone.** The model is told not to promise one topic as if every reader gets it.
+
+**4. Nothing to work from means no paid call.** With no fixed content, no possible topic and no line from the manager, the manager gets a clear message. Today `suggest` in `backend/app/ai/tasks/subject_preheader.py` refuses this way whenever no content record is bound to a module, so also for an email made only of slots.
+
+**Left to the final-design pass.** Whether the manager's line alone is enough to make the call, and its maximum length.
+
+**Not built.** The work is queue task-441. Nothing here changes the Decision section above.
 
 ## Related ADRs
 
