@@ -95,8 +95,9 @@ class RecipientSaved(Recipient):
 
 
 class RecipientCreate(BaseModel):
-    # Creating a recipient writes a consent event (source="import"), so it
-    # carries the same requirement as a CRM assertion for the same reason.
+    # The brand a consent sent here is given to (source="import"), and the one
+    # the answer is read for. Required like a CRM assertion's, for the same
+    # reason: a consent record whose brand was assumed is one nobody gave.
     brand_id: int
     external_id: str
     # **`address` + `channel`, not `email`** — a breaking change to this
@@ -122,7 +123,10 @@ class RecipientCreate(BaseModel):
     first_name: _AnyName = None
     last_name: _AnyName = None
     status: str = "active"
-    consent_status: ConsentStatus = ConsentStatus.pending
+    #: Left out or null, the person's consent stays as it is and no consent
+    #: event is written; a new person then has none, which is not a grant
+    #: (task-449). Sent, it needs `recipients.consent` as well.
+    consent_status: ConsentStatus | None = None
 
 
 class ConsentSyncRequest(BaseModel):

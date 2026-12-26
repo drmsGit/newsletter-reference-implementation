@@ -52,8 +52,8 @@ def create_recipient_record(
     A field the platform cannot use or must not store is left out and named in
     `ignored_fields`; the rest, a consent included, is saved (task-446).
 
-    **This route needs two permissions, not one**, and it is the only route in
-    the system that does. The policy table maps it to `recipients.manage`,
+    **This route needs a second permission when consent is sent**, and it is
+    the only route in the system that does. The policy table maps it to `recipients.manage`,
     which is right for creating a contact — but the payload also carries
     `consent_status`, and writing that is `recipients.consent`. ADR-150
     point 5 separates the two precisely so "an integration that only imports
@@ -76,18 +76,21 @@ def create_recipient_record(
     consent-writing route is the expensive kind, which is why it is corrected
     rather than left to age.
     """
-    declared = payload.consent_status.value
-    if declared and principal is not None:
+    declared = payload.consent_status.value if payload.consent_status else None
+    if principal is not None:
         # **On the declared brand, and the body must agree** (task-16) — the
         # rule `/recipients/{external_id}/consent` has kept since ADR-150's
         # 2026-09-20 addendum, which this route never got. It used to check
         # `recipients.consent` with no brand, which meant the union across
         # every brand the caller holds, and then wrote the consent for the
         # body's brand: a caller authorised on brand A could create a
-        # recipient carrying brand B's consent. Only here, because creating a
-        # plain contact is platform-level and must not start requiring a brand.
+        # recipient carrying brand B's consent.
+        #
+        # The brand has to agree without consent too (task-449): the answer
+        # shows the person's consent for the body's brand, and a contacts-only
+        # connection must not read another brand's that way.
         working = working_brand(request)
-        if not has_permission(db, principal, RECIPIENTS_CONSENT, brand_id=working):
+        if declared and not has_permission(db, principal, RECIPIENTS_CONSENT, brand_id=working):
             raise HTTPException(
                 status_code=403,
                 detail=(
@@ -101,8 +104,8 @@ def create_recipient_record(
             raise HTTPException(
                 status_code=409,
                 detail=(
-                    f"This request declares brand {working} and asserts consent "
-                    f"for brand {payload.brand_id}. Refusing rather than choosing "
+                    f"This request declares brand {working}, but its body names "
+                    f"brand {payload.brand_id}. Refusing rather than choosing "
                     "one: a consent record is a compliance record."
                 ),
             )
@@ -116,7 +119,7 @@ def create_recipient_record(
             language=payload.language,
             attributes=payload.attributes,
             status=payload.status,
-            consent_status=payload.consent_status.value,
+            consent_status=declared,
             actor=actor_of(request),     # who, if consent changes (task-340)
             # Only the personal fields the payload sends (task-365): left out
             # means kept, so a sync that does not know them never wipes them.

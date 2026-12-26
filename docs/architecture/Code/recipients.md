@@ -38,7 +38,7 @@ affinity. It deliberately does not try to own contact management.
 - `suppress_recipient(db, recipient_id, reason)` — opt a recipient out from a delivery-feedback signal (hard bounce / spam complaint). Idempotent; deliberately does **not** write the CRM sync log (see invariants). Called by [[providers]]'s webhook handler.
 - `create_recipient_preference` / `list_preferences_for_recipient` — declared (manual) preferences → seed `manual` signal contributions
 
-**Routes** (`/recipients`, tag `recipients`): create/list recipients (a create or update leaves out a field it cannot use or must not store, names it in `ignored_fields` and saves the rest, task-446); get by external id; consent drift; consent sync-log; post a consent update; `POST /push-subscriptions`, `POST /push-subscriptions/unsubscribe` and `GET /push-subscriptions/vapid-public-key`, all behind `recipients.push_subscribe` (brand-scoped), listed above the broad `/recipients/` prefix in `auth/policy.py`.
+**Routes** (`/recipients`, tag `recipients`): create/list recipients (a create or update leaves out a field it cannot use or must not store, names it in `ignored_fields` and saves the rest, task-446; without `consent_status` it leaves consent as it is and needs only `recipients.manage`, task-449); get by external id; consent drift; consent sync-log; post a consent update; `POST /push-subscriptions`, `POST /push-subscriptions/unsubscribe` and `GET /push-subscriptions/vapid-public-key`, all behind `recipients.push_subscribe` (brand-scoped), listed above the broad `/recipients/` prefix in `auth/policy.py`.
 
 ## Data model
 

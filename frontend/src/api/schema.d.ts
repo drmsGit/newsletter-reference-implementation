@@ -1720,8 +1720,8 @@ export interface paths {
          *     A field the platform cannot use or must not store is left out and named in
          *     `ignored_fields`; the rest, a consent included, is saved (task-446).
          *
-         *     **This route needs two permissions, not one**, and it is the only route in
-         *     the system that does. The policy table maps it to `recipients.manage`,
+         *     **This route needs a second permission when consent is sent**, and it is
+         *     the only route in the system that does. The policy table maps it to `recipients.manage`,
          *     which is right for creating a contact — but the payload also carries
          *     `consent_status`, and writing that is `recipients.consent`. ADR-150
          *     point 5 separates the two precisely so "an integration that only imports
@@ -7154,8 +7154,7 @@ export interface components {
              * @default active
              */
             status: string;
-            /** @default pending */
-            consent_status: components["schemas"]["ConsentStatus"];
+            consent_status?: components["schemas"]["ConsentStatus"] | null;
         };
         /** RecipientDecision */
         RecipientDecision: {

@@ -4,7 +4,7 @@ title: 'How-to: connecting a website, a CRM and n8n'
 status: To Do
 assignee: []
 created_date: '2026-12-01T14:10:02Z'
-updated_date: '2026-12-26 12:50'
+updated_date: '2026-12-26 13:01'
 labels:
   - docs
   - nice-2027
@@ -37,4 +37,6 @@ Still to decide with the user, handed over from task-119: what compatibility the
 2026-12-26 (task-447): the push part of the guide has to say that the website saves the time of the visitor's yes once, on its server, sends it as accepted_at on every repeat, and reads consent_status in the answer. docs/implementation/WebPush.md has the rules.
 
 2026-12-26 (task-446): the CRM part of the guide has to say that POST /recipients/ answers 200 with ignored_fields when a value could not be used, so the flow must read it: a wrong gender, a name over 255 characters or a blocked attribute is no longer an error.
+
+2026-12-26 (task-449): the CRM part of the guide has to say that consent_status left out or null changes nothing, that a reset has to be sent as pending, and that a contacts-only connection needs recipients.manage alone.
 <!-- SECTION:NOTES:END -->

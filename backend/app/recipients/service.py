@@ -283,7 +283,7 @@ def create_recipient(
     language: str | None = None,
     attributes: dict | None = None,
     status: str = "active",
-    consent_status: str = ConsentStatus.pending.value,
+    consent_status: str | None = None,
     *,
     actor: tuple[str, int | None] | None = None,
     personal: dict | None = None,
@@ -308,6 +308,10 @@ def create_recipient(
 
     **An unusable field never refuses the call** (task-446): it is left out and
     named in `ignored_fields`, because a consent change may be in the same call.
+
+    **`consent_status=None` says nothing about consent** (task-449), so nothing
+    is written. It defaulted to "pending" once, and an update that changed only
+    a name took an opted-in person out of every audience.
     """
     personal, ignored = clean_personal_fields(personal)
     attributes, blocked = storable_attributes(attributes)
@@ -333,12 +337,13 @@ def create_recipient(
     db.flush()
 
     # Consent is an event, not a field: only write one when this call actually
-    # asserts a different state, so a routine re-sync does not pad the log with
-    # rows saying nothing changed.
+    # asserts a state, and a different one, so a routine re-sync does not pad
+    # the log with rows saying nothing changed.
     # Compared AND written on the same channel. Comparing against email while
     # writing email was self-consistent and wrong; comparing against one
     # channel and writing another would be worse, so both take `channel`.
-    if latest_consent_status(db, recipient.id, brand_id, channel=channel, purpose=MARKETING) != consent_status:
+    if consent_status is not None and consent_status != latest_consent_status(
+            db, recipient.id, brand_id, channel=channel, purpose=MARKETING):
         record_consent(
             db,
             recipient.id,
