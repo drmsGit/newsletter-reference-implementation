@@ -15,10 +15,12 @@ CRM does not own.
 
 What a subscription writes:
   - one `push` address per endpoint, `{"token": endpoint, "platform":
-    "webpush", "p256dh", "auth"}` (ADR-205 point 2). The endpoint is the
-    identity: a repeat updates the keys, an expired row comes back active, and
-    an endpoint another person held moves to this one — the browser now
-    belongs to whoever subscribed in it last.
+    "webpush", "p256dh", "auth"}` (ADR-205 point 2), and `accepted_at` when
+    the website sent it. The endpoint is the identity: a repeat updates the
+    keys. **Who holds the browser, and whether it is on, changes only for a
+    later yes** (ADR-205 addendum 2026-12-26, task-448): then an expired row
+    comes back active, and an endpoint another person held moves to this one.
+    Without a time a repeat looks like a new sign-up, so the last one wins.
   - a (brand, push, marketing) opt-in, source `web_push`, only when the latest
     push consent for the brand is not already a grant: a second device is a
     new address, not a new consent. The proof is the event's time, the audit
@@ -28,7 +30,7 @@ What a subscription writes:
     (`accepted_at`; ADR-205 addendum 2026-12-26, task-447). A website repeats a
     subscription when a reply is lost or the browser's keys change, and a
     repeat carries the old time, so it cannot undo an unsubscribe. No time, or
-    the same moment, leaves the refusal standing. The address is stored either
+    the same moment, leaves the refusal standing. The keys are stored either
     way.
 
 An unsubscribe marks that address expired and writes no opt-out: the person's
@@ -138,6 +140,20 @@ def _is_fresh_opt_in(db: Session, recipient_id: int, brand_id: int, accepted_at:
     return accepted_at is not None and accepted_at > refusal.created_at
 
 
+def _accepted(row: AddressabilityDB) -> datetime | None:
+    """When this row's person said yes in this browser, if the website said."""
+    stored = (row.value or {}).get("accepted_at")
+    return datetime.fromisoformat(stored) if stored else None
+
+
+def _takes_browser(rows: list[AddressabilityDB], accepted_at: datetime | None) -> bool:
+    """Whether this yes is later than every yes known for the browser. A time
+    that is missing on either side proves nothing, and the last one wins."""
+    if accepted_at is None:
+        return True
+    return all(known is None or accepted_at > known for known in map(_accepted, rows))
+
+
 def subscribe(
     db: Session,
     brand_id: int,
@@ -162,20 +178,27 @@ def subscribe(
     person = find_person(db, external_id=external_id, email=email)
     value = {"token": endpoint, "platform": PLATFORM, "p256dh": p256dh, "auth": auth}
 
-    mine = None
-    for row in _rows_for_endpoint(db, endpoint):
-        if row.recipient_id == person.id:
-            mine = row
-        elif row.status == "active":
-            # The browser subscribed for someone else now. Marked, not
-            # deleted, so what was addressable when stays readable
-            # (ADR-163 point 2).
-            row.status = "invalid"
+    rows = _rows_for_endpoint(db, endpoint)
+    mine = next((row for row in rows if row.recipient_id == person.id), None)
+    takes = _takes_browser(rows, accepted_at)
+    newest = max((t for t in (accepted_at, _accepted(mine) if mine else None) if t), default=None)
+    if newest:
+        value["accepted_at"] = newest.astimezone(timezone.utc).isoformat()
     if mine is None:
-        mine = AddressabilityDB(recipient_id=person.id, channel=CHANNEL, value=value, status="active")
+        # Somebody said yes in this browser after them: the row records that it
+        # was theirs once, and is never sent to.
+        mine = AddressabilityDB(recipient_id=person.id, channel=CHANNEL, value=value, status="invalid")
         db.add(mine)
-    else:
-        mine.value = value
+    mine.value = value
+    # Not taking it leaves every status alone, so the holder's own older repeat
+    # updates the keys and costs them nothing.
+    if takes:
+        for row in rows:
+            if row is not mine and row.status == "active":
+                # The browser subscribed for someone else now. Marked, not
+                # deleted, so what was addressable when stays readable
+                # (ADR-163 point 2).
+                row.status = "invalid"
         mine.status = "active"
 
     status = latest_consent_status(db, person.id, brand_id, channel=CHANNEL, purpose=PURPOSE)

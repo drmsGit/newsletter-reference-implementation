@@ -158,6 +158,27 @@ Decided by the user on 2026-12-26, prompted by Codex's review note doc-47.
 
 Not built. The build is task-447.
 
+## Addendum 2026-12-26 — only a later yes moves a browser or turns it back on
+
+Decided by the user on 2026-12-26 (task-448).
+
+**The problem.** A website repeats an old subscription. If a second person has since subscribed in that browser, it goes back to the first person, whose notifications then appear for whoever uses it. If the person had turned the browser off, it comes back on. The addendum above does not cover this, because it stores the address in every case. Both were reproduced on 2026-12-26 in the test database.
+
+**The rule.**
+
+- **The time of the visitor's yes (`accepted_at`) is kept in the address value,** beside the keys. This needs no migration.
+- **Another person's browser moves only for a yes later than every yes known for that browser.** Otherwise it stays where it is. The person named in the request gets a row marked `invalid`, and the answer shows that status.
+- **A browser that was turned off (`expired`) comes back for the same person only with a later yes.** The same holds after a push service's 404 or 410 (point 5), which sets the same status.
+- **The current holder's own repeat** updates the keys, and the stored time if it is newer. It changes nothing else.
+- **No time sent, or none stored:** the last subscription wins, as before. Without a time, a repeat cannot be told from a new sign-up. Leaving the browser with the first person was considered and not chosen: the second person would get nothing and keep seeing the first one's notifications.
+- **Consent is decided separately,** by the addendum above.
+
+**What this changes.** Point 2 says a repeat subscribe "updates the row's keys and sets it `active`". That no longer holds for an older yes, so the addendum above no longer holds where it calls point 2's rule unchanged. Its sentence "The browser's address and keys are updated in every case except the error" still holds for the keys, but not for who holds the browser or whether it is on.
+
+**Consequence.** Rows stored before this have no time, so one repeat can still move them or turn them back on.
+
+Built with task-448.
+
 ## Related ADRs
 
 ### Depends On

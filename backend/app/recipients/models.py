@@ -331,7 +331,9 @@ class PushSubscribeRequest(BaseModel):
     consent_wording: str = Field(min_length=1, max_length=200)
     #: When the visitor accepted that soft ask, with a time zone. Save it once,
     #: at the click, and send the same time on every repeat: after an
-    #: unsubscribe only a later time opts the person in again (task-447).
+    #: unsubscribe only a later time opts the person in again (task-447), and
+    #: only a later time moves a browser to this person or turns it back on
+    #: (task-448).
     #: Without it a first sign-up works and an earlier unsubscribe stands.
     accepted_at: AwareDatetime | None = None
 
@@ -343,6 +345,9 @@ class PushUnsubscribeRequest(BaseModel):
 class PushSubscriptionResult(BaseModel):
     external_id: str
     address_id: int
+    #: "active": this person gets pushes in this browser, given their consent.
+    #: After a subscribe, "expired" means it was turned off after this yes, and
+    #: "invalid" that somebody else said yes in it later (task-448).
     status: str
     #: False when the latest push opt-in for this brand was already a grant (a
     #: second device is a new address, not a new consent), and when an earlier

@@ -26,7 +26,7 @@ affinity. It deliberately does not try to own contact management.
 - `backend/app/recipients/db_models.py` — `RecipientDB`, `ConsentSyncLogDB`, **and `SignalContributionDB`** (the signal table lives here — its *logic* lives in [[insight]])
 - `backend/app/recipients/service.py` — recipient CRUD, consent sync + drift detection, `recipient_top_score`
 - `backend/app/recipients/router.py` — the `/recipients/*` JSON endpoints
-- `backend/app/recipients/push.py` — Web Push intake (ADR-205 points 1, 2, 7; task-428): a browser subscription handed in server to server becomes a `push` address plus a push opt-in, for a known person only; after an opt-out only when `accepted_at` is later than it (task-447)
+- `backend/app/recipients/push.py` — Web Push intake (ADR-205 points 1, 2, 7; task-428): a browser subscription handed in server to server becomes a `push` address plus a push opt-in, for a known person only; after an opt-out only when `accepted_at` is later than it (task-447); a browser changes hands or comes back on only for a later yes too (task-448)
 - Exposes `CONSENTING_STATUS` (= `"opted_in"`) — the single constant every consent gate imports
 
 ## Public surface

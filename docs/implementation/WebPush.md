@@ -44,7 +44,7 @@ Rejected as a business decision, not a technical one: no app store, no APNs or F
 
 The adapter is `backend/app/delivery/providers/webpush.py`. It declares channel `push` and platform `webpush`, so APNs and FCM tokens on the same channel are never handed to it.
 
-A subscription is stored as a `push` address: `{"token": <endpoint>, "platform": "webpush", "p256dh": …, "auth": …}`.
+A subscription is stored as a `push` address: `{"token": <endpoint>, "platform": "webpush", "p256dh": …, "auth": …}`, with `accepted_at` when the website sent it.
 
 The website's backend hands a browser's subscription in through `POST /recipients/push-subscriptions` with an integration credential holding `recipients.push_subscribe` (`backend/app/recipients/push.py`, task-428). That stores the address and the push opt-in. For now this works only for people the platform already knows (task-430). `GET /recipients/push-subscriptions/vapid-public-key` gives the website the key to subscribe with.
 
@@ -54,7 +54,9 @@ The website also sends `accepted_at`: when the visitor accepted the soft ask, wi
 - Accepted earlier, at the same moment, or no time sent: the unsubscribe stands. A person who never unsubscribed can still sign up without a time.
 - More than a minute in the future, or without a time zone: refused, and nothing is stored.
 
-The browser's address and keys are stored in the first two cases. The answer's `consent_status` says whether the person is opted in now, so the website never shows "subscribed" to someone who is not. The time is kept in the consent record, beside the wording (ADR-205 addendum 2026-12-26, task-447).
+The same time decides who has a browser and whether it is on (task-448). Only a later yes moves a browser from one person to another, or turns it back on after it was turned off. An older one updates the keys and nothing else. If no time is sent, the last sign-up wins, so a website should always send it. The answer's `status` is `active` when the browser is this person's and on.
+
+The keys are stored in the first two cases. The answer's `consent_status` says whether the person is opted in now, so the website never shows "subscribed" to someone who is not. The time is kept in the consent record, beside the wording (ADR-205 addendum 2026-12-26, task-447).
 
 The send loop calls the adapter once for every live subscription a person has. A push service's 404 or 410 marks that one subscription `expired`.
 

@@ -249,6 +249,111 @@ def test_a_time_in_the_future_or_without_a_zone_is_refused_and_stores_nothing(db
     assert skewed.status_code == 200, "a clock half a minute ahead is tolerated"
 
 
+# --- who holds a browser, and whether it is on (task-448; ADR-205 addendum
+# 2026-12-26): only a later yes changes either ---
+
+T0 = datetime(2026, 12, 20, 10, 0, tzinfo=timezone.utc)
+
+
+def _at(minutes):
+    return (T0 + timedelta(minutes=minutes)).isoformat()
+
+
+def _states(db, *people):
+    return [[r.status for r in _push_rows(db, person)] for person in people]
+
+
+def _turn_off(headers, subscription):
+    client.post(f"{URL}/unsubscribe", json={"endpoint": subscription["endpoint"]}, headers=headers)
+
+
+def test_repeating_the_first_persons_sign_up_leaves_the_browser_with_the_second(db):
+    anna, ben, browser = _person(db), _person(db), _subscription()
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        _subscribe(headers, external_id=anna.external_id, subscription=browser, accepted_at=_at(0))
+        _subscribe(headers, external_id=ben.external_id, subscription=browser, accepted_at=_at(5))
+        again = _subscribe(headers, external_id=anna.external_id, subscription=browser, accepted_at=_at(0))
+    assert (again.status_code, again.json()["status"]) == (200, "invalid"), "the answer says it is not hers"
+    assert _states(db, anna, ben) == [["invalid"], ["active"]]
+
+
+@pytest.mark.parametrize("minutes", [0, 5], ids=["earlier", "the same moment"])
+def test_a_sign_up_that_arrives_late_does_not_take_the_browser(db, minutes):
+    anna, ben, browser = _person(db), _person(db), _subscription()
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        _subscribe(headers, external_id=ben.external_id, subscription=browser, accepted_at=_at(5))
+        late = _subscribe(headers, external_id=anna.external_id, subscription=browser, accepted_at=_at(minutes))
+        assert _states(db, anna, ben) == [["invalid"], ["active"]]
+        _turn_off(headers, browser)
+        _subscribe(headers, external_id=anna.external_id, subscription=browser, accepted_at=_at(minutes))
+    assert late.json()["consent_recorded"] is True, "her yes counts, for her other browsers"
+    assert _states(db, anna, ben) == [["invalid"], ["expired"]], "nor once he has turned it off"
+
+
+def test_a_later_yes_moves_the_browser_back(db):
+    anna, ben, browser = _person(db), _person(db), _subscription()
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        for person, minutes in ((anna, 0), (ben, 5), (anna, 10)):
+            _subscribe(headers, external_id=person.external_id, subscription=browser, accepted_at=_at(minutes))
+        assert _states(db, anna, ben) == [["active"], ["invalid"]]
+        _subscribe(headers, external_id=ben.external_id, subscription=browser, accepted_at=_at(5))
+    assert _states(db, anna, ben) == [["active"], ["invalid"]]
+
+
+def test_a_browser_turned_off_comes_back_only_for_a_later_yes(db):
+    person, browser = _person(db), _subscription()
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        _subscribe(headers, external_id=person.external_id, subscription=browser, accepted_at=_at(0))
+        _turn_off(headers, browser)
+        fresh = _subscription(browser["endpoint"])
+        repeated = _subscribe(headers, external_id=person.external_id, subscription=fresh, accepted_at=_at(0))
+        [row] = _push_rows(db, person)
+        assert (repeated.json()["status"], row.status) == ("expired", "expired")
+        assert row.value["p256dh"] == fresh["keys"]["p256dh"], "the keys are updated anyway"
+        _subscribe(headers, external_id=person.external_id, subscription=browser, accepted_at=_at(5))
+    assert _states(db, person) == [["active"]]
+
+
+def test_a_browser_stored_without_a_time_moves_to_a_yes_that_has_one(db):
+    anna, ben, browser = _person(db), _person(db), _subscription()
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        _subscribe(headers, external_id=anna.external_id, subscription=browser)
+        _subscribe(headers, external_id=ben.external_id, subscription=browser, accepted_at=_at(5))
+    assert _states(db, anna, ben) == [["invalid"], ["active"]]
+
+
+def test_moving_on_keeps_the_record_that_the_first_person_turned_it_off(db):
+    anna, ben, browser = _person(db), _person(db), _subscription()
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        _subscribe(headers, external_id=anna.external_id, subscription=browser, accepted_at=_at(0))
+        _turn_off(headers, browser)
+        _subscribe(headers, external_id=ben.external_id, subscription=browser, accepted_at=_at(5))
+    assert _states(db, anna, ben) == [["expired"], ["active"]]
+
+
+def test_an_older_or_timeless_repeat_by_the_holder_keeps_the_newest_yes(db):
+    person, browser = _person(db), _subscription()
+    fresh = _subscription(browser["endpoint"])
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        _subscribe(headers, external_id=person.external_id, subscription=browser, accepted_at=_at(5))
+        _subscribe(headers, external_id=person.external_id, subscription=browser, accepted_at=_at(0))
+        _subscribe(headers, external_id=person.external_id, subscription=fresh)
+    [row] = _push_rows(db, person)
+    assert (row.status, row.value["p256dh"]) == ("active", fresh["keys"]["p256dh"])
+    assert datetime.fromisoformat(row.value["accepted_at"]) == T0 + timedelta(minutes=5)
+
+
+def test_without_a_time_the_last_sign_up_wins_and_the_holder_can_repeat_it(db):
+    anna, ben, browser = _person(db), _person(db), _subscription()
+    with machine([RECIPIENTS_PUSH_SUBSCRIBE]) as headers:
+        _subscribe(headers, external_id=ben.external_id, subscription=browser, accepted_at=_at(5))
+        _subscribe(headers, external_id=anna.external_id, subscription=browser)
+        assert _states(db, anna, ben) == [["active"], ["invalid"]]
+        # Hers already, so an older time takes nothing away from her.
+        _subscribe(headers, external_id=anna.external_id, subscription=browser, accepted_at=_at(0))
+    assert _states(db, anna, ben) == [["active"], ["invalid"]]
+
+
 def test_unsubscribe_expires_the_address_and_writes_no_opt_out(db):
     person = _person(db)
     subscription, phone = _subscription(), _subscription()
