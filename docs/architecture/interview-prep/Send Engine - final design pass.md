@@ -58,9 +58,8 @@ engine serves all three, by settings and server size.
    same key with the same content returns the first answer and sends nothing
    again, and with different content it is refused. Postmark's API pages mention
    no such key.
-3. A worker dies: does another take over its portion by itself, or does a person
-   release it as today (ADR-192)?
-   *Suggested:* another takes over by itself. ADR-192 asks for a person because no
+3. ~~A worker dies: who takes over its portion?~~ **Decided 2026-12-26, with the
+   user: another worker, by itself.** ADR-192 needs a dated addendum. It asks for a person because no
    timeout can tell slow from dead. A worker that holds a database lock on its
    portion settles that: PostgreSQL drops the lock when the worker's connection
    ends. Whoever was sent to stays sent, whoever was being handed over becomes
@@ -68,6 +67,12 @@ engine serves all three, by settings and server size.
    go on, because it has to save before each call. The release by a person stays
    for a send that stands still for another reason.
 4. Can a person stop a running send?
+   *Suggested:* yes. Each worker finishes the batch it is handing over, then
+   nothing more goes out. The send reads "stopped" with how many were reached. A
+   person can continue it, which checks audience and consent again and skips
+   everyone already sent to, or leave it. The content cannot be changed in
+   between: what was approved is what is sent (ADR-183), so a corrected mail is a
+   new send. Whoever may start a send may stop it; both are written to the audit.
 5. What do callers read after "accepted", and what happens to those that read the
    outcome from the answer today (approvals, process-due, task-413)?
 6. Which parts may a company change: settings, server, provider adapter, and what
