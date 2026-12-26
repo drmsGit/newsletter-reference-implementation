@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-26 14:38'
+updated_date: '2026-12-26 14:54'
 labels:
   - needs-adr
   - backend
@@ -29,5 +29,7 @@ Migrated 2026-09-27 from `docs/backlog.md` line 455, section "Needs ADR", positi
 
 2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
 
-2026-12-26: task-363 measured the present send loop. Correct under timeouts, retries, provider failures and a killed process. About 30 to 100 ms of our own work per person plus the provider's time, so 1000 people take about 4 to 5 minutes with an assumed 200 ms provider. More than 15 sends at once exhaust the database connections and block the whole app. Not needed for the pilot; the numbers are in task-363.
+2026-12-26: task-363 measured the present send loop. Correct under timeouts, retries, provider failures and a killed process. About 30 to 100 ms of our own work per person plus the provider's time, so 1000 people take about 4 to 5 minutes with an assumed 200 ms provider. More than 15 sends at once exhaust the database connections and block the whole app. The numbers are in task-363.
+
+2026-12-26, corrected after the user's question about a company sending 1 million emails on Sunday at 8:00. task-363's "not needed now" holds only for small sends. By calculation from its numbers, with an assumed 200 ms provider: one million people take about 2.7 to 3.5 days, and with an instant provider still about 8 to 28 hours, because one process handles one person after another. The send cap of 1000 refuses such a send anyway. Finishing in one hour means about 280 people a second, so roughly 8 to 28 people prepared in parallel, plus the provider's batch call and its own rate limit. That is this task: sending as a background job, in parallel and in batches, with the caller answered at once. A limit on how many sends run at the same time protects the app and does nothing for a large send.
 <!-- SECTION:NOTES:END -->
