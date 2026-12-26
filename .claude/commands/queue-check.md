@@ -16,14 +16,14 @@ It checks, mechanically:
 
 ## Step 2 — report
 Group the output by kind rather than pasting it. For each error, name the task and the one-line CLI fix. For example:
-- `backlog task complete task-N` for a Done task left in `tasks/`
+- `python3 .claude/scripts/task_complete.py task-N` for a Done task left in `tasks/`
 - `backlog task edit task-N --labels …` for a wrong label
 
 Keep the `INFO` list of Parked tasks to one line; it is a reminder, not a finding.
 
 ## Step 3 — fix only with the user's go-ahead
 Offer the fixes; apply none until the user says which. Then:
-- **Use the `backlog` CLI, never edit a task file by hand.** The Backlog.md block in `CLAUDE.md` says so, and a status edit alone leaves a Done task in `tasks/`. Use `backlog task complete`.
+- **Use the `backlog` CLI, never edit a task file by hand.** The Backlog.md block in `CLAUDE.md` says so, and a status edit alone leaves a Done task in `tasks/`. Set the status with the CLI, then move the file with `.claude/scripts/task_complete.py`, the one exception (the CLI removed `task complete`).
 - **Never change an ordinal or a priority to make a check pass.** Order is a record of the user's decisions. A duplicate ordinal is reported and the user picks which task goes first.
 - **Never rewrite a description.** Descriptions are the original entries, verbatim. A broken wikilink inside one is reported; whether to fix the text is the user's call.
 - Stage by path (`git add docs/queue`), never `git add -A`.

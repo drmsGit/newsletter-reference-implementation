@@ -118,7 +118,7 @@ def check(repo):
         # Folder agrees with status.
         if open_task and status == "Done":
             errors.append(f"{name(t)}: status Done but still in tasks/ — "
-                          f"close with `backlog task complete {t['id']}`")
+                          f"move with `python3 .claude/scripts/task_complete.py {t['id']}`")
         if t["folder"] == "completed" and status != "Done":
             errors.append(f"{name(t)}: in completed/ with status '{status}'")
 
