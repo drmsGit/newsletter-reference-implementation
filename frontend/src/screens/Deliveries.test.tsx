@@ -146,6 +146,25 @@ describe('a send in detail', () => {
     expect(links[0]).toHaveAttribute('href', '/deliveries/4/executions/11')
   })
 
+  it.each([
+    // ADR-213: starting a send only queues it.
+    ['queued', null, 'Accepted. It waits for its turn and then goes out.'],
+    // Nobody was mailed, and the server says why in words.
+    ['failed', 'The audience has grown to 12 people.', 'The audience has grown to 12 people.'],
+  ])('says what a %s send is waiting for or ended in', async (status, outcome_reason, says) => {
+    stubFetch({
+      'GET /delivery/send-instances/4': () => jsonResponse({ ...A_SEND, status, outcome_reason, execution_count: 0, exclusions_by_stage: {} }),
+      'GET /delivery/send-instances/4/executions': () => jsonResponse(page([])),
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/deliveries/:id" element={<DeliveryDetail />} />
+      </Routes>,
+      { route: '/deliveries/4' },
+    )
+    expect(await screen.findByText(says)).toBeInTheDocument()
+  })
+
   it("answers another brand's send as absent", async () => {
     stubFetch({
       'GET /delivery/send-instances/4': () => jsonResponse({ detail: 'not found' }, 404),

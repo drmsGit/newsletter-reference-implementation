@@ -1,10 +1,10 @@
 ---
 id: TASK-411
-title: Erasing a person, built to the deletion policy task-136 sets
+title: 'Erasing a person, built to the deletion policy task-136 sets'
 status: To Do
 assignee: []
 created_date: '2026-12-01T14:10:01Z'
-updated_date: '2026-12-26T08:51:06Z'
+updated_date: '2026-12-26 21:03'
 labels:
   - backend
 milestone: m-2
@@ -40,4 +40,6 @@ Roadmap 2027, tier A, opened 2026-12-01. The own website will hold real subscrib
 2026-12-25: task-136 is decided (ADR-209 and the ADR-154 addendum of that day). Personal texts in delivery_record["personal"] are always cleared, also under ADR-154's documented variation. The pause log of task-437 is one more place erasure must reach.
 
 2026-12-26: erasure keeps nothing to recognise the person by. If the CRM supplies them again, they arrive as a new person (ADR-154, addendum of that day).
+
+2026-12-26 (from task-127.2): delivery_executions.address_key holds an unsalted SHA-256 of the address a send went to, so that two people sharing one address get one mail. It is personal data on a row ADR-154 describes as holding internal ids only. It is needed until the send can no longer be retried. Cover it here: clear it when history is kept without the person, and with old sends.
 <!-- SECTION:NOTES:END -->

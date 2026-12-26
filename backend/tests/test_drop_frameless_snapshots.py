@@ -43,6 +43,8 @@ def test_every_foreign_key_into_the_dropped_tables_is_handled():
         "send_instances.snapshot_id", "content_overrides.send_instance_id",
         "delivery_executions.send_instance_id", "engagement_events.delivery_execution_id",
         "signal_contributions.event_id", "consent_events.delivery_execution_id",
+        # Goes with its send in the database itself (ON DELETE CASCADE, migration 0054).
+        "send_portions.send_instance_id",
     }, f"a foreign key appeared that the drop script does not handle: {found}"
 
 

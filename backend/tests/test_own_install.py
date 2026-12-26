@@ -25,7 +25,7 @@ def _service(text: str, name: str) -> str:
 
 def test_caddy_is_the_only_way_in():
     platform = PLATFORM.read_text()
-    for name in ("app", "postgres", "scheduler"):
+    for name in ("app", "worker", "postgres", "scheduler"):
         assert "ports:" not in _service(platform, name), name
     assert "ports:" in _service(platform, "caddy")
     assert "ports:" not in TWENTY.read_text()
@@ -33,6 +33,25 @@ def test_caddy_is_the_only_way_in():
 
 def test_a_real_install_starts_without_the_demo_records():
     assert 'SEED_DEMO_CONTENT: "off"' in _service(PLATFORM.read_text(), "app")
+
+
+def test_the_send_workers_run_beside_the_app_from_the_same_image():
+    platform = PLATFORM.read_text()
+    app, worker = _service(platform, "app"), _service(platform, "worker")
+    image = re.search(r"image: (\S+)", app).group(1)
+    assert f"image: {image}" in worker, "another version would send with other code"
+    assert '["python", "-m", "app.send_worker"]' in worker
+    # The unsubscribe link and the sender come from these; missing, a mail would
+    # carry the development address.
+    for name in ("PUBLIC_BASE_URL", "RESEND_FROM", "SEND_WORKERS"):
+        assert f"{name}:" in worker, name
+    for secret in ("DATABASE_URL", "RESEND_API_KEY"):
+        assert f"- {secret}\n" in worker and f"{secret}:" not in worker, secret
+    for not_needed in ("RESEND_WEBHOOK_SECRET", "ANTHROPIC_API_KEY"):
+        assert not_needed not in worker, not_needed
+    # The image's health check asks a port the worker does not open.
+    assert "disable: true" in worker
+    assert re.search(r"^SEND_WORKERS=\d+$", (ROOT / "env.example").read_text(), re.M)
 
 
 def test_the_platforms_secrets_are_files_never_settings():

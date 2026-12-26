@@ -413,13 +413,16 @@ function Reachable({ groupId, channel }: { groupId: number; channel: string }) {
 }
 
 /**
- * What a send's outcome says, the same right after "Send" and on a page opened
- * later: "Sent" only when it was (task-323's contract, task-382). The server's
- * outcomes are sent, partial_failed, failed and no_recipients (`FireResult`);
+ * What a send's status says, the same right after "Send" and on a page opened
+ * later: "Sent" only when it was (task-323's contract, task-382). Starting a
+ * send answers queued (`FireResult`, ADR-213); its outcomes are sent,
+ * partial_failed, failed and no_recipients;
  * any other status is named as it is.
  */
 function outcome(status: string): string {
   switch (status) {
+    case 'queued':
+      return 'Accepted. The send goes out now; open the delivery to see how far it is.'
     case 'sent':
       return 'Sent.'
     case 'partial_failed':

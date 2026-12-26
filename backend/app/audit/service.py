@@ -145,6 +145,8 @@ APPROVAL_FAILED = "approval.failed"
 APPROVAL_WITHDRAWN = "approval.withdrawn"
 # What a granted held action did, written by the action through ActionResult.
 SEND_FIRED = "send.fired"
+#: A send the workers ended, and how (ADR-213). Who started it is `send.fired`.
+SEND_FINISHED = "send.finished"
 #: A consent change made by a person or an integration (task-340): who changed
 #: it. The change itself is the consent event; this says who made it.
 CONSENT_RECORDED = "consent.recorded"

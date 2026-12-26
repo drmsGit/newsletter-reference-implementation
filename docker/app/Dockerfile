@@ -53,5 +53,6 @@ HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 # One process, as the deployment page says: the platform has no scheduler of
-# its own, and startup work runs at import in every process.
+# its own, and startup work runs at import in every process. The send workers
+# run from this image too, with `python -m app.send_worker` (ADR-213).
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

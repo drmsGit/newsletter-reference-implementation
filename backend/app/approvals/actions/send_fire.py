@@ -164,7 +164,9 @@ def describe(db: Session, payload: dict, *, brand_id: int) -> ActionDescription:
         if is_frame(snapshot.render_context) and (refusal := profile_refusal(snapshot.render_context)):
             blocked_reason = refusal
 
-    if send_instance.status in ("sending", "sent"):
+    from app.delivery.service import UNDER_WAY
+
+    if send_instance.status in UNDER_WAY:
         # Not a warning: `send_send_instance` refuses this outright, so
         # approving can only produce a failed request. Saying so and disabling
         # the button is more honest than letting somebody find out by clicking.
@@ -223,10 +225,15 @@ def describe(db: Session, payload: dict, *, brand_id: int) -> ActionDescription:
 def said(status: str, send_instance: SendInstanceDB | None) -> str:
     """A send's outcome in words, the status first: "Partial failed: 940
     delivered, 60 failed, 0 excluded." One wording for what the approval
-    reported when it ran and what the history shows now (task-338)."""
+    reported when it ran and what the history shows now (task-338). A send still
+    waiting for a worker has no numbers yet (ADR-213)."""
     head = status.replace("_", " ").capitalize()
     if send_instance is None:
         return head + "."
+    if status == "queued":
+        return "Accepted: the send is waiting for its turn."
+    if status == "sending":
+        return "Sending: it is going out now."
     return (f"{head}: {send_instance.sent_count} delivered, {send_instance.failed_count} failed, "
             f"{send_instance.excluded_count} excluded.")
 
@@ -244,22 +251,24 @@ def outcome(db: Session, send_instance_id: int, *, brand_id: int) -> str | None:
 def execute(
     db: Session, payload: dict, *, choice: dict | None = None, brand_id: int,
 ) -> ActionResult:
-    """Approving is what sends it (ADR-142 §4).
+    """Approving is what starts it (ADR-142 §4): the send is accepted here and
+    goes out through the workers (ADR-213), so the approval is complete once it
+    is queued.
 
-    `send_send_instance` takes its own row lock and refuses an instance that is
+    `accept_send` takes its own row lock and refuses an instance that is
     already sending or sent, so a double approval cannot double-send. That guard
     existing is **not** a reason for the approvals service to skip its own lock:
     the next action to be written may well have no such protection, and a lock
     that only works because of what it happens to call is not a lock.
     """
-    from app.delivery.service import send_send_instance
+    from app.delivery.service import accept_send
 
     send_instance_id = payload.get("send_instance_id")
     if not send_instance_id:
         return ActionResult(ok=False, message="this request names no send")
 
     try:
-        outcome = send_send_instance(db, send_instance_id, brand_id=brand_id)
+        accepted = accept_send(db, send_instance_id, brand_id=brand_id)
     except ValueError as refusal:
         # A clean refusal from the send path — already sent, snapshot missing,
         # audience unresolvable. Not an exception the approver caused, so it is
@@ -271,9 +280,38 @@ def execute(
     ).first()
     return ActionResult(
         ok=True,
-        # The outcome first, never an assumed "Sent" (task-323): a run in which
-        # every delivery failed is a run that completed, not a success.
-        message=said(outcome, send_instance),
+        # Never an assumed "Sent" (task-323): nobody has been mailed yet.
+        message=said(accepted, send_instance),
         audit_action=audit.SEND_FIRED,
         audit_detail={"send_instance_id": send_instance_id},
     )
+
+
+def hold_for_size(db: Session, send_id: int, size: int, ceiling: int, integration_id: int | None,
+                  brand_id: int) -> int | None:
+    """Hold one send for a person, as the fire route would (ADR-142 §4): a due
+    one, or one whose audience grew before it began (ADR-213). The same action,
+    inbox and history. A send already held is left as it is."""
+    from app.approvals import service as approvals
+    from app.audit.service import ACTOR_INTEGRATION
+
+    payload = {"send_instance_id": send_id, "held_for_size": {"recipients": size, "ceiling": ceiling}}
+    try:
+        approvals.request_approval(
+            db, "send.fire_send_instance", payload=payload,
+            summary=held_summary(summarise(db, send_id, brand_id=brand_id), payload),
+            requested_by_type=ACTOR_INTEGRATION, requested_by_id=integration_id,
+            brand_id=brand_id, subject_id=send_id,
+        )
+    except approvals.DuplicateRequest:
+        db.rollback()
+    return send_id
+
+
+def held_summary(summary: str, payload: dict) -> str:
+    """The inbox line, saying when a send was held for its size (task-341)."""
+    size = (payload or {}).get("held_for_size")
+    if not size:
+        return summary
+    return (f"{summary} — held for its size: {size['recipients']} recipients, above this "
+            f"integration's unattended limit of {size['ceiling']}")

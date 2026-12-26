@@ -3,10 +3,11 @@
 *How to get a newsletter to 10,000, 500,000 or over a million people in the time you
 need: what limits the speed, how the standard engine works, and what you can change.*
 
-> **Not built yet** (as of 2026-12-26). The standard engine described here is
-> decided and being built under task-127. Until then the platform mails one person
-> after another, which is fine for a few thousand people and takes days for a
-> million. The speeds below are estimates; see "Where the figures come from".
+> **Partly built** (as of 2026-12-26). The queue and the workers run. Handing mails
+> over in batches, stopping and continuing a send, and a highest speed are still
+> being built under task-127. Until batches are in, each worker mails one person
+> after another, so the times below are not reached yet. They are estimates; see
+> "Where the figures come from".
 
 ## In short
 
@@ -100,6 +101,12 @@ Queue in the database ── the audience, split into portions
 - **A running send can be stopped and continued.** Workers finish the batch in hand.
   Mails already handed to the provider cannot be called back.
 - **If a worker crashes, another takes over.**
+- **Without a running worker nothing goes out.** Sends are accepted and wait.
+- **Several sends run alongside each other.** The workers take turns, so a small
+  send does not wait for a large one. There are no priorities, and the sends share
+  the speed.
+- **If the audience has grown over your limit by the time it starts, nobody is
+  mailed,** and the send says why.
 
 - **Each different mail is built once.** A million people do not get a million
   different mails: with one personalised block and 50 items to choose from, there
@@ -125,6 +132,16 @@ Cheapest first. Stop as soon as it is fast enough.
 | **2. Server** | More or dedicated cores; workers on a second server with the same database | The server is the slowest part |
 | **3. Provider** | A higher limit on request; another provider, connected through its own adapter ([how to](how-to-swap-send-provider.md)) | The provider is the slowest part |
 | **4. The engine itself** | Prepare mails beforehand; another queue | Only when 1 to 3 are not enough |
+
+**How many workers?** `SEND_WORKERS`, 2 unless you set it. Start with the number of
+processor cores minus one or two for the website and the database. If you regularly
+have several large sends at the same time, plan the workers for their sum: two sends
+of 500,000 take as long as one of a million.
+
+**Workers need a direct connection to the database.** A connection pooler in
+between (PgBouncer, or a hosted database's "pooled" address) must be in session
+mode, not transaction mode. The lock that stops two workers from mailing the same
+people belongs to one connection.
 
 **Set the largest allowed audience yourself.** It protects you from mailing everyone
 by mistake. The 1,000 in this repository is a value for development.
@@ -158,7 +175,7 @@ You do not have to prepare for every case, but you should know them.
 |---|---|---|
 | **The connection breaks during a call** | Mails go out in batches, so one lost answer leaves a whole batch (100 with Resend, 500 with Postmark) of people who may or may not have received the mail | Ask your provider for a unique key per call. With it, the engine repeats the call safely. Without it, these people are marked "uncertain" and not mailed again |
 | **A worker crashes** | Another takes over. The batch it was handing over becomes "uncertain" | Nothing, but look at the uncertain ones after a large send |
-| **All workers are down** | The send stands still | Watch the workers like the website |
+| **All workers are down** | Sends are accepted and wait, running ones stand still. They continue when a worker is back | Watch the workers like the website |
 | **The provider refuses because of its limit** | Mails fail or wait | Set the highest speed below the provider's limit |
 | **The website cannot hold the visitors** | Slow or failing pages, right after the send | Set a lower speed, or stop the send and continue later |
 | **A mistake is found during the send** | Everyone reached so far has the wrong mail | Stop it. The content of a running send cannot be changed; a corrected mail is a new send that leaves out those already reached |

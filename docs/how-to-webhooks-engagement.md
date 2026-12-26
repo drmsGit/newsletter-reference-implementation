@@ -52,7 +52,7 @@ flowchart LR
 | `providers/service.py` → `ingest_provider_event` | The correlate/dedup/quarantine logic (already existed). |
 | `providers/service.py` → `_primary_content_id_for_delivery` | Works out *what content* a recipient received — their resolved personalized pick, else the variant's first fixed-content module. |
 | [`insight/service.py`](../backend/app/insight/service.py) → `apply_event_to_signals` | Turns one engagement event into per-category signal contributions (already existed). |
-| [`delivery/service.py`](../backend/app/delivery/service.py) → `send_send_instance` | **Step 1.** Now resolves + records each recipient's content at send time, so there's something to attribute engagement to. |
+| [`delivery/service.py`](../backend/app/delivery/service.py) → `_deliver_claimed` | **Step 1.** Now resolves + records each recipient's content at send time, so there's something to attribute engagement to. |
 
 ## Setup — to make it live
 

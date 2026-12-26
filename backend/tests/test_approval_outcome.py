@@ -19,6 +19,7 @@ from app.auth import service as auth
 from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
 from app.delivery.providers import mock as mock_module
 from app.delivery.providers.base import SendResult
+from app.delivery.queue import work_off
 from app.snapshots.service import create_snapshot_for_variant
 from tests import test_render_skip as _render_skip
 from tests.test_api_guard import signed_in
@@ -75,6 +76,9 @@ def _history_row(db, row_id):
 def test_an_approved_send_that_failed_says_so(db, world, monkeypatch):
     send, row, integration, approver = _approved_send(db, world, monkeypatch, fail=True)
     try:
+        # Approving accepts the send (ADR-213), and that is all there is to say yet.
+        assert _history_row(db, row.id)["outcome"] == "Accepted: the send is waiting for its turn."
+        work_off(send.id)
         item = _history_row(db, row.id)
         assert item["status"] == "approved"
         assert item["outcome"] == "Failed: 0 delivered, 2 failed, 0 excluded."

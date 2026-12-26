@@ -14,6 +14,8 @@ afterEach(() => vi.unstubAllGlobals())
 // it is now found by the sentence each outcome must read, and 'sent' and a
 // reopened page are added. The rule is unchanged: never "Sent" unless sent.
 const SAYS: Record<string, string> = {
+  // What starting a send answers since ADR-213: not an outcome yet.
+  queued: 'Accepted. The send goes out now; open the delivery to see how far it is.',
   sent: 'Sent.',
   partial_failed: 'Partly sent: some recipients failed.',
   failed: 'Not sent: the send failed.',
@@ -52,8 +54,8 @@ function open() {
   )
 }
 
-it.each(['failed', 'partial_failed', 'no_recipients'])(
-  'does not label a %s outcome as sent',
+it.each(['queued', 'failed', 'partial_failed', 'no_recipients'])(
+  'does not label a %s send as sent',
   async (outcome) => {
     serve(outcome)
     open()

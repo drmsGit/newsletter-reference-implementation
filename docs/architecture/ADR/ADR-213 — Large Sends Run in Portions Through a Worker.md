@@ -147,6 +147,49 @@ The present send cap of 1000 people is a working default. It is not the one to s
 - **Left out at first:** a speed for a single send, such as "spread this one over two hours".
 - **The business side** is in the decision log (`docs/playbook-strategy.md` §5, 2026-12-26). The build is split into the subtasks of task-127.
 
+## Addendum 2026-12-26 — the queue and the worker as built (task-127.2)
+
+Prompted by the build of the queue, the portions and the worker process. It answers the points the Notes left to the final-design pass. The user decided the first three points below; the rest come from the final-design pass. The line under Status, "Nothing in this record is built yet", no longer holds for this part. Batches (task-127.3), stopping and continuing (task-127.4) and system emails (task-127.10) are not built.
+
+**Decided by the user**
+
+- **The audience grew over a limit between acceptance and start: nobody is mailed.** The worker counts again before the first mail.
+  - Over the company's limit, the send fails and shows the reason.
+  - Over an integration's unattended ceiling, it is held and waits for a person's approval ([[ADR-166 — Inbound Machine Callers Are Authenticated Principals]]).
+- **A system email will report four events:** a send that did not go out, one waiting for approval, one that stands still, and one that ended with errors. It goes to everyone who may start sends for the brand. Not built yet (task-127.10).
+- **Sends run alongside each other, without priorities.** Workers alternate between the running sends, a portion at a time, so a small send does not wait for a large one to end. A company that regularly runs large sends in parallel raises its number of workers.
+
+**What a caller sees**
+
+- **"Accepted" is HTTP 202 with `status` `queued`.** "Held for approval" stays HTTP 202, with `status` `pending_approval` and its own fields. Callers tell them apart by `status`, not by the code.
+- **`no_recipients` stays an outcome of the send.** A worker sets it; it is not a refusal at acceptance.
+
+**How a send is worked off**
+
+- **One person at a time is marked "sending"** while adapters send one mail at a time. A crash leaves at most one person per worker "uncertain", not a whole portion. This refines point 4, step 3, until batches arrive (task-127.3).
+- **A portion is 500 people.** The audience is resolved in slices of 10,000, so memory does not grow with it.
+- **The same address in different portions gets one mail.** When a portion begins, its addresses are claimed for the send as a hash, and a unique index in the database lets only one person hold each.
+  - The claim does not look at consent. An opted-out person's address still blocks its second holder, as the gate within one audience does.
+  - The hash is personal data. The retention and erasure rules that came out of task-136 must cover it: [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]] and [[ADR-154 — Erasure and Retention]], built in task-438 and task-411.
+
+**Locks, stopping a worker, and release**
+
+- **The lock is a PostgreSQL advisory lock** on a connection the worker keeps. The worker refuses to go on over any other connection.
+- **Workers need a direct database connection,** or a pooler in session mode. A pooler in transaction mode does not work.
+- **A worker asked to stop** finishes the person in hand and gives its portion back.
+- **A person can release a stranded send only while no worker holds it** ([[ADR-192 — A Stranded Send Is Flagged, and a Person Releases It]]).
+- **Sends that were under way before this change are never picked up by a worker.**
+
+**The CRM outbox**
+
+- **These workers do not run the outbox** of [[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]]. It does not exist yet, and gets a process of its own when it is built.
+
+**Still open**
+
+- **A waiting send is not noticed when no worker runs,** until task-127.10 is built.
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

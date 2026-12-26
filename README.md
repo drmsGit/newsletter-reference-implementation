@@ -46,6 +46,13 @@ cp .env.example .env                      # set INITIAL_ADMIN_EMAIL to your addr
 venv/bin/uvicorn main:app --reload --port 8000
 ```
 
+In a second terminal, the worker that does the sending. Without it a send is
+accepted and waits (ADR-213). Restart it after changing code; it does not reload.
+
+```bash
+cd backend && venv/bin/python -m app.send_worker
+```
+
 The first start builds an empty database from the models and creates the admin
 named by `INITIAL_ADMIN_EMAIL`. Sign-in is passwordless: with the default mock
 system mail, the sign-in code is written to the API's log. To load demo data:

@@ -41,7 +41,7 @@ from app.campaigns.db_models import CampaignDB, DecisionResolutionDB, VariantDB,
 from app.campaigns.service import ChannelUnavailable, create_campaign, create_variant_for_campaign, create_module_for_variant, create_decision_slot_for_variant, update_decision_slot, update_variant, update_module, delete_module, move_module, module_audit_detail, slot_audit_detail
 from app.rendering.service import UnpublishedContentError, envelope_fields_for_variant, render_variant_html
 from app.snapshots.service import create_snapshot_for_variant, get_snapshot_artifact
-from app.delivery.service import create_send_instance, prepare_send_from_audience, process_due_scheduled_sends, send_send_instance
+from app.delivery.service import create_send_instance, prepare_send_from_audience, process_due_scheduled_sends, accept_send
 from app.delivery.providers.factory import get_provider
 from app.recipients.db_models import RecipientDB, SignalContributionDB
 from app.insight.signals import operational_signals_for_recipient, operational_signals_for_category
@@ -1923,7 +1923,7 @@ def send_instance_trigger(
 ):
     brand_id = working_brand_id(request, db)
     try:
-        outcome = send_send_instance(db, send_instance_id=send_instance_id, brand_id=brand_id)
+        accept_send(db, send_instance_id=send_instance_id, brand_id=brand_id)
     except ValueError as error:
         # e.g. re-resolved "rerun" audience exceeds the send cap, or already sent.
         return RedirectResponse(
@@ -1933,9 +1933,11 @@ def send_instance_trigger(
     # Who fired it (task-340), as on the JSON route.
     audit.record_from_request(
         request, db, audit.SEND_FIRED, subject_type="send_instance", subject_id=send_instance_id,
-        brand_id=brand_id, detail={"send_instance_id": send_instance_id, "outcome": outcome, "via": "direct"},
+        brand_id=brand_id, detail={"send_instance_id": send_instance_id, "via": "direct"},
     )
-    return RedirectResponse(url=f"/ui/deliveries/send-instances/{send_instance_id}", status_code=303)
+    notice = "Accepted. The send goes out now; reload this page to see how far it is."
+    return RedirectResponse(
+        url=f"/ui/deliveries/send-instances/{send_instance_id}?notice={quote(notice)}", status_code=303)
 
 
 @router.post("/ui/deliveries/process-due")
@@ -1952,7 +1954,7 @@ def deliveries_process_due(request: Request, db: Session = Depends(get_db)):
             request, db, audit.SEND_FIRED, subject_type="send_instance", subject_id=fired_id,
             brand_id=brand_id, detail={"send_instance_id": fired_id, "via": "scheduled"},
         )
-    msg = f"Triggered {len(triggered)} due scheduled send(s)." if triggered else "No scheduled sends were due."
+    msg = f"Accepted {len(triggered)} due scheduled send(s)." if triggered else "No scheduled sends were due."
     return RedirectResponse(url=f"/ui/deliveries?notice={quote(msg)}", status_code=303)
 
 
@@ -2818,6 +2820,7 @@ def delivery_detail(
     send_instance_id: int,
     request: Request,
     error: str | None = None,
+    notice: str | None = None,
     db: Session = Depends(get_db),
 ):
     send_instance = (
@@ -2914,6 +2917,7 @@ def delivery_detail(
             "audience_group": audience_group,
             "recipient_count": len(execution_rows),
             "error": error,
+            "notice": notice,
         },
     )
 

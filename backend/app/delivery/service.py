@@ -1,11 +1,13 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import hashlib
 import logging
 
-from sqlalchemy import func
+from sqlalchemy import func, insert, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
+from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB, SendPortionDB
 from app.delivery.models import DeliveryExecution, SendInstance, SendInstanceDetail, SendInstanceListed
 
 from app.campaigns.db_models import VariantDB
@@ -16,8 +18,8 @@ from app.delivery.exclusion import (
 from app.delivery.providers.base import SendResult
 from app.delivery.providers.factory import get_provider, providers_for_channel
 from app import group_lookups
-from app.modules.registry import begin_group, checked_once_per_group
-from app.recipients.db_models import AddressabilityDB
+from app.modules.registry import begin_group
+from app.recipients.db_models import AddressabilityDB, RecipientDB
 from app.recipients.consent import DEFAULT_CHANNEL, FAN_OUT_CHANNELS, MARKETING, ConsentDenied
 from app.snapshots.db_models import SnapshotDB
 
@@ -26,6 +28,12 @@ logger = logging.getLogger(__name__)
 #: An execution whose provider call gave no answer: maybe sent, never resent
 #: (task-318, decided by the user 2026-10-09).
 UNCERTAIN = "uncertain"
+
+#: A send that was accepted and waits for a worker (ADR-213).
+QUEUED = "queued"
+
+#: Statuses in which a send is under way, so starting it again is refused.
+UNDER_WAY = (QUEUED, "sending", "sent")
 
 #: ADR-192: a "sending" send quiet for this long is flagged as stranded. Since
 #: task-318 every execution is written just before its provider call, so a
@@ -100,7 +108,6 @@ def page_delivery_executions_for_send_instance(
 ):
     """One ADR-185 page of a send's executions, newest first."""
     from app.pagination import page_of_query
-    from app.recipients.db_models import RecipientDB
 
     query = (
         db.query(DeliveryExecutionDB)
@@ -173,6 +180,7 @@ def to_send_instance(record: SendInstanceDB) -> SendInstance:
         sent_count=record.sent_count or 0,
         failed_count=record.failed_count or 0,
         excluded_count=record.excluded_count or 0,
+        outcome_reason=record.outcome_reason,
     )
 
 
@@ -207,7 +215,8 @@ def release_send_instance(db: Session, send_instance_id: int, *, brand_id: int) 
 
     Refused unless the send is stranded at this moment, re-checked under the
     row lock: a send that came back to life must not be released mid-delivery,
-    or two runs could deliver it at once. Returns the executions by status, for
+    or two runs could deliver it at once. **And refused while a worker holds it**
+    (ADR-213): a worker waiting on one slow answer is quiet and alive. Returns the executions by status, for
     the audit entry, and the held requests failed with it (task-326)."""
     from sqlalchemy import func
 
@@ -230,6 +239,12 @@ def release_send_instance(db: Session, send_instance_id: int, *, brand_id: int) 
             f"SendInstance {send_instance_id} is not stranded: it is {record.status}"
             + (f", last active {last.isoformat()}" if last else "")
         )
+    from app.delivery.queue import close_portions, held_by_a_worker
+
+    if held_by_a_worker(db, record.id):
+        db.rollback()
+        raise ValueError(f"SendInstance {send_instance_id} is not stranded: a worker is still working on it")
+    close_portions(db, record.id)
     counts = dict(
         db.query(DeliveryExecutionDB.status, func.count(DeliveryExecutionDB.id))
         .filter(DeliveryExecutionDB.send_instance_id == record.id)
@@ -489,7 +504,7 @@ def prepare_send_from_audience(
     process_due_scheduled_sends); otherwise "draft" (fires on manual Trigger)."""
     # Imported here rather than at module load to keep the delivery→audience
     # dependency local (audience never imports delivery).
-    from app.audience.service import resolve_audience
+    from app.audience.service import audience_slices
     from app.settings.service import get_max_send_recipients
 
     if audience_resolution_mode == "freeze":
@@ -547,18 +562,7 @@ def prepare_send_from_audience(
     # The purpose comes from the snapshot's frozen brand profile (ADR-195):
     # it decides the audience floor and is written on every execution.
     plan_purpose = _purpose_of_snapshot(db, snapshot_id)
-    recipients = resolve_audience(db, audience_group_id, channel=plan_channel, purpose=plan_purpose)
-    if not recipients:
-        raise ValueError(
-            "The selected audience resolves to 0 consenting recipients — nothing to send."
-        )
-
     cap = get_max_send_recipients(db)
-    if len(recipients) > cap:
-        raise ValueError(
-            f"The selected audience has {len(recipients)} recipients, over the send cap of {cap}. "
-            "Raise the cap in Settings or narrow the audience."
-        )
 
     send_instance = SendInstanceDB(
         snapshot_id=snapshot_id,
@@ -572,133 +576,106 @@ def prepare_send_from_audience(
         skip_without_resolution=skip_without_resolution,
         scheduled_at=scheduled_at,
     )
-    db.add(send_instance)
-    db.flush()  # assign send_instance.id before creating child executions
-
     # **The channel comes off the variant** (ADR-160 point 4), read at plan
     # time because the inbound feedback path depends on the execution row
     # carrying it (ADR-163 addendum point 1) — a bounce arriving weeks later
     # has only this row to say which channel it was about.
     #
-    # Written rather than defaulted, which is the point of this change: the
-    # column has defaulted to 'email' since it was added, so every execution
-    # ever created claimed email whatever it was. Purpose still defaults,
-    # because nothing carries one yet.
-    for recipient in recipients:
-        db.add(
-            DeliveryExecutionDB(
-                send_instance_id=send_instance.id,
-                channel=plan_channel,
-                # Said rather than defaulted (task-42): marketing, or
-                # transactional when the snapshot's profile is (ADR-195).
-                purpose=plan_purpose,
-                recipient_id=recipient.id,
-                status="created",
-                provider=provider,
+    # In slices, so planning needs no more memory for a large audience
+    # (ADR-213), and inside a savepoint, so a refusal leaves nothing behind.
+    with db.begin_nested():
+        db.add(send_instance)
+        db.flush()  # assign send_instance.id before creating child executions
+        total = 0
+        for _, ids in audience_slices(db, audience_group_id, plan_channel, purpose=plan_purpose):
+            total += len(ids)
+            if total <= cap:
+                _add_executions(db, send_instance, ids, plan_channel, plan_purpose)
+        if not total:
+            raise ValueError(
+                "The selected audience resolves to 0 consenting recipients — nothing to send."
             )
-        )
+        if total > cap:
+            raise ValueError(
+                f"The selected audience has {total} recipients, over the send cap of {cap}. "
+                "Raise the cap in Settings or narrow the audience."
+            )
 
     db.commit()
     db.refresh(send_instance)
     return send_instance
 
 
-def reconcile_executions_to_audience(db: Session, send_instance: SendInstanceDB) -> set[int] | None:
+def _add_executions(db: Session, send_instance: SendInstanceDB, recipient_ids, channel: str, purpose: str) -> None:
+    """One execution per person, channel and purpose said rather than defaulted:
+    a late joiner on a push send was planned as an email until 2026-10-02 (task-42)."""
+    if recipient_ids:
+        db.execute(insert(DeliveryExecutionDB), [
+            {"send_instance_id": send_instance.id, "recipient_id": recipient_id, "status": "created",
+             "provider": send_instance.provider, "channel": channel, "purpose": purpose}
+            for recipient_id in sorted(recipient_ids)
+        ])
+
+
+#: Why a person planned or attempted before is not in a send any more.
+_LEFT_AUDIENCE = f"{STAGE_AUDIENCE}: {REASON_LEFT_AUDIENCE}"
+
+
+def reconcile_executions_to_audience(db: Session, send_instance: SendInstanceDB) -> int | None:
     """Re-resolve this send's audience and adjust THIS send's executions.
+    Returns how many people the audience has now, or None without an audience
+    group.
 
-    **Called for every send since ADR-176 point 4** (2026-09-29), rather than
-    only for the sends that asked. It is the mechanism that makes an exclusion
-    segment written after planning actually remove somebody.
+    **Called for every send since ADR-176 point 4**, right before it goes out.
+    It is the mechanism that makes an exclusion segment written after planning
+    actually remove somebody. The gate at the start of each portion asks a
+    different question, who may be contacted, and is the only one for a send
+    without an audience group.
 
-    **Scoped to one send instance, which answers a question asked on
-    2026-09-18**: if two variants of a campaign share an audience group, can
-    one send's re-resolution reach the other's executions? It cannot. Every
-    query below filters on `send_instance_id`, and nothing here writes to the
-    group. The question was originally asked about a "freeze" send and a
-    "rerun" one; the modes are gone and the isolation is what mattered.
+    Slice by slice (ADR-213), and scoped to one send: every query filters on
+    `send_instance_id` and nothing here writes to the group, so two variants
+    sharing a group cannot reach each other's executions.
 
-    The sharper version of that worry is real and answered elsewhere: a push
-    that goes out first can *change the world* — someone complains, the provider
-    reports it, they are opted out — and a later email send must honour that. It
-    does, and by two mechanisms now rather than one. This function drops them,
-    and the send-time gate in `send_send_instance` drops them again (ADR-163
-    point 7, the P0). **That the gate is now the second line rather than the
-    only one is a hazard for its tests, not a reason to remove it**: a send with
-    no audience group never reaches this function, so the gate is still the only
-    thing standing between an opted-out recipient and a mail.
-
-    Which is also why a separate "audience snapshot" entity is not needed: the
-    executions already materialise the audience, and a second mechanism for the
-    same thing would be one more place for the two to disagree.
-
-    **What it does:** re-resolve the audience group right before firing and
-    reconcile executions — add one for each newly-matching recipient, and drop
-    executions for recipients who no longer match *and* haven't sent yet (an
-    already-sent execution is history and is left as-is). Enforces the recipient
-    cap on the freshly-resolved set. No-op if the send has no audience group.
-
-    **Returns the current members** (None without an audience group), so the
-    send loop can refuse anyone outside them whose execution is not final.
-    Only a `created` row is deleted here; a `failed` one stayed, and the retry
-    mailed a person the audience no longer includes (task-328).
+    - Someone new in the audience gets an execution.
+    - Someone who left it: an execution never attempted is deleted; one
+      attempted before (`failed`, or excluded on an earlier run) is recorded as
+      excluded, not deleted (task-328).
+    - Someone recorded that way who is back is to be sent to again.
+    - `sent`, `sending` and `uncertain` are history and stay as they are.
     """
     if not send_instance.audience_group_id:
         return None
 
-    from app.audience.service import resolve_audience
-    from app.settings.service import get_max_send_recipients
+    from app.audience.service import audience_slices
 
-    # The channel the send goes out on is its variant's, exactly as
-    # `prepare_send_from_audience` derives it — not "whatever the first
-    # execution says", which fell back to email once every planned execution
-    # had been dropped. A "rerun" send re-resolves WHO is targeted, and must
-    # ask about the channel it was planned for.
-    rerun_channel = channel_of_send(db, send_instance)
-    # From the snapshot, as at planning (ADR-195) — not from the executions,
-    # which can all have been dropped by now.
-    rerun_purpose = _purpose_of_snapshot(db, send_instance.snapshot_id)
-    resolved_ids = {
-        r.id for r in resolve_audience(
-            db, send_instance.audience_group_id, channel=rerun_channel, purpose=rerun_purpose
-        )
-    }
+    # The channel and purpose the send was planned for, from its variant and its
+    # snapshot (ADR-195) — not from the executions, which can all have been
+    # dropped by now.
+    channel = channel_of_send(db, send_instance)
+    purpose = _purpose_of_snapshot(db, send_instance.snapshot_id)
+    Execution = DeliveryExecutionDB
+    total = 0
+    for (after, last), members in audience_slices(db, send_instance.audience_group_id, channel, purpose=purpose):
+        total += len(members)
+        planned = db.query(Execution.id, Execution.recipient_id, Execution.status, Execution.exclusion_reason).filter(
+            Execution.send_instance_id == send_instance.id, Execution.recipient_id > after)
+        if last is not None:
+            planned = planned.filter(Execution.recipient_id <= last)
+        rows = planned.all()
+        gone = [row for row in rows if row.recipient_id not in members]
 
-    cap = get_max_send_recipients(db)
-    if len(resolved_ids) > cap:
-        raise ValueError(
-            f"Re-resolved audience has {len(resolved_ids)} recipients, over the send cap of {cap}."
-        )
+        def these(wanted):
+            return db.query(Execution).filter(Execution.id.in_([row.id for row in wanted]))
 
-    existing = (
-        db.query(DeliveryExecutionDB)
-        .filter(DeliveryExecutionDB.send_instance_id == send_instance.id)
-        .all()
-    )
-    existing_by_recipient = {e.recipient_id: e for e in existing}
-
-    # Drop no-longer-matching that haven't sent.
-    for execution in existing:
-        if execution.recipient_id not in resolved_ids and execution.status == "created":
-            db.delete(execution)
-
-    # Add newly-matching.
-    for recipient_id in resolved_ids:
-        if recipient_id not in existing_by_recipient:
-            db.add(
-                DeliveryExecutionDB(
-                    send_instance_id=send_instance.id,
-                    recipient_id=recipient_id,
-                    status="created",
-                    provider=send_instance.provider,
-                    # Said, not defaulted: a late joiner on a push send was
-                    # planned as an email until 2026-10-02 (task-42).
-                    channel=rerun_channel,
-                    purpose=rerun_purpose,
-                )
-            )
-
-    db.commit()
-    return resolved_ids
+        these([r for r in gone if r.status == "created"]).delete(synchronize_session=False)
+        these([r for r in gone if r.status in ("failed", "excluded")]).update(
+            {"status": "excluded", "exclusion_reason": _LEFT_AUDIENCE}, synchronize_session=False)
+        these([r for r in rows if r.recipient_id in members and r.status == "excluded"
+               and r.exclusion_reason == _LEFT_AUDIENCE]).update(
+            {"status": "created", "exclusion_reason": None}, synchronize_session=False)
+        _add_executions(db, send_instance, members - {row.recipient_id for row in rows}, channel, purpose)
+        db.commit()
+    return total
 
 
 def recipients_now(db: Session, send_instance: SendInstanceDB) -> int:
@@ -707,12 +684,12 @@ def recipients_now(db: Session, send_instance: SendInstanceDB) -> int:
     the planned recipients of a send without an audience group. The number an
     integration's unattended ceiling is compared with."""
     if send_instance.audience_group_id:
-        from app.audience.service import resolve_audience
+        from app.audience.service import audience_size
 
-        return len(resolve_audience(
-            db, send_instance.audience_group_id, channel=channel_of_send(db, send_instance),
+        return audience_size(
+            db, send_instance.audience_group_id, channel_of_send(db, send_instance),
             purpose=_purpose_of_snapshot(db, send_instance.snapshot_id),
-        ))
+        )
     return (db.query(DeliveryExecutionDB)
             .filter(DeliveryExecutionDB.send_instance_id == send_instance.id,
                     DeliveryExecutionDB.status == "created")
@@ -721,12 +698,12 @@ def recipients_now(db: Session, send_instance: SendInstanceDB) -> int:
 
 def process_due_scheduled_sends(
     db: Session, *, brand_id: int, ceiling: int | None = None, held: list | None = None,
+    integration_id: int | None = None,
 ) -> list[int]:
-    """Fire every scheduled send of this brand whose time has arrived. This is
-    the operation a scheduler drives — a cron job, worker, or automation
-    platform (n8n) calls it on an interval; the architecture just exposes the
-    seam rather than baking in a specific scheduler. Returns the ids of the send
-    instances it triggered.
+    """Start every scheduled send of this brand whose time has arrived: each is
+    queued for the workers (ADR-213). This is the operation a scheduler drives
+    on an interval; the architecture just exposes the seam rather than baking
+    in a specific scheduler. Returns the ids of the sends it queued.
 
     **One brand per call** (task-315). It used to sweep every brand while its
     route checked `sends.execute` in the caller's working brand only, so a
@@ -759,9 +736,9 @@ def process_due_scheduled_sends(
                     held.append((send_instance.id, size))
                 continue
         try:
-            send_send_instance(
-                db, send_instance_id=send_instance.id,
-                brand_id=send_instance.brand_id,
+            accept_send(
+                db, send_instance_id=send_instance.id, brand_id=send_instance.brand_id,
+                integration_id=integration_id, ceiling=ceiling,
             )
             triggered.append(send_instance.id)
         except Exception:
@@ -1041,15 +1018,22 @@ def freeze_and_plan(db: Session, variant_id: int, *, brand_id: int, **plan) -> S
         raise
 
 
-def send_send_instance(
+def accept_send(
     db: Session,
     send_instance_id: int,
     *,
     brand_id: int,
+    integration_id: int | None = None,
+    ceiling: int | None = None,
 ) -> str:
-    """Fire a planned send. Returns its persisted outcome — sent,
-    partial_failed, failed or no_recipients — so a caller reports what
-    happened rather than assuming success (task-323)."""
+    """Start a send: check everything that can refuse it, then queue it for the
+    workers (ADR-213). Returns the status it has now, `queued`. Who is mailed is
+    worked out when a worker begins (`app/delivery/queue.py`).
+
+    Every way of starting one comes through here: a person, an approval, a
+    scheduler. `integration_id` and `ceiling` say that an integration fired it
+    and how many people it may mail without a person, so the worker can ask
+    again in case the audience grew."""
     # Row lock + status guard: two concurrent calls both reading "draft"
     # before either commits would otherwise both proceed to send. FOR UPDATE
     # serializes the read-check-write of the status transition itself — the
@@ -1076,28 +1060,55 @@ def send_send_instance(
             f"SendInstance {send_instance_id} not found"
         )
 
-    if send_instance.status in ("sending", "sent"):
+    if send_instance.status in UNDER_WAY:
         raise ValueError(
             f"SendInstance {send_instance_id} is already {send_instance.status} — refusing to send again"
         )
 
+    sendable(db, send_instance)
+
+    # Everything above only reads, so a send it refuses keeps its status and can
+    # be started again once the cause is fixed (task-14). This is the claim.
+    # What an earlier run left is cleared with it: its portions, and why it ended.
+    from app.delivery.queue import forget_portions
+
+    forget_portions(db, send_instance.id)
+    send_instance.queued_from = send_instance.status
+    send_instance.status = QUEUED
+    send_instance.queued_at = func.now()
+    send_instance.last_served_at = None
+    send_instance.outcome_reason = None
+    send_instance.fired_by_integration_id = integration_id
+    send_instance.fired_ceiling = ceiling
+    db.commit()
+    return QUEUED
+
+
+def send_send_instance(db: Session, send_instance_id: int, *, brand_id: int) -> str:
+    """Start a send and work it off here, in this process, as a worker would
+    (ADR-213). Returns its outcome — sent, partial_failed, failed or
+    no_recipients. For the demo data and the tests; the app only accepts."""
+    from app.delivery.queue import work_off
+
+    accept_send(db, send_instance_id, brand_id=brand_id)
+    try:
+        work_off(send_instance_id)
+    finally:
+        db.expire_all()
+    return db.query(SendInstanceDB.status).filter(SendInstanceDB.id == send_instance_id).scalar()
+
+
+def sendable(db: Session, send_instance: SendInstanceDB):
+    """What a send goes out with — `(snapshot, variant, subject, provider)` — or
+    a ValueError saying why it cannot. Only reads. Asked when a send is accepted,
+    so nothing unsendable is queued, and again by a worker before each portion."""
     # **ADR-174 point 3, and this is the enforcement rather than the courtesy.**
     # `send_fire.describe()` shows the same finding so the reviewer can fix it,
-    # but a disabled button is not a control: an orchestrator calls this
-    # directly and `process_due_scheduled_sends` calls it on a timer.
+    # but a disabled button is not a control.
     #
-    # **Before the status transition, deliberately.** The first version of this
-    # sat after the snapshot lookup, which is after the line below — and a
-    # refused send was left stranded in "sending", unsendable and unretryable,
-    # which is the defect `docs/queue` already records about this transition
-    # being committed ahead of fallible preflight steps. A new check must not
-    # add to it.
-    #
-    # Before the loop, not inside it: these modules do not depend on who
-    # receives the mail, so the answer is the same for every recipient. The
-    # per-recipient half — a slot that resolved, for one person, to content
-    # missing a field — is a skip rather than a block and is deliberately not
-    # here.
+    # Once, not per recipient: these modules do not depend on who receives the
+    # mail. A slot that resolved, for one person, to content missing a field is
+    # a skip rather than a block and is deliberately not here.
     from app.snapshots.db_models import SnapshotDB as _Snapshot
 
     snapshot = db.query(_Snapshot).filter(
@@ -1175,44 +1186,7 @@ def send_send_instance(
         if problem:
             raise ValueError(f"This send is refused: {problem}. Set it to the company's public https address.")
 
-    # **Everything above this line only reads, and everything below it is
-    # inside the handler** (task-14). The status transition is the claim: once
-    # it is committed, every later attempt is refused by the guard above, so an
-    # exception that escaped between here and the send loop used to leave the
-    # instance in "sending" forever with nothing sent and no route back — and
-    # through approvals the request was recorded failed while the send stayed
-    # wedged. The snapshot lookup, provider construction and channel
-    # validation used to sit after this line; they only read, so they moved
-    # above it, and a send they refuse keeps its status and can be retried
-    # once the configuration is fixed.
-    send_instance.status = "sending"
-    db.commit()
-
-    # Without this every commit, two per person, makes the session forget all it
-    # has loaded and fetch it again (task-127.1). `_in_groups` says what is
-    # read fresh instead, and when.
-    expires = db.expire_on_commit
-    db.expire_on_commit = False
-    try:
-        with checked_once_per_group(), group_lookups.group_lookups(db):
-            _deliver_claimed(db, send_instance, snapshot, variant, subject, provider)
-    except Exception:
-        # Any exception, not just ValueError: a database error in the slot
-        # query strands a send exactly as surely as a refused provider.
-        # "failed" is retryable — the guard refuses only sending and sent.
-        # Rolled back first, because a failed statement leaves the session
-        # unable to commit anything; executions already sent were committed
-        # one by one inside the loop and are not undone by this.
-        db.rollback()
-        db.query(SendInstanceDB).filter(
-            SendInstanceDB.id == send_instance.id
-        ).update({"status": "failed"}, synchronize_session=False)
-        db.commit()
-        raise
-    finally:
-        db.expire_on_commit = expires
-        db.expire_all()
-    return send_instance.status
+    return snapshot, variant, subject, provider
 
 
 #: How many people a send works through before it looks everything up again that
@@ -1269,27 +1243,19 @@ def _combined_result(results: list[SendResult]) -> SendResult:
     return SendResult(success=False, message="; ".join(reasons))
 
 
-def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, provider) -> None:
-    """Everything `send_send_instance` does after claiming the instance.
+class Stopping(Exception):
+    """The worker was asked to stop; nobody is being handed over right now."""
 
-    Separate so the caller can wrap ALL of it in one failure handler — the
-    property task-14 is about. Nothing here may assume it can leave the parent
-    in "sending": the caller moves it to "failed" on any exception.
+
+def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, provider, executions: list,
+                     mails=None, stopping=None) -> None:
+    """Mail these people, one portion of a send (ADR-213). The caller holds the
+    portion and deals with an error; everyone finished before it stays finished.
+
+    `mails` are the emails built so far, kept by a worker from one portion of a
+    send to the next. `stopping` is asked before each person.
     """
     send_instance_id = send_instance.id
-
-    # The audience is re-resolved against the group right now, just before
-    # sending, so a send reflects who matches at send time — not who matched
-    # when it was planned. **Unconditional since ADR-176 point 4**: this was
-    # `if audience_resolution_mode == "rerun"`, which meant an exclusion
-    # segment written after planning reached the resolver and not the send.
-    # A send planned before that date still re-resolves, which is the point —
-    # the column records how it was planned, not what it may do.
-    #
-    # No-op for a send with no audience group: `reconcile_executions_to_audience`
-    # returns early, and those executions were never group-derived.
-    members = reconcile_executions_to_audience(db, send_instance)
-
 
     # Decision slots on this variant. Rendering only *looks up* an existing
     # resolution per recipient (rendering/service.resolve_content_for_module),
@@ -1317,29 +1283,12 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         key=lambda slot: frame_slot_ids.index(slot.id),
     )
 
-    executions = (
-        db.query(DeliveryExecutionDB)
-        .filter(
-            DeliveryExecutionDB.send_instance_id
-            == send_instance_id
-        )
-        .all()
-    )
-
-    # THE SEND-TIME GATE (ADR-163 point 7). Run here, immediately before the
-    # send loop, for every send without exception.
-    #
-    # This is the P0 fix. A send materialised its executions at plan time and,
-    # before this, never looked at permission again, so a recipient who opted
-    # out in between was still mailed.
-    #
-    # **Re-resolving the audience is not a substitute for this, and since
-    # ADR-176 point 4 made re-resolution unconditional it can look like one.**
-    # It is not, for two reasons. Re-resolution changes *who is targeted* and
-    # this changes *who may be contacted* — different questions that currently
-    # agree on consent and do not agree on suppression or addressability. And
-    # `reconcile_executions_to_audience` returns early for a send with no
-    # audience group, so for those sends this gate is the only thing there is.
+    # THE SEND-TIME GATE (ADR-163 point 7), for this portion, right before it is
+    # worked through and for every send without exception. It is the P0 fix: a
+    # person who opted out since the send was planned, or since it began, is
+    # not mailed. Re-resolving the audience is not a substitute: that decides
+    # who is targeted, this who may be contacted, and a send without an
+    # audience group has only this.
     #
     # Set operations, one query per stage, so per-stage attribution costs no
     # N+1 (point 10).
@@ -1367,6 +1316,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         # point 3): an APNs token is not a Web Push subscription.
         platforms=provider.push_platforms or None,
     )
+    _claim_addresses(db, send_instance_id, executions, gate, send_channel)
 
     if gate.exclusions:
         logger.warning(
@@ -1382,22 +1332,17 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
 
     shared_rankings: dict = {}
     # Each distinct email built once and filled in per person (task-127.8).
-    mails = SharedMails(send_channel)
+    if mails is None:
+        mails = SharedMails(send_channel)
     for execution in _in_groups(db, executions, shared_rankings, mails, gate.targets):
+        if stopping is not None and stopping():
+            raise Stopping
 
-        # Already sent, by an earlier run of this send that then failed and is
-        # being retried (task-318). A known success is never sent again and
-        # never rewritten: its provider message id and delivery record are the
-        # as-sent evidence (ADR-183). First, before the exclusion check, so a
-        # person who opted out since is not relabelled "excluded" either; the
-        # opt-out stops future mail, it does not rewrite what was sent.
-        if execution.status == "sent":
-            continue
-        # Already found uncertain by an earlier retry: still never resent, on
-        # this retry or any later one (task-318). Found by Codex's regression
-        # test 2026-10-09 — the first version skipped only on the retry that
-        # made it uncertain, and the one after mailed the person.
-        if execution.status == UNCERTAIN:
+        # Only people still to be mailed are worked through. Already sent, by an
+        # earlier run or another worker: never again and never rewritten, its
+        # record is the as-sent evidence (ADR-183), whatever the person decided
+        # since. `uncertain` likewise, on this retry and any later one (task-318).
+        if execution.status not in ("created", "sending"):
             continue
 
         # Left `sending` by an earlier run: the provider was called and gave no
@@ -1411,16 +1356,6 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
                 "provider outcome unknown: the provider was called and gave no answer, "
                 "so this person was not sent again"
             )
-            db.commit()
-            continue
-
-        # No longer in the send's re-resolved audience (task-328): a row the
-        # reconciliation above does not delete because it was attempted
-        # before — `failed`, or excluded on an earlier run. Recorded, not
-        # deleted, and checked on every run, so someone who rejoins is sent to.
-        if members is not None and execution.recipient_id not in members:
-            execution.status = "excluded"
-            execution.exclusion_reason = f"{STAGE_AUDIENCE}: {REASON_LEFT_AUDIENCE}"
             db.commit()
             continue
 
@@ -1454,6 +1389,9 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         # person's pick outranks the engine's (ADR-176 addenda 2026-10-09 and
         # 2026-10-11, task-220) — then each earlier slot's picks (task-109).
         shown: set[int] = set(hand_bound)
+        # Held for this person's turn: the session forgets a record nobody
+        # holds, and the slots and the mail's entries would each read it again.
+        _person = db.get(RecipientDB, execution.recipient_id) if decision_slots else None  # noqa: F841
         for slot in decision_slots:
             try:
                 if execute_decision_slot(db, slot.id, recipient_id=execution.recipient_id,
@@ -1638,49 +1576,43 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         # because a later one in the loop failed.
         db.commit()
 
-    # Derive the parent status from its children rather than declaring success.
-    # This line used to be an unconditional `status = "sent"`, so 100 failed
-    # deliveries out of 100 still reported a sent campaign — only an exception
-    # escaping the loop marked it failed, and a provider failure returns
-    # SendResult(success=False) rather than raising.
-    #
-    # "excluded" is counted apart from "failed" on purpose: an excluded
-    # recipient is the ADR-163 point 7 stack working, not a delivery problem.
-    # Folding them together would recreate the same lie one level down.
-    counts = {"sent": 0, "failed": 0, "excluded": 0, UNCERTAIN: 0}
-    # Asked of the database in one go, not of the records in memory: another
-    # run may have changed some since their turn.
-    for status, number in (
-        db.query(DeliveryExecutionDB.status, func.count())
-        .filter(DeliveryExecutionDB.send_instance_id == send_instance_id)
-        .group_by(DeliveryExecutionDB.status)
-    ):
-        if status in counts:
-            counts[status] = number
-    # An uncertain delivery is not a delivery (task-318): it counts with the
-    # failures, so the send never reads "sent" over people who may not have
-    # had it. Its own status keeps it findable in the executions list.
-    counts["failed"] += counts.pop(UNCERTAIN)
 
-    send_instance.sent_count = counts["sent"]
-    send_instance.failed_count = counts["failed"]
-    send_instance.excluded_count = counts["excluded"]
+def _claim_addresses(db: Session, send_instance_id: int, executions: list, gate, channel: str) -> None:
+    """One address, one mail, also across portions (ADR-213).
 
-    if counts["sent"] and counts["failed"]:
-        send_instance.status = "partial_failed"
-    elif counts["sent"]:
-        send_instance.status = "sent"
-    elif counts["failed"]:
-        send_instance.status = "failed"
-    else:
-        # Nothing sent and nothing failed: every recipient was excluded, or
-        # there were none to begin with. The send did exactly what it should
-        # and delivered to nobody — which is neither a success to report green
-        # nor a failure to retry, so it gets its own value rather than being
-        # rounded to whichever lies less.
-        send_instance.status = "no_recipients"
+    The stack above finds two people sharing an inbox when it sees both at once,
+    and in a send with portions it does not. So each address is claimed in the
+    send when its portion begins, by whoever's portion that is; the unique index
+    decides between two workers. The other person is excluded with the same
+    reason as inside one portion. Before consent counts, as in the stack: an
+    address stays covered by a person who then turns out to be excluded."""
+    first: dict[str, DeliveryExecutionDB] = {}
+    for execution in sorted((e for e in executions if e.status == "created"), key=lambda e: e.recipient_id):
+        address = gate.addresses.get(execution.recipient_id)
+        if address is not None:
+            first.setdefault(hashlib.sha256(address.encode()).hexdigest(), execution)
+    if not first:
+        return
+    mine = [e.id for e in first.values()]
+    Execution = DeliveryExecutionDB
+    while True:
+        taken = dict(
+            db.query(Execution.address_key, Execution.recipient_id)
+            .filter(Execution.send_instance_id == send_instance_id, Execution.address_key.in_(list(first)),
+                    Execution.id.notin_(mine)).all()
+        )
+        try:
+            db.query(Execution).filter(Execution.id.in_(mine)).update(
+                {"address_key": None}, synchronize_session=False)
+            db.execute(update(Execution), [
+                {"id": e.id, "address_key": address} for address, e in first.items() if address not in taken])
+            db.commit()
+            break
+        except IntegrityError:
+            # Another worker claimed one of them in this moment: ask again.
+            db.rollback()
+    gate.shared_with({first[address].recipient_id: other for address, other in taken.items()}, channel)
 
-    db.commit()
 
 def reconstruct_delivery(db: Session, execution_id: int, *, brand_id: int) -> dict | None:
     """What one recipient got in one send, as of the send date (ADR-183).

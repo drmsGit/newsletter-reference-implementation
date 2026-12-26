@@ -26,6 +26,12 @@
 {% if error %}
 <div class="alert alert-danger" role="alert">{{ error }}</div>
 {% endif %}
+{% if notice %}
+<div class="alert alert-info" role="status">{{ notice }}</div>
+{% endif %}
+{% if send_instance.outcome_reason %}
+<div class="alert alert-warning" role="status">{{ send_instance.outcome_reason }}</div>
+{% endif %}
 
 {% if send_instance.provider == "resend" %}
 <div class="alert alert-warning">

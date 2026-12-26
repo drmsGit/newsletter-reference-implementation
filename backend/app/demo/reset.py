@@ -31,7 +31,7 @@ OUTDOOR_NAME, TOUREN_NAME = "Grathaus Outdoor", "Grathaus Touren"
 #: point — nothing is emptied by CASCADE behind the list's back.
 EMPTIED = (
     "signal_contributions", "engagement_events", "provider_event_quarantine", "consent_sync_logs",
-    "consent_events", "recipient_addresses", "delivery_executions", "send_instances", "snapshots",
+    "consent_events", "recipient_addresses", "delivery_executions", "send_portions", "send_instances", "snapshots",
     "content_overrides", "decision_resolutions", "module_instances", "decision_slots", "variants", "campaigns",
     "audience_group_members", "audience_rule_blocks", "audience_groups", "pending_actions", "ai_runs",
     "content_category_assignments", "content_channel_readiness", "content_versions", "category_relations",

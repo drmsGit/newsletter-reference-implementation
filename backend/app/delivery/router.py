@@ -31,7 +31,7 @@ from app.delivery.service import (
     list_send_instances_for_snapshot,
     release_send_instance,
     send_instance_detail,
-    send_send_instance,
+    accept_send,
     NotInBrand,
     prepare_send_from_audience,
     reconstruct_delivery,
@@ -224,22 +224,25 @@ def get_executions_for_send_instance(
 @router.post(
     "/send-instances/{send_instance_id}/send",
     response_model=FireResult,
-    summary="Fire a send instance",
+    status_code=202,
+    summary="Start a send",
     description=(
-        "Run the send loop for a planned send: per recipient, resolve their decision "
-        "content, render their HTML, hand it to the provider, and record the outcome. "
-        "One-shot (row-locked) — a send already sending/sent is refused with 409."
+        "Checks everything that can refuse the send, then queues it for the worker processes and "
+        "answers at once (ADR-213). The outcome is on the send: read "
+        "`GET /delivery/send-instances/{id}` until its `status` is `sent`, `partial_failed`, `failed` "
+        "or `no_recipients`; `outcome_reason` says why a send went to nobody. "
+        "A send already queued, sending or sent is refused with 409."
     ),
     responses={
-        200: {
+        202: {
             "description": (
-                "The send ran. `status` is its persisted outcome: `sent`, `partial_failed`, "
-                "`failed` or `no_recipients` — a run that completed is not a successful delivery."
+                "Accepted, and nobody has been mailed yet: `status` is `queued`. An integration's send "
+                "that needs a person answers 202 too, with `status` `pending_approval` and its own fields."
             ),
-            "content": {"application/json": {"example": {"status": "partial_failed"}}},
+            "content": {"application/json": {"example": {"status": "queued"}}},
         },
         409: {
-            "description": "Already sending/sent, or a rerun audience exceeded the send cap.",
+            "description": "Already queued, sending or sent, or it cannot go out as it is.",
             "content": {
                 "application/json": {
                     "example": {"detail": "SendInstance 12 is already sent — refusing to send again"}
@@ -255,23 +258,31 @@ def send_instance(
     brand_id: int = Depends(working_brand),
 ):
     try:
-        outcome = send_send_instance(
-            db=db,
-            send_instance_id=send_instance_id,
-            brand_id=brand_id,
-        )
+        accepted = accept_send(db, send_instance_id, brand_id=brand_id, **_fired_by(request))
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error))
 
-    # Who fired it, whatever the outcome (task-340, launch gate 11): a refusal
-    # above fired nothing and says nothing. An approved send is audited by the
+    # Who started it (task-340, launch gate 11); how it ended is `send.finished`.
+    # A refusal above started nothing and says nothing. An approved send is audited by the
     # approval instead, with the approver as actor.
     audit.record_from_request(
         request, db, audit.SEND_FIRED, subject_type="send_instance", subject_id=send_instance_id,
-        brand_id=brand_id, detail={"send_instance_id": send_instance_id, "outcome": outcome, "via": "direct"},
+        brand_id=brand_id, detail={"send_instance_id": send_instance_id, "via": "direct"},
     )
-    # The persisted outcome, never an assumed "sent" (task-323).
-    return {"status": outcome}
+    return {"status": accepted}
+
+
+def _fired_by(request: Request) -> dict:
+    """The integration behind this request and what it may send without a person
+    (task-341), for a send to remember. Nothing for a person."""
+    from app.auth.dependencies import _machine_credential, request_principal
+    from app.auth.integrations import unattended_ceiling
+
+    if not _machine_credential(request):
+        return {}
+    integration = request_principal(request)
+    return {"integration_id": integration.id, "ceiling": unattended_ceiling(integration)}
+
 
 @router.post(
     "/send-test",
@@ -459,13 +470,11 @@ def release_send(
 
 @router.post("/process-due", response_model=ProcessDueResult)
 def process_due(request: Request, db: Session = Depends(get_db), brand_id: int = Depends(working_brand)):
-    """Fire every scheduled send whose time has arrived.
+    """Start every scheduled send whose time has arrived: each is queued for
+    the worker processes (ADR-213), and the answer does not wait for them.
 
-    **The seam ADR-142 assumes exists.** That record has the orchestrator
-    driving the platform's actions over the documented REST API — and this
-    operation, the one a real deployment points cron at, was reachable only
-    from a button in the Jinja UI. An adopter running n8n had no way to call
-    the thing the architecture says they should be calling.
+    **The seam ADR-142 assumes exists**: whatever scheduler a company uses
+    calls this on an interval.
 
     `sends.execute` rather than `sends.plan`, because people receive mail
     because of this request. That is the line ADR-166 point 2 drew when it
@@ -477,19 +486,17 @@ def process_due(request: Request, db: Session = Depends(get_db), brand_id: int =
     call is authorised where its mail goes.
 
     Idempotent by the send path rather than by this route —
-    `send_send_instance` takes a row lock and refuses an instance already
+    `accept_send` takes a row lock and refuses an instance already `queued`,
     `sending` or `sent`, so two schedulers overlapping cannot double-send.
     """
     # An integration's sweep has its unattended ceiling (task-341): each due
     # send above it is held for a person, on its own, and the rest fire.
-    from app.auth.dependencies import _machine_credential, request_principal
-    from app.auth.integrations import unattended_ceiling
+    from app.approvals.actions.send_fire import hold_for_size
 
-    integration = request_principal(request) if _machine_credential(request) else None
-    ceiling = unattended_ceiling(integration) if integration is not None else None
+    fired_by = _fired_by(request)
     over: list[tuple[int, int]] = []
-    triggered = process_due_scheduled_sends(db, brand_id=brand_id, ceiling=ceiling, held=over)
-    held_ids = [_hold_for_size(db, send_id, size, ceiling, integration.id, brand_id)
+    triggered = process_due_scheduled_sends(db, brand_id=brand_id, held=over, **fired_by)
+    held_ids = [hold_for_size(db, send_id, size, fired_by["ceiling"], fired_by["integration_id"], brand_id)
                 for send_id, size in over]
     # One entry per send it fired, naming whoever drove the scheduler (task-340).
     for fired_id in triggered:
@@ -502,36 +509,6 @@ def process_due(request: Request, db: Session = Depends(get_db), brand_id: int =
         "send_instance_ids": [getattr(s, "id", s) for s in triggered],
         "held_send_instance_ids": [send_id for send_id in held_ids if send_id is not None],
     }
-
-
-def _hold_for_size(db: Session, send_id: int, size: int, ceiling: int, integration_id: int,
-                   brand_id: int) -> int | None:
-    """Hold one due send for a person, as the fire route would (ADR-142 §4):
-    the same action, inbox and history. A send already held is left as it is."""
-    from app.approvals import service as approvals
-    from app.approvals.actions import send_fire
-    from app.audit.service import ACTOR_INTEGRATION
-
-    payload = {"send_instance_id": send_id, "held_for_size": {"recipients": size, "ceiling": ceiling}}
-    try:
-        approvals.request_approval(
-            db, "send.fire_send_instance", payload=payload,
-            summary=held_summary(send_fire.summarise(db, send_id, brand_id=brand_id), payload),
-            requested_by_type=ACTOR_INTEGRATION, requested_by_id=integration_id,
-            brand_id=brand_id, subject_id=send_id,
-        )
-    except approvals.DuplicateRequest:
-        db.rollback()
-    return send_id
-
-
-def held_summary(summary: str, payload: dict) -> str:
-    """The inbox line, saying when a send was held for its size (task-341)."""
-    size = (payload or {}).get("held_for_size")
-    if not size:
-        return summary
-    return (f"{summary} — held for its size: {size['recipients']} recipients, above this "
-            f"integration's unattended limit of {size['ceiling']}")
 
 
 @router.get(

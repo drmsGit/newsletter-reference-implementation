@@ -93,6 +93,10 @@ class Exclusion:
     reason: str
 
 
+def _duplicate(channel: str, first: int) -> str:
+    return f"duplicate {channel} address, already covered by recipient {first}"
+
+
 class ExclusionStackResult:
     """What survived, what did not, and the address for each survivor.
 
@@ -116,6 +120,16 @@ class ExclusionStackResult:
         #: every live one on a fan-out channel (ADR-205 point 4). The rows the
         #: stage checked are the rows the send uses.
         self.targets = targets or {}
+
+    def shared_with(self, others: dict[int, int], channel: str) -> None:
+        """People whose address another person of this send already has, in a
+        part of it this stack did not see (ADR-213)."""
+        self.eligible -= set(others)
+        # First, so it is the reason given: stage 1 comes before the others.
+        self.exclusions[:0] = [
+            Exclusion(recipient_id, STAGE_ADDRESSABILITY, _duplicate(channel, other))
+            for recipient_id, other in others.items()
+        ]
 
     def reason_for(self, recipient_id: int) -> str | None:
         for exclusion in self.exclusions:
@@ -214,8 +228,7 @@ def run_exclusion_stack(
                 Exclusion(
                     recipient_id,
                     STAGE_ADDRESSABILITY,
-                    f"duplicate {channel} address, already covered by "
-                    f"recipient {first}",
+                    _duplicate(channel, first),
                 )
             )
     surviving -= duplicates

@@ -24,6 +24,7 @@ from app.auth import service as auth
 from app.auth.db_models import IntegrationDB
 from app.auth.policy import APPROVABLE_ROUTES, HELD_FOR_EVERY_INTEGRATION, required_permission
 from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
+from app.delivery.queue import work_off
 from app.snapshots.service import create_snapshot_for_variant
 from main import app
 from tests import test_render_skip as _render_skip
@@ -143,6 +144,7 @@ class TestAnIntegrationRequester:
         assert _approve(db, row, _user(db, made)).ok is True
         db.expire_all()
         assert db.get(PendingActionDB, row.id).status == "approved"
+        work_off(send.id)
         assert len(world["delivered"]) == 1
 
     def test_a_grant_on_another_brand_does_not_count(self, db, world, foreign_brand, made):

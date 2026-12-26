@@ -1,5 +1,5 @@
-# The own install (task-347.5): the platform, its database, Caddy in front and
-# the scheduler. Twenty runs as its own stack beside it (twenty/compose.yml),
+# The own install (task-347.5): the platform, its send workers, its database,
+# Caddy in front and the scheduler. Twenty runs as its own stack beside it (twenty/compose.yml),
 # joined over the shared `edge` network. Decided in docs/reference-deployment.md
 # section "The own install"; placed by the Own Install final design pass.
 #
@@ -49,6 +49,32 @@ services:
     volumes:
       - assets:/data/assets
     networks: [default, edge]
+    logging: *logging
+
+  # Sends what the app accepted (ADR-213). Without it, sends wait. It gets only
+  # the two secrets a send needs.
+  worker:
+    image: ${APP_IMAGE:-ghcr.io/drmsgit/newsletter-reference-implementation:latest}
+    restart: unless-stopped
+    command: ["python", "-m", "app.send_worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # The unsubscribe link in every marketing mail.
+      PUBLIC_BASE_URL: https://${APP_HOST}
+      RESEND_FROM: ${RESEND_FROM:-}
+      SEND_WORKERS: ${SEND_WORKERS:-2}
+    secrets:
+      - DATABASE_URL
+      - RESEND_API_KEY
+    volumes:
+      - assets:/data/assets:ro
+    # The image's check asks the web app's port, which a worker does not open.
+    healthcheck:
+      disable: true
+    # Time to finish the person in hand before a restart.
+    stop_grace_period: 60s
     logging: *logging
 
   postgres:

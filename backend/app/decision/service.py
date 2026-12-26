@@ -57,9 +57,7 @@ def execute_decision_slot(
     # decision slot can also be executed directly by recipient_id, so refuse
     # here too rather than spend AI/token budget on someone who can't be sent to.
     if recipient_id is not None:
-        recipient = (
-            db.query(RecipientDB).filter(RecipientDB.id == recipient_id).first()
-        )
+        recipient = db.get(RecipientDB, recipient_id)
         if recipient is None:
             raise ValueError(f"Recipient {recipient_id} not found")
         # Raises ConsentDenied — a ValueError subclass, so existing callers that

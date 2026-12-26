@@ -18,6 +18,7 @@ TRUNCATE TABLE
     signal_contributions,
     engagement_events,
     delivery_executions,
+    send_portions,
     content_overrides,
     decision_resolutions,
     consent_sync_logs,

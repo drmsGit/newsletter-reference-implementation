@@ -37,7 +37,8 @@ IN_FLIGHT_STAGES = {"sending", "scheduled", "planned", "snapshotted"}
 #: than hiding it as finished.
 FINISHED = {"sent", "partial_failed", "failed", "no_recipients"}
 FAILED = {"failed", "partial_failed"}
-_ACTIVE_STAGE = {"sending": "sending", "scheduled": "scheduled"}
+# A queued send was started and waits for a worker (ADR-213): under way.
+_ACTIVE_STAGE = {"queued": "sending", "sending": "sending", "scheduled": "scheduled"}
 
 _STATE_ORDER = {"in_flight": 0, "in_preparation": 1, "sent": 2}
 

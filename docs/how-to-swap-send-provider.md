@@ -49,9 +49,10 @@ Campaign → Variant → Snapshot → SendInstance ──(provider="resend")─�
 ```
 
 - The provider name lives on `SendInstanceDB.provider` (a plain string column).
-- [`send_send_instance()`](../backend/app/delivery/service.py) does the work: it
-  calls `get_provider(send_instance.provider or "mock")` **once**, then loops over
-  the send instance's `DeliveryExecution` rows, renders each recipient's HTML, calls
+- Starting a send only queues it. A worker ([`delivery/queue.py`](../backend/app/delivery/queue.py),
+  ADR-213) takes it in portions; `_deliver_claimed()` in
+  [`delivery/service.py`](../backend/app/delivery/service.py) sends one portion: it
+  loops over the portion's `DeliveryExecution` rows, renders each recipient's HTML, calls
   `provider.send(...)`, and writes `sent`/`failed` + the provider's message id back
   to each execution.
 - The UI live-send ([`/ui/send-test`](../backend/app/frontend/router.py)) calls the

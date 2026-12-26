@@ -97,7 +97,16 @@ def test_an_empty_answer_is_an_answer_and_a_failure_is_not(db):
 def test_a_send_leaves_nothing_remembered(db, liking, monkeypatch, fails):
     seen = {}
 
+    # The send works on a session of its own (ADR-213), so it is asked there.
+    real = delivery._deliver_claimed
+
+    def noted(session, *args):
+        seen["session"] = session
+        return real(session, *args)
+    monkeypatch.setattr(delivery, "_deliver_claimed", noted)
+
     def act():
+        db = seen["session"]
         seen["during"] = remembered(db, "test", lambda: "kept") and remembered(db, "test", lambda: "asked again")
         if fails:
             raise RuntimeError("the provider fell over")
@@ -108,7 +117,7 @@ def test_a_send_leaves_nothing_remembered(db, liking, monkeypatch, fails):
     else:
         liking("ab")
     assert seen["during"] == "kept"
-    assert remembered(db, "test", lambda: "asked again") == "asked again"
+    assert remembered(seen["session"], "test", lambda: "asked again") == "asked again"
 
 
 # --- once per group ---------------------------------------------------------------------

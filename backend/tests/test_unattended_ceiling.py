@@ -84,12 +84,12 @@ def fired(monkeypatch):
 
     def fake(db, *args, send_instance_id=None, brand_id=None, **kwargs):
         calls.append(send_instance_id if send_instance_id is not None else args[0])
-        return None
+        return "queued"
 
     import app.delivery.router as router
 
-    monkeypatch.setattr(router, "send_send_instance", fake)
-    monkeypatch.setattr(delivery, "send_send_instance", fake)
+    monkeypatch.setattr(router, "accept_send", fake)
+    monkeypatch.setattr(delivery, "accept_send", fake)
     return calls
 
 
@@ -106,7 +106,8 @@ def test_at_the_ceiling_the_send_fires_unattended(db, sends, fired):
     with machine([VIEW, SENDS_EXECUTE]) as headers:
         ints.set_unattended_ceiling(db, _integration_of(db, headers).id, 3)
         response = api.post(f"/delivery/send-instances/{send.id}/send", headers=headers)
-    assert response.status_code != 202, response.text
+    # Accepted and held both answer 202 (ADR-213); the body says which.
+    assert response.json() == {"status": "queued"}, response.text
     assert send.id in fired and _pending(db, send.id) == []
 
 
@@ -115,7 +116,7 @@ def test_above_the_ceiling_it_is_held_for_its_size(db, sends, fired):
     with machine([VIEW, SENDS_EXECUTE]) as headers:
         ints.set_unattended_ceiling(db, _integration_of(db, headers).id, 2)
         response = api.post(f"/delivery/send-instances/{send.id}/send", headers=headers)
-    assert response.status_code == 202, response.text
+    assert response.status_code == 202 and response.json()["status"] == "pending_approval", response.text
     assert fired == []
     [held] = _pending(db, send.id)
     assert held.payload["held_for_size"] == {"recipients": 3, "ceiling": 2}
@@ -138,14 +139,14 @@ def test_a_ceiling_of_zero_holds_every_send(db, sends, fired):
     send = sends(1)
     with machine([VIEW, SENDS_EXECUTE]) as headers:
         response = api.post(f"/delivery/send-instances/{send.id}/send", headers=headers)
-    assert response.status_code == 202 and fired == []
+    assert response.json()["status"] == "pending_approval" and fired == []
 
 
 def test_zero_means_never_even_for_a_send_with_nobody_planned(db, sends, fired):
     send = sends(0)
     with machine([VIEW, SENDS_EXECUTE]) as headers:
         response = api.post(f"/delivery/send-instances/{send.id}/send", headers=headers)
-    assert response.status_code == 202 and fired == []
+    assert response.json()["status"] == "pending_approval" and fired == []
 
 
 def test_recipients_already_sent_do_not_count(db, sends, fired):
@@ -160,7 +161,7 @@ def test_recipients_already_sent_do_not_count(db, sends, fired):
     with machine([VIEW, SENDS_EXECUTE]) as headers:
         ints.set_unattended_ceiling(db, _integration_of(db, headers).id, 2)
         response = api.post(f"/delivery/send-instances/{send.id}/send", headers=headers)
-    assert response.status_code != 202 and send.id in fired
+    assert response.json() == {"status": "queued"} and send.id in fired
 
 
 def test_the_count_is_the_audience_as_of_now(db, sends, default_brand):

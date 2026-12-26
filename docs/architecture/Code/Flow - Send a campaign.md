@@ -70,19 +70,19 @@ Entry: [[frontend]] `POST /ui/campaigns/{campaign_id}/snapshots/{snapshot_id}/se
 
 *Nothing has been sent. The plan is visible on the delivery page and can be triggered, scheduled, or abandoned.*
 
-### Phase 2 — Fire (`send_send_instance`)
+### Phase 2 — Fire (`accept_send`, then a worker)
 
-Entry: [[frontend]] `POST /ui/send-instances/{id}/send` (manual) **or** `process_due_scheduled_sends()` (a due scheduled send) → [[delivery]] `send_send_instance()`.
+Entry: [[frontend]] `POST /ui/send-instances/{id}/send` (manual) **or** `process_due_scheduled_sends()` (a due scheduled send) → [[delivery]] `accept_send()`. It checks, sets `queued` and answers. A worker (`delivery/queue.py`, [[ADR-213 — Large Sends Run in Portions Through a Worker]]) does the rest.
 
-5. **Lock and guard.** A `SELECT ... FOR UPDATE` row lock + status check makes the `draft → sending` transition one-shot — a second concurrent trigger blocks, re-reads `sending`, and is rejected. No double-sends. **Everything that can refuse without writing runs before that transition** — the required-field check, the snapshot lookup, provider construction and channel validation — so a refused send keeps its status and can be retried once fixed. **Everything after it runs inside one handler**, so any exception moves the send to `failed` (retryable) rather than stranding it in `sending` with nothing sent (task-14, 2026-09-29).
-6. **Reconcile, always.** [[delivery]] `reconcile_executions_to_audience()` re-resolves the [[audience]] group *now* and adds newly-matching / drops no-longer-matching-and-unsent executions (re-checking the cap). A send with **no audience group** skips this — nothing to re-resolve — which is why step 9's exclusion stack is still the only gate for those.
+5. **Lock and guard.** A `SELECT ... FOR UPDATE` row lock + status check makes the `draft → queued` transition one-shot — a second concurrent trigger blocks, re-reads `queued`, and is rejected. No double-sends. **Everything that can refuse without writing runs before that transition** — the required-field check, the snapshot lookup, provider construction and channel validation — so a refused send keeps its status and can be retried once fixed. **After it, an error in a worker** stops the send's remaining portions and ends it as failed (retryable) rather than stranding it in `sending` (task-14, 2026-09-29).
+6. **Reconcile, always, in the worker.** [[delivery]] `reconcile_executions_to_audience()` re-resolves the [[audience]] group *now* and adds newly-matching / drops no-longer-matching-and-unsent executions (re-checking the cap and an integration's ceiling: over either, nobody is mailed). The people are then split into portions, and the steps below run per portion. A send with **no audience group** skips this — nothing to re-resolve — which is why step 9's exclusion stack is still the only gate for those.
 7. **Resolve the subject.** From the [[campaigns]] `VariantDB.subject` (recipient-facing), falling back to the send instance's internal name.
 8. **Per recipient, in a loop:**
    - **Personalize** — [[delivery]] calls [[decision]] `execute_decision_slot(slot, recipient)` for each decision slot on the variant, resolving *and persisting* that recipient's content pick. Without this a fresh recipient would render the personalized module hidden and have nothing to attribute engagement to. A strategy that resolves nothing fails gracefully ([[ADR-086 — Decision Slots Fail Gracefully]]) and the send continues. *→ [[Flow - Decision and rendering]] (planned).*
    - **Render** — [[rendering]] `render_variant_html(recipient, mode="send")` produces **that recipient's own HTML** (their decision pick + any [[overrides]], brand CSS inlined). Per-recipient, never one shared copy ([[ADR-083 — Personalization Happens Inside Variants Through Decision Slots]]).
    - **Transmit** — [[providers]] adapter (`mock` or `resend`, via `get_provider`) `send(email, subject, html)` returns a `SendResult`. The adapter never raises on failure — it returns `success=False` with the provider's message.
    - **Record** — the execution is set `sent`/`failed` with the `provider_message_id`, then **committed immediately** so a later failure in the batch can't roll back an already-sent row.
-9. **Finish.** After the loop the send instance is marked `sent` (or `failed` if the loop raised).
+9. **Finish.** After the last portion the send is marked `sent`, `partial_failed`, `failed` or `no_recipients`, and the audit gets its `send.finished` entry.
 
 ## What this produces (and what happens next)
 
@@ -98,4 +98,4 @@ Entry: [[frontend]] `POST /ui/send-instances/{id}/send` (manual) **or** `process
 - **Two different "send" endpoints.** The rich planning form is the **UI** route (`POST /ui/campaigns/{campaign_id}/snapshots/{snapshot_id}/send-instances`); the JSON `/delivery/*` router only does low-level record creation + a bare trigger. Don't expect the JSON API to do audience resolution.
 - **Decisions are resolved at *send* time, not compose time.** If personalization looks empty in a preview, that's expected until a send (or an explicit resolve) runs.
 - **A send can reach a different set than the plan showed**, and always could since 2026-09-29. That is intended: consent and exclusions are then current at the only moment that matters. It is surprising if you assume the plan is final, and the review screen says so out loud for that reason.
-- **Scheduling is a seam, not a scheduler.** `process_due_scheduled_sends()` only fires *when something calls it* — a manual button today, a cron/worker/n8n in production. There is no background loop.
+- **Scheduling is a seam, not a scheduler.** `process_due_scheduled_sends()` only fires *when something calls it* — a manual button today, a scheduler in production. The send workers do not look at the clock; they only send what was accepted.

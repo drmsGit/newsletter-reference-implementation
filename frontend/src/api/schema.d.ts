@@ -1372,8 +1372,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Fire a send instance
-         * @description Run the send loop for a planned send: per recipient, resolve their decision content, render their HTML, hand it to the provider, and record the outcome. One-shot (row-locked) — a send already sending/sent is refused with 409.
+         * Start a send
+         * @description Checks everything that can refuse the send, then queues it for the worker processes and answers at once (ADR-213). The outcome is on the send: read `GET /delivery/send-instances/{id}` until its `status` is `sent`, `partial_failed`, `failed` or `no_recipients`; `outcome_reason` says why a send went to nobody. A send already queued, sending or sent is refused with 409.
          */
         post: operations["send_instance_delivery_send_instances__send_instance_id__send_post"];
         delete?: never;
@@ -1493,13 +1493,11 @@ export interface paths {
         put?: never;
         /**
          * Process Due
-         * @description Fire every scheduled send whose time has arrived.
+         * @description Start every scheduled send whose time has arrived: each is queued for
+         *     the worker processes (ADR-213), and the answer does not wait for them.
          *
-         *     **The seam ADR-142 assumes exists.** That record has the orchestrator
-         *     driving the platform's actions over the documented REST API — and this
-         *     operation, the one a real deployment points cron at, was reachable only
-         *     from a button in the Jinja UI. An adopter running n8n had no way to call
-         *     the thing the architecture says they should be calling.
+         *     **The seam ADR-142 assumes exists**: whatever scheduler a company uses
+         *     calls this on an interval.
          *
          *     `sends.execute` rather than `sends.plan`, because people receive mail
          *     because of this request. That is the line ADR-166 point 2 drew when it
@@ -1511,7 +1509,7 @@ export interface paths {
          *     call is authorised where its mail goes.
          *
          *     Idempotent by the send path rather than by this route —
-         *     `send_send_instance` takes a row lock and refuses an instance already
+         *     `accept_send` takes a row lock and refuses an instance already `queued`,
          *     `sending` or `sent`, so two schedulers overlapping cannot double-send.
          */
         post: operations["process_due_delivery_process_due_post"];
@@ -5860,7 +5858,7 @@ export interface components {
         };
         /**
          * FireResult
-         * @description What firing a send did: sent, partial_failed, failed or no_recipients.
+         * @description That a send was accepted: `queued` (ADR-213). Its outcome is on the send.
          *     (An integration held for approval gets a 202 from the approval handler
          *     instead, with its own body.)
          */
@@ -7491,6 +7489,8 @@ export interface components {
              * @default false
              */
             stranded: boolean;
+            /** Outcome Reason */
+            outcome_reason?: string | null;
             /** Last Activity At */
             last_activity_at?: string | null;
             /**
@@ -7573,6 +7573,8 @@ export interface components {
              * @default false
              */
             stranded: boolean;
+            /** Outcome Reason */
+            outcome_reason?: string | null;
             /** Last Activity At */
             last_activity_at?: string | null;
             /**
@@ -7645,6 +7647,8 @@ export interface components {
              * @default false
              */
             stranded: boolean;
+            /** Outcome Reason */
+            outcome_reason?: string | null;
             /** Last Activity At */
             last_activity_at?: string | null;
             /**
@@ -11359,21 +11363,21 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The send ran. `status` is its persisted outcome: `sent`, `partial_failed`, `failed` or `no_recipients` — a run that completed is not a successful delivery. */
-            200: {
+            /** @description Accepted, and nobody has been mailed yet: `status` is `queued`. An integration's send that needs a person answers 202 too, with `status` `pending_approval` and its own fields. */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "status": "partial_failed"
+                     *       "status": "queued"
                      *     }
                      */
                     "application/json": components["schemas"]["FireResult"];
                 };
             };
-            /** @description Already sending/sent, or a rerun audience exceeded the send cap. */
+            /** @description Already queued, sending or sent, or it cannot go out as it is. */
             409: {
                 headers: {
                     [name: string]: unknown;

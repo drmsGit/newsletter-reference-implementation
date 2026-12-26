@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, func, text
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, func, text
 
 from app.database import Base
 
@@ -67,6 +67,20 @@ class SendInstanceDB(Base):
     # scheduling, distinct from AI per-recipient send-time optimization). Status
     # is "scheduled" until it fires. Null = send on manual Trigger.
     scheduled_at = Column(DateTime(timezone=True), nullable=True)
+    # The queue (ADR-213, migration 0054). `queued_at` is when the send was last
+    # accepted; a send without it was never queued, so no worker touches it.
+    # `queued_from` is the status it had, which it gets back when it turns out
+    # to need a person's approval. `last_served_at` lets workers alternate.
+    queued_at = Column(DateTime(timezone=True), nullable=True)
+    queued_from = Column(String(50), nullable=True)
+    last_served_at = Column(DateTime(timezone=True), nullable=True)
+    # Who fired it, when that was an integration, and how many people it might
+    # mail without a person at that moment (ADR-166 addendum 2026-10-09): the
+    # worker asks again, because the audience may have grown since.
+    fired_by_integration_id = Column(Integer, ForeignKey("integrations.id", ondelete="SET NULL"), nullable=True)
+    fired_ceiling = Column(Integer, nullable=True)
+    # Why the send ended without going out to everyone, in words for a manager.
+    outcome_reason = Column(String(500), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(
         DateTime(timezone=True),
@@ -78,13 +92,22 @@ class SendInstanceDB(Base):
 
 class DeliveryExecutionDB(Base):
     __tablename__ = "delivery_executions"
+    __table_args__ = (
+        # An audience rule about one send filters by the send (task-296); a send
+        # comparing its audience slice by slice also asks by recipient (ADR-213).
+        Index("ix_delivery_executions_send_recipient", "send_instance_id", "recipient_id"),
+        # One address gets one mail per send, whichever worker gets there.
+        Index("ux_delivery_executions_send_address", "send_instance_id", "address_key", unique=True,
+              postgresql_where=text("address_key IS NOT NULL")),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    # Indexed 2026-10-06 (task-296, migration 0036): an audience rule about one
-    # send filters deliveries by it — measured 4.76 ms / 2,310 buffers -> 1.62 ms /
-    # 384 at 100,000 deliveries.
-    send_instance_id = Column(Integer, ForeignKey("send_instances.id"), nullable=False, index=True)
+    send_instance_id = Column(Integer, ForeignKey("send_instances.id"), nullable=False)
     recipient_id = Column(Integer, ForeignKey("recipients.id"), nullable=False)
+    # A hash of the address this person has in this send, claimed when their
+    # portion begins (ADR-213). Two people sharing an inbox can be in different
+    # portions; the unique index lets one of them have it.
+    address_key = Column(String(64), nullable=True)
     # "created" | "sent" | "failed" | "excluded".
     # "excluded" is not a failure: the recipient was deliberately not sent to,
     # and exclusion_reason says which stage of the ADR-163 point 7 stack
@@ -132,3 +155,26 @@ class DeliveryExecutionDB(Base):
         onupdate=func.now(),
         nullable=False,
     )
+
+
+class SendPortionDB(Base):
+    """A part of a send that one worker works through (ADR-213): the send's
+    executions with an id in this range.
+
+    "open" | "working" | "done", or how it ended early: "failed" (an error) and
+    "dropped" (not begun, because the send stopped). Which worker has it is not
+    written here: it holds a database lock on the row's id, which ends with its
+    connection, so a portion that reads "working" and is not locked was left by
+    a worker that died."""
+
+    __tablename__ = "send_portions"
+    __table_args__ = (Index("ix_send_portions_send_status", "send_instance_id", "status"),)
+
+    id = Column(Integer, primary_key=True)
+    send_instance_id = Column(Integer, ForeignKey("send_instances.id", ondelete="CASCADE"), nullable=False)
+    position = Column(Integer, nullable=False)
+    first_execution_id = Column(Integer, nullable=False)
+    last_execution_id = Column(Integer, nullable=False)
+    status = Column(String(20), nullable=False)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    finished_at = Column(DateTime(timezone=True), nullable=True)

@@ -21,6 +21,7 @@ from app.auth.db_models import IntegrationCredentialDB
 from app.auth.permissions import RECIPIENTS_CONSENT, SENDS_EXECUTE
 from app.database import SessionLocal
 from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
+from app.delivery.queue import work_off
 from app.recipients.db_models import ConsentSyncLogDB
 from app.snapshots.service import create_snapshot_for_variant
 from app.subscriptions.service import unsubscribe
@@ -84,17 +85,29 @@ class TestASendNamesWhoFiredIt:
         with signed_in(db) as (client, _token, csrf):
             response = client.post(f"/delivery/send-instances/{send.id}/send", headers={"X-CSRF-Token": csrf})
             me = client.get("/auth/session").json()["user"]["id"]
-        assert response.status_code == 200, response.text
+        assert response.status_code == 202, response.text
         [entry] = entries(SEND_FIRED, "send_instance", send.id)
         assert (entry.actor_type, entry.actor_id) == (ACTOR_USER, me)
-        assert entry.detail["via"] == "direct" and entry.detail["outcome"] == "sent"
+        assert entry.detail["via"] == "direct"
+
+    def test_how_it_ended_is_an_entry_of_its_own(self, db, world, entries):
+        """Starting and ending are two moments since ADR-213; nobody decided the
+        second, so it is the system's."""
+        send = _send(db, world)
+        with signed_in(db) as (client, _token, csrf):
+            client.post(f"/delivery/send-instances/{send.id}/send", headers={"X-CSRF-Token": csrf})
+        assert entries("send.finished", "send_instance", send.id) == []
+        work_off(send.id)
+        [entry] = entries("send.finished", "send_instance", send.id)
+        assert (entry.actor_type, entry.actor_id) == ("system", None)
+        assert entry.detail == {"send_instance_id": send.id, "outcome": "sent", "sent": 1, "failed": 0, "excluded": 0}
 
     def test_an_integration_sending_unattended(self, db, world, entries):
         send = _send(db, world)
         with machine([SENDS_EXECUTE], brand_id=world["brand"].id) as headers:
             integration_id = _unattended(headers)
             response = api.post(f"/delivery/send-instances/{send.id}/send", headers=headers)
-        assert response.status_code == 200, response.text
+        assert response.status_code == 202, response.text
         [entry] = entries(SEND_FIRED, "send_instance", send.id)
         assert (entry.actor_type, entry.actor_id) == (ACTOR_INTEGRATION, integration_id)
 

@@ -152,16 +152,20 @@ def operational_signals_for_category(
     db: Session,
     category_id: int,
     now: datetime | None = None,
+    *,
+    within: tuple[int, int | None] | None = None,
 ) -> dict[int, float]:
     """{recipient_id: signal} for one category — for audience criteria
-    resolution (find recipients whose signal for a category clears a threshold)."""
+    resolution (find recipients whose signal for a category clears a threshold).
+    `within` asks about one slice of the recipients (`audience_slices`)."""
     now = now or datetime.now(timezone.utc)
     half_lives = _configured_half_lives(db)
-    rows = (
-        db.query(SignalContributionDB)
-        .filter(SignalContributionDB.category_id == category_id)
-        .all()
-    )
+    query = db.query(SignalContributionDB).filter(SignalContributionDB.category_id == category_id)
+    if within is not None:
+        query = query.filter(SignalContributionDB.recipient_id > within[0])
+        if within[1] is not None:
+            query = query.filter(SignalContributionDB.recipient_id <= within[1])
+    rows = query.all()
     signals: dict[int, float] = {}
     for r in rows:
         signals[r.recipient_id] = signals.get(r.recipient_id, 0.0) + _decayed_weight(

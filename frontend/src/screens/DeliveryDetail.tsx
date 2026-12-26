@@ -82,6 +82,13 @@ export default function DeliveryDetail() {
                   </p>
                 )}
 
+              {delivery.data.status === 'queued' && (
+                <p className="group group-body">Accepted. It waits for its turn and then goes out.</p>
+              )}
+              {delivery.data.outcome_reason && (
+                <p className="group group-body">{delivery.data.outcome_reason}</p>
+              )}
+
               {delivery.data.stranded && (
                 <section aria-labelledby="stranded-heading" className="detail-section">
                   <h3 id="stranded-heading" className="group-title">

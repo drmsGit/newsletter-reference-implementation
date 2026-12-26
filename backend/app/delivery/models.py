@@ -54,6 +54,8 @@ class SendInstance(BaseModel):
     #: person releases it (POST .../release). `last_activity_at` is the newest
     #: change to the send or any of its executions, set for "sending" sends.
     stranded: bool = False
+    #: Why the send ended without going out, e.g. an audience over the limit.
+    outcome_reason: str | None = None
     last_activity_at: datetime | None = None
     # "Don't send to someone who would get no content record", chosen at plan
     # time (task-228; its meaning corrected in the ADR-086 addendum 2026-10-11).
@@ -138,7 +140,7 @@ class TestSendRequest(BaseModel):
 
 
 class FireResult(BaseModel):
-    """What firing a send did: sent, partial_failed, failed or no_recipients.
+    """That a send was accepted: `queued` (ADR-213). Its outcome is on the send.
     (An integration held for approval gets a 202 from the approval handler
     instead, with its own body.)"""
 

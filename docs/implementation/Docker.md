@@ -37,7 +37,7 @@ Docker runs:
 - PostgreSQL
 - Backend APIs
 - Future frontend applications
-- Future worker processes
+- The send workers (`python -m app.send_worker`, from the app's own image)
 
 Docker Compose defines how components interact.
 

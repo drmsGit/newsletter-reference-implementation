@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Iterator
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -621,17 +622,27 @@ def remove_member(
     return True
 
 
-def get_member_recipient_ids(db: Session, group_id: int, *, brand_id: int) -> set[int]:
-    rows = (
+def get_member_recipient_ids(
+    db: Session, group_id: int, *, brand_id: int, within: tuple[int, int | None] | None = None,
+) -> set[int]:
+    query = (
         db.query(AudienceGroupMemberDB.recipient_id)
         .join(AudienceGroupDB, AudienceGroupDB.id == AudienceGroupMemberDB.group_id)
         .filter(
             AudienceGroupMemberDB.group_id == group_id,
             AudienceGroupDB.brand_id == brand_id,
         )
-        .all()
     )
-    return {r.recipient_id for r in rows}
+    return {r.recipient_id for r in _within(query, AudienceGroupMemberDB.recipient_id, within).all()}
+
+
+def _within(query, column, within: tuple[int, int | None] | None):
+    """Only the recipients of one slice (`audience_slices`)."""
+    if within is None:
+        return query
+    after, last = within
+    query = query.filter(column > after)
+    return query if last is None else query.filter(column <= last)
 
 
 def find_by_criteria(
@@ -650,6 +661,7 @@ def find_by_criteria(
     engagement: dict | None = None,
     purpose: str = MARKETING,
     floor: bool = True,
+    within: tuple[int, int | None] | None = None,
 ) -> list[RecipientDB]:
     # `purpose` and `floor` (ADR-195, Codex doc-16): a rule matched for a
     # transactional send uses that send's floor, not the marketing opt-in; an
@@ -722,7 +734,7 @@ def find_by_criteria(
     # address have no order between them under an email sort, so which one
     # survived was previously whatever the database happened to return. Now it
     # is the earliest-created, always.
-    records = q.order_by(RecipientDB.id.asc()).all()
+    records = _within(q, RecipientDB.id, within).order_by(RecipientDB.id.asc()).all()
 
     # Preference criterion: keep recipients whose *operational signal* for the
     # category clears the threshold (ADR-132, decay-on-read). Computed rather
@@ -736,7 +748,7 @@ def find_by_criteria(
         terms.append((preference_category_id,
                       min_preference_score if min_preference_score is not None else 0.0))
     if terms:
-        thresholds = [(operational_signals_for_category(db, cid), score) for cid, score in terms]
+        thresholds = [(operational_signals_for_category(db, cid, within=within), score) for cid, score in terms]
         records = [r for r in records if any(signals.get(r.id, 0.0) >= score for signals, score in thresholds)]
 
     # **No addressability filter and no deduplication here** (task-233,
@@ -857,6 +869,7 @@ def bulk_add_members(
 def _recipients_for_criteria(
     db: Session, criteria: dict, brand_id: int, channel: str, *, not_agreed: bool = False,
     only_ids: set[int] | None = None, purpose: str = MARKETING, floor: bool = True,
+    within: tuple[int, int | None] | None = None,
 ) -> list[RecipientDB]:
     """Resolve one block's criteria to consenting recipients. Thin adapter over
     find_by_criteria so blocks and the older bulk-add path share one definition
@@ -878,6 +891,7 @@ def _recipients_for_criteria(
         engagement=criteria.get("engagement"),
         purpose=purpose,
         floor=floor,
+        within=within,
     )
 
 
@@ -1165,6 +1179,33 @@ def resolve_audience(
     return _resolve(db, group_id, channel, purpose=purpose)[0]
 
 
+#: How many recipients one slice looks at.
+AUDIENCE_SLICE = 10_000
+
+
+def audience_slices(
+    db: Session, group_id: int, channel: str, *, purpose: str = MARKETING,
+) -> Iterator[tuple[tuple[int, int | None], set[int]]]:
+    """`resolve_audience`, one range of recipient ids at a time (ADR-213): each
+    slice's range and the ids in it that belong to the audience, in id order.
+
+    The same rules through the same code, so the slices together are the
+    audience. A send uses this, so the memory it needs does not grow with the
+    number of people."""
+    after: int | None = 0
+    while after is not None:
+        last = (db.query(RecipientDB.id).filter(RecipientDB.id > after)
+                .order_by(RecipientDB.id).offset(AUDIENCE_SLICE - 1).limit(1).scalar())
+        within = (after, last)
+        yield within, {r.id for r in _resolve(db, group_id, channel, purpose=purpose, within=within)[0]}
+        after = last
+
+
+def audience_size(db: Session, group_id: int, channel: str, *, purpose: str = MARKETING) -> int:
+    """How many people `resolve_audience` would answer, counted in slices."""
+    return sum(len(ids) for _, ids in audience_slices(db, group_id, channel, purpose=purpose))
+
+
 def audience_arithmetic(db: Session, group_id: int, channel: str) -> dict | None:
     """How the audience on `channel` was arrived at (task-213; Manager Workflow
     interview Q4.3): the working, not just the total. The terms add up —
@@ -1251,9 +1292,9 @@ def audience_memberships(db: Session, recipient_id: int, *, brand_id: int, chann
 
 
 def _resolve(db: Session, group_id: int, channel: str, *, with_arithmetic: bool = False,
-             purpose: str = MARKETING):
+             purpose: str = MARKETING, within: tuple[int, int | None] | None = None):
     """`(audience, arithmetic or None)` — the one computation behind
-    `resolve_audience` and `audience_arithmetic`."""
+    `resolve_audience`, `audience_slices` and `audience_arithmetic`."""
     # The brand comes from the GROUP, never from the caller's working context.
     # A group belongs to exactly one brand (ADR-150 point 2), so resolving it
     # gates on that brand's consent — and a manager who switched brand between
@@ -1275,7 +1316,7 @@ def _resolve(db: Session, group_id: int, channel: str, *, with_arithmetic: bool 
         # Include rules under the send's floor; exclude rules with none
         # (ADR-195, ADR-176 point 1; Codex doc-16).
         ids = {r.id for r in _recipients_for_criteria(
-            db, block.criteria, brand_id, channel, purpose=purpose, floor=block.kind != "exclude")}
+            db, block.criteria, brand_id, channel, purpose=purpose, floor=block.kind != "exclude", within=within)}
         if block.kind == "exclude":
             exclude_ids |= ids
         else:
@@ -1290,7 +1331,7 @@ def _resolve(db: Session, group_id: int, channel: str, *, with_arithmetic: bool 
     # union outside the subtraction restores the 2026-07-26 rule that a pin
     # always survives, which is the failure that sends mail to somebody a
     # manager excluded on purpose.
-    pins = get_member_recipient_ids(db, group_id, brand_id=brand_id)
+    pins = get_member_recipient_ids(db, group_id, brand_id=brand_id, within=within)
     final_ids = (include_ids | pins) - exclude_ids
 
     records = (

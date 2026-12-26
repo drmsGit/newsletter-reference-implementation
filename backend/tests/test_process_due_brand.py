@@ -38,8 +38,8 @@ def db():
 def fired(monkeypatch):
     """Record what the sweep fires instead of rendering and sending it."""
     calls: list[tuple[int, int]] = []
-    monkeypatch.setattr(delivery, "send_send_instance",
-                        lambda db, *, send_instance_id, brand_id: calls.append((send_instance_id, brand_id)))
+    monkeypatch.setattr(delivery, "accept_send",
+                        lambda db, *, send_instance_id, brand_id, **_: calls.append((send_instance_id, brand_id)))
     return calls
 
 
