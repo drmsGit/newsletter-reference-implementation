@@ -4,7 +4,7 @@ title: 'How-to: connecting a website, a CRM and n8n'
 status: To Do
 assignee: []
 created_date: '2026-12-01T14:10:02Z'
-updated_date: '2026-12-26 14:26'
+updated_date: '2026-12-26 14:38'
 labels:
   - docs
   - nice-2027
@@ -41,4 +41,6 @@ Still to decide with the user, handed over from task-119: what compatibility the
 2026-12-26 (task-449): the CRM part of the guide has to say that consent_status left out or null changes nothing, that a reset has to be sent as pending, and that a contacts-only connection needs recipients.manage alone.
 
 2026-12-26 (task-448): the push part of the guide has to say that accepted_at should always be sent, since without it the last sign-up takes the browser, and that status in the answer says whether the browser is this person's and on.
+
+2026-12-26 (task-363): the n8n part of the guide has to say: a send answers only when it is finished, so set a long timeout or do not wait; a 409 'already sending' or 'already sent' on a retry is good news, not an error; HTTP 200 can carry partial_failed, so read status; fire sends one after another, not many at once.
 <!-- SECTION:NOTES:END -->

@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:41Z'
+updated_date: '2026-12-26 14:38'
 labels:
   - needs-adr
   - backend
@@ -28,4 +28,6 @@ ordinal: 400900
 Migrated 2026-09-27 from `docs/backlog.md` line 455, section "Needs ADR", position 11 in that section (top = do next). The description is the original entry, verbatim.
 
 2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
+
+2026-12-26: task-363 measured the present send loop. Correct under timeouts, retries, provider failures and a killed process. About 30 to 100 ms of our own work per person plus the provider's time, so 1000 people take about 4 to 5 minutes with an assumed 200 ms provider. More than 15 sends at once exhaust the database connections and block the whole app. Not needed for the pilot; the numbers are in task-363.
 <!-- SECTION:NOTES:END -->
