@@ -277,6 +277,23 @@ is necessary is built;** which one is needed depends on the business model and t
   a person without a row, and when the table is emptied. The delivery record would still keep the
   values used (ADR-199 point 11).
 
+**A2 (the user, 2026-12-26): four questions, in this order; the first "yes" decides.**
+
+1. **Is it sensitive** (health, credit, identity data)? Not stored on the person. If it is needed
+   at all, the CRM does the choosing and hands over only the resulting group.
+2. **Are people chosen by it?** Stored, if managers build audiences with it in the platform. If
+   the CRM can do the choosing, it hands over the group instead.
+3. **Does it belong to one event?** Carried with the request to send.
+4. **Is it only shown in the text, and does it change often?** Pulled, later through the
+   temporary table of A1.
+
+Every answer "no": it stays in the CRM. The exception is a value that rarely changes and appears
+in many emails, such as a customer tier: it may be stored, as the first name is.
+
+**A3 and A4 were not put to the user, because earlier answers cover them.** A3 (the default):
+A2 makes "stays in the CRM" the default; ADR-126 gets an addendum, not a successor. A4 (consent,
+status, language, unsubscribes and signals stay local): already fixed by ADR-163 and ADR-132.
+
 ## Cluster A — The principle: what the platform keeps and what it borrows
 
 1. Do we recognise three access patterns, store / carry / pull?
