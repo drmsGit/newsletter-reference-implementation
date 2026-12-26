@@ -3,10 +3,10 @@ id: TASK-127
 title: >-
   Bulk send: batching strategy + send-timing model — not designed yet, parked
   for later (don't answer now).
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-26 15:25'
+updated_date: '2026-12-26 16:03'
 labels:
   - needs-adr
   - backend
@@ -21,6 +21,16 @@ ordinal: 400900
 <!-- SECTION:DESCRIPTION:BEGIN -->
 📋 **Bulk send: batching strategy + send-timing model — not designed yet, parked for later (don't answer now).** **Update 2026-08-07 (code review P2-04) — the review quantified the shape of the problem.** Per recipient the send path loads the recipient separately, executes every decision slot with its own queries and commits, renders HTML, makes **one blocking 15-second-timeout `httpx.post`**, and commits again. One worker thread can therefore sit occupied for a very long time, and a process restart leaves a half-sent batch with no idempotent recovery. The reviewer's recommendation matches the direction already sketched here and adds two pieces worth carrying into the design: move execution to a **worker/job boundary** rather than a request, and give retries **idempotent semantics** so a restart cannot double-send. Batch-loading recipients, reducing commits and bounded concurrency are the rest. Two linked open questions surfaced 2026-07-26 while reviewing the outbound Resend adapter (interview-prep Q8). **(1) Batching.** Today `send_send_instance` (`delivery/service.py:185-232`) does **one `provider.send()` call per recipient** in a serial synchronous loop (15s-timeout `httpx.post` each), so a real send is O(N × latency) wall-clock. This is fine at demo scale (~40 recipients) but doesn't scale. Open question: send per-recipient vs. in packages (e.g. batches of ~1000) — note that per-recipient rendering (decision-slot personalization, ADR-083) does **not** block batching, since Resend's batch endpoint (`POST /emails/batch`) accepts N *already-rendered* distinct emails; we'd render the batch then submit it as one call. Provider-capability-dependent (ADR-101) — not every provider has a batch API, so the `DeliveryProvider` contract would need an optional batch capability with a per-recipient fallback. Also relates to the async/concurrency direction (a bounded-concurrency `httpx.AsyncClient` is the other way to kill the O(N×latency) cost). **(2) Send timing — how do managers decide *when* a send goes out?** Range of models to think through, not decide now: (a) the classic fixed calendar slot a manager picks ("this Thursday 9:00"); (b) system-chosen optimal time per recipient (send-time optimization — the content is dynamic, so the *time* could be dynamic too); (c) a hybrid where **specific field/content types carry their own cadence** — e.g. a "news" module that must go "every Sunday" regardless of the recipient-optimal time, so a single send may have both fixed-cadence and dynamically-timed components. These interact: send-time-optimization implies many small per-recipient sends (favoring per-recipient calls or small batches), while a fixed calendar blast favors one large batch. No decision needed now — captured so batching and scheduling get designed together rather than separately. Source: user, 2026-07-26 (post-Resend-outbound, interview-prep Q8).
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Draft and questions: docs/architecture/interview-prep/Send Engine - final design pass.md
+2. Answer its six questions with the user, one at a time
+3. New ADR for the engine, addenda where it touches ADR-161, ADR-192 and others (adr-author)
+4. Write the guide for companies: choosing a send engine by largest audience
+5. Split the build into tasks, each measured against the figures in the notes
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -55,4 +65,6 @@ Measured before conversion, people a second: 4 cores 109 / 258 / 580, 8 cores 17
 **Also found:** planning and the checks load the whole audience into memory: 200,000 people took 19 s and 1.3 GB on the laptop. Extrapolated, 1 million needs about 6 GB, too much for the CX33's 8 GB. It has to work in portions.
 
 **Options for the design:** (a) a background job in parallel processes with batch calls, (b) the avoidable work removed, (c) preparing the mails before the send time, so that at 8:00 only the consent check and the hand-over remain and the provider sets the speed even on a small server. (c) touches ADR-176 point 4 (the audience is resolved at send time) and freezes picks earlier, so it needs a decision.
+
+2026-12-26, the user: design it now. The own platform starts on the smallest server with few subscribers. The average company has 100,000 to 500,000; only larger enterprises have over a million, but the pilot client does, so it is built now. **Most important is a record or guide that explains a company's options for its send engine, starting from its largest audience:** what limit the provider has, what limit the server has, how the standard send engine is built, and which parts can be changed to scale.
 <!-- SECTION:NOTES:END -->
