@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-26 09:18'
+updated_date: '2026-12-26 09:22'
 labels:
   - needs-adr
   - backend
@@ -40,4 +40,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 414, section "Needs ADR", positi
 2026-12-26, interview with the user, answer 1: the first setup works without n8n; n8n stays optional, one possible caller for a company that already runs it. The CRM's changes come from a workflow in the CRM (ADR-202), a signup from the website's server (ADR-203), and due scheduled sends are started by a plain timer calling POST /delivery/process-due.
 
 Correction to the note of 2026-12-25: the user's own tool is a design and one trial script (2026-12-24), not a working program. It is kept private and gets its own repository when building starts. Until it is built, the own install has no automatic sequences, only sends a person plans.
+
+2026-12-26, interview with the user, answer 2: "downloaded package" is the user's own business case, a step in their sales funnel, and not a feature of the standard package. In the own install it is stored in the CRM only. If an email or journey needs it, the CRM passes the information on. This fits ADR-164 point 8: what was downloaded or bought belongs to the CRM or the DWH. How the CRM passes on such information (audience membership or an attribute) is task-294's question.
 <!-- SECTION:NOTES:END -->
