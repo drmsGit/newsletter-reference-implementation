@@ -315,6 +315,17 @@ kind, not in a fixed list) counts the same, and the old value is removed rather 
 report names the field, never the value; the setup check sends one test contact and shows what
 was ignored.
 
+**D1 to D3 follow from A2 and A5:** a rule may read a stored, declared field; anything else the CRM
+chooses by, it hands over as a group (task-443), and the platform does not ask for it.
+
+**D4 (the user, 2026-12-26): a group from the CRM that is out of date only warns; the send is not
+stopped.** The screens say when the group was last updated, and warn once it is older than the
+company allows. Consent, unsubscribes and pauses do not depend on the group and are still checked
+at every send. *Suggested and not taken up:* stopping when such a group is used to leave people
+out, and for sends nobody watches. So those only warn too; where nobody is watching, the warning
+has to reach the monitoring page. Needed and missing today: a group does not record that it comes
+from the CRM, nor when it was last confirmed as current.
+
 ## Cluster A — The principle: what the platform keeps and what it borrows
 
 1. Do we recognise three access patterns, store / carry / pull?
