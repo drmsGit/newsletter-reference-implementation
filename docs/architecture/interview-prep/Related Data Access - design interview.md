@@ -6,8 +6,8 @@ topic:
   - crm
   - personalisation
 created: 2026-10-09
-modified: 2026-10-09
-status: planned
+modified: 2026-12-26
+status: in-progress
 ---
 
 > **Status: PLANNED, not started (2026-10-09).** The plan was agreed with the user on
@@ -18,6 +18,39 @@ status: planned
 > Nothing below is decided. The "Suggestion" lines are starting positions, not answers.
 
 # Related Data Access — design interview (forward-looking)
+
+## Facts re-checked 2026-12-26, before the session
+
+The interview starts today at Cluster A, question 1. The plan below is kept as written on
+2026-10-09. What changed since:
+
+- **The content side is mostly decided and built.** [[ADR-199 — Inline Personalisation Is a Brand's Expression Dictionary, Substituted After Escaping]]
+  answers Cluster B 1, 4 and 5 (syntax, where it may appear, preview, the subject line),
+  makes a fallback mandatory (B 2), and answers Cluster C 1 and 3: the delivery record keeps
+  the values used, and a rebuild never reads the person again. First name, last name and
+  gender are columns on the recipient. "Merge Context is not built" and the gap named under
+  *Timeline and couplings* no longer hold.
+- **Left open by ADR-199 for this session:** typed attribute fields (text, number, date) and
+  more operators, declared. So Cluster B is down to: which further values may a text use, and
+  where do they come from?
+- **"The platform never calls a CRM" is still true of the code, no longer of the design.**
+  [[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]] adds outgoing
+  calls (find or create a person, write a consent, list changes) and a nightly catch-up. It
+  leaves writing arbitrary attributes into the CRM out. A pull of related data would be a new
+  item in that contract or a seam of its own (Cluster E 2 and 3).
+- **task-119 is decided:** the CRM is Twenty for the own install; a website action belongs to
+  the CRM; a CRM can already hand over a set of people as audience members
+  ([[ADR-142 — Autonomous Workflows and the Automation Boundary]], addendum 2026-12-26). That
+  is Cluster D 2 in push form.
+- **Retention is decided:** 24 months by default per kind of data
+  ([[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]),
+  and an erasure keeps nothing that recognises the person (ADR-154, addendum 2026-12-26). That
+  covers most of Cluster C 2.
+- **Still true:** `RecipientDB.attributes` is stored and read by nothing but the recipient's
+  own answer; `CRITERIA_FIELDS` knows only language, status, categories and engagement; keys that
+  look like CRM data are refused on import; sends run one after another in one request. Line
+  numbers in the plan have moved.
+- **task-422 and task-420 wait for** the answers to Cluster A and Cluster D 1.
 
 Like [[Manager Workflow - design interview]] and [[Audience Write Surface - final design pass]],
 this file gathers the **decisions needed before writing ADRs**. It belongs to task-294
