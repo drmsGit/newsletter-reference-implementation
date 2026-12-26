@@ -140,6 +140,25 @@ Decided by the user on 2026-12-26, in answer to questions this record had left o
 
 This closes three items under "Not decided here" in Notes: how long the unsubscribe data is kept and in which form, whether totals are saved, and what erasure does to unsubscribe links. The length still goes to legal review. Nothing is built.
 
+## Addendum 2026-12-26 — an open or click goes with its send, even when it is recent
+
+Decided by the user on 2026-12-26, prompted by Codex's review note doc-48.
+
+**An engagement event is removed together with the send it belongs to, even if the event itself is recent.** Every event requires a delivery execution, and that requires a send, so a send cannot be removed while an event points at it. This settles how the separate periods in point 2 meet: an event's own period can only end it earlier. Keeping an emptied send as a shell for as long as a recent event needs it was offered and not chosen.
+
+**What stays:** the interest the click produced, the saved campaign totals with that click included, and the unsubscribe record. The interest is a row of its own (`signal_contributions`) with its own date and category. Its link to the event is emptied, and it keeps fading as usual.
+
+**What is lost:** audience rules such as "clicked in the last 90 days" no longer see that click. The category graph no longer counts it in the link between two topics (`backend/app/insight/graph.py`).
+
+**Proposed by the session with the question, and not objected to:**
+
+- A setting that keeps events longer than their sends is refused, with the reason.
+- A click that arrives after its send is gone is not recorded as an engagement event.
+
+**For the final-design pass:** today a provider event that matches no delivery is put in quarantine, because [[ADR-129 — Correlate Provider Events to Delivery Executions]] says it must not be silently discarded. A late click would land there. How the two rules meet is not decided.
+
+Nothing is built (task-438).
+
 ## Related ADRs
 
 ### Depends On

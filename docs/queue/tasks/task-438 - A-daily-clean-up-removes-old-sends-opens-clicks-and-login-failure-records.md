@@ -1,10 +1,10 @@
 ---
 id: TASK-438
-title: A daily clean-up removes old sends, opens, clicks and login-failure records
+title: 'A daily clean-up removes old sends, opens, clicks and login-failure records'
 status: To Do
 assignee: []
 created_date: '2026-12-25T16:39:37Z'
-updated_date: '2026-12-26T08:51:05Z'
+updated_date: '2026-12-26 12:18'
 labels:
   - backend
 milestone: m-2
@@ -32,10 +32,18 @@ Watch the unsubscribe links: a token is resolved through its delivery execution,
 - [ ] #5 Before sends are removed their totals (sent, delivered, clicks, unique clickers) are saved per variant and campaign, in the same step
 - [ ] #6 The Results section shows the saved totals of a cleaned-up campaign and says that they are saved totals
 - [ ] #7 The unsubscribe record holds only token, person, brand and channel, lasts as long as the person, and an installation can shorten it
+- [ ] #8 An event is removed with its send even when it is recent, and the interest it produced stays
+- [ ] #9 A setting that keeps events longer than their sends is refused with the reason
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26: this settles the length the description leaves open. The unsubscribe record is kept as long as the person is in the system, unless the company sets a shorter period. Totals are saved first, without clicks per link (ADR-209, ADR-191 and ADR-196, addenda of that day).
+
+2026-12-26, decided with the user (Codex doc-48; ADR-209, addendum of that day): a recent click on an expired send is removed with it. The interest it produced (signal_contributions, event_id nullable) stays and fades as usual, and the saved totals include the click. Keeping an emptied send as a shell was offered and not chosen. A click arriving after its send is gone is not recorded.
+
+2026-12-26, corrects the note above: a late click is not recorded as an engagement event, but today it would still be stored. An event that matches no delivery goes to provider_event_quarantine with its full payload (ingest_provider_event, backend/app/providers/service.py; ADR-129: not silently discarded), and that table has no period. For the final-design pass, to decide with the user: drop a late click, or keep the quarantine with a period of its own.
+
+Also affected by removing the event with its send: the content record's usage list (content_usage, backend/app/content/service.py) and the category graph's event count, both of which join the interest to the event.
 <!-- SECTION:NOTES:END -->
