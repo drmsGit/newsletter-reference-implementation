@@ -114,7 +114,7 @@ Only what is necessary is built. What is necessary depends on the business model
 - **An ignored field is easy to miss** if nobody reads the report. Rules on it then find nobody.
 - **A send can use an outdated group.** Someone who no longer belongs in it may get the mail, if they have agreed to mail.
 - **Carried and pulled data do not work yet.** An order confirmation with its order lines has to wait.
-- **A group from the CRM cannot be narrowed by a rule today.** People put into an audience are added to those its rules find (`_resolve` in `backend/app/audience/service.py`). "In the CRM's group and interested in beach" cannot be written. A stored field can be combined that way.
+- **A group from the CRM cannot be combined with a rule today.** People put into an audience are added to those its rules find, and only an exclusion rule takes people out again (`_resolve` in `backend/app/audience/service.py`). So "in the CRM's group and also interested in beach" cannot be written, and neither can "everyone except the CRM's group". A stored field can be combined both ways.
 
 ## Notes
 
