@@ -165,6 +165,18 @@ Decided by the user on 2026-12-26, in answer to questions this record had left o
 
 This closes one item under "Not decided here" in Notes: what erasure does to the log. The others stay open. Nothing is built.
 
+## Addendum 2026-12-26 — for push, a fresh opt-in is a click later than the refusal
+
+Decided by the user on 2026-12-26, prompted by Codex's review note doc-47.
+
+**For a push subscription handed in by a website, the time of the visitor's own click proves a fresh opt-in.** It wins over the company-wide refusal of point 6 only if the click is later than that refusal. If the click is earlier, or no click time is sent, the refusal stands. The full rule is in [[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]], addendum 2026-12-26.
+
+**Proposed by the session, not decided by the user:** a double opt-in confirmation is the person's own act on the platform's page ([[ADR-203 — Double Opt-In Is a Server-to-Server Signup, a Guest Entry and a Self-Confirming Page]]), so it needs no click time from a website.
+
+This closes, for push only, one item under "Not decided here" in Notes: what counts as a fresh opt-in by the person. Where the company-wide refusal is stored stays open. The wording of point 6 is unchanged.
+
+Not built. task-447 builds the test for an ordinary unsubscribe, and task-437 applies the same test to the company-wide refusal.
+
 ## Related ADRs
 
 ### Depends On

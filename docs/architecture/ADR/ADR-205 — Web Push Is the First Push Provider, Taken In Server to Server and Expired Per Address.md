@@ -9,7 +9,7 @@ topic:
   - recipients
   - delivery
 created: 2026-12-15
-modified: 2026-12-15
+modified: 2026-12-26
 source:
   - "Decision log 2026-12-13, \"The push channel is proven by Web Push on the own website, not by an app\" (`docs/playbook-strategy.md` §5)"
   - "Final-design pass of 2026-12-15 (task-426); point 1 decided by the user 2026-12-15, points 2-7 are that pass's recommendations"
@@ -136,6 +136,27 @@ The same pass also had to settle the consent proof for a push subscription and h
 - **Addenda follow acceptance, not this draft.** Accepted 2026-12-15, and ADR-167 carries the dated addendum pointing to point 1 here, while ADR-106 needs none, since the user kept point 6's reading (2026-12-15). ADR-202 likely needs one for the email-less create. No other record is edited by this draft.
 - **Not a supersession.** ADR-167 keeps four of its five points in full, and its point 2 still holds for every push source other than a Web Push subscription.
 - **Tasks:** task-426 (this record), task-427 (the delivery adapter), task-428 (the intake), task-429 (the website's service worker, soft ask and subscribe flow).
+
+## Addendum 2026-12-26 — the time of the visitor's click proves a fresh opt-in
+
+Decided by the user on 2026-12-26, prompted by Codex's review note doc-47.
+
+**The problem.** A website's backend may repeat a subscription, because a reply was lost or the browser's keys changed. Today `subscribe` (`backend/app/recipients/push.py`) writes a grant whenever the latest push consent is not `opted_in`. A repeat after an unsubscribe therefore opts the person in again. This was reproduced on 2026-12-26 in the test database.
+
+**The rule, for a push subscription handed in by a website.**
+
+- **The website sends the time at which the visitor accepted the soft ask.** It saves that time once, at the click, and sends the same time on a retry.
+- **Click later than the person's last refusal:** a new grant is written.
+- **Click earlier than it:** the refusal stands.
+- **No click time:** the refusal stands. A person with no earlier refusal can still sign up, so older callers keep working.
+- **A click time in the future** is refused as an error.
+- **The browser's address and keys are updated in every case except the error.** Only consent stays off.
+- **It applies to every refusal,** an ordinary unsubscribe as well as the company-wide one ([[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]] point 6).
+- **The platform trusts the website's server for this time,** as it already does for the call (point 1).
+
+**What this changes in the Decision.** Point 7 says a subscription writes an opt-in event. That no longer holds when an earlier refusal stands: the address is stored and no opt-in is written. Point 2's rule for a repeated subscription is unchanged. The recorded wording in point 7 shows what the visitor accepted. It does not show when, so it cannot prove a fresh opt-in.
+
+Not built. The build is task-447.
 
 ## Related ADRs
 

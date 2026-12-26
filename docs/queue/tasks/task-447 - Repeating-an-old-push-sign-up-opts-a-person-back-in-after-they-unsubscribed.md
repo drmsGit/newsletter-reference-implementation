@@ -4,6 +4,7 @@ title: Repeating an old push sign-up opts a person back in after they unsubscrib
 status: To Do
 assignee: []
 created_date: '2026-12-26 12:13'
+updated_date: '2026-12-26 12:15'
 labels:
   - backend
 dependencies: []
@@ -36,3 +37,9 @@ The rule is recorded in ADR-205's addendum of 2026-12-26. The website's side bel
 - [ ] #3 Without a click time a first sign-up still works, and one after a refusal grants nothing
 - [ ] #4 The answer tells the website that no consent was recorded
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26, for the final-design pass: equal times (read strictly, the refusal stands), and whether the click time is stored with the consent event as part of the proof (ADR-205 point 7).
+<!-- SECTION:NOTES:END -->

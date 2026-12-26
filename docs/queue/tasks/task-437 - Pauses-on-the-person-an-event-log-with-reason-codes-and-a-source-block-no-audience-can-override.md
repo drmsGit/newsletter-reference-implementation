@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T16:39:36Z'
-updated_date: '2026-12-26 12:13'
+updated_date: '2026-12-26 12:15'
 labels:
   - backend
   - frontend
@@ -46,4 +46,6 @@ A final-design pass comes first. ADR-208 lists what is not decided, such as how 
 2026-12-26: the user confirmed that each pause ends on its own (ADR-208, addendum of that day). Erasure removes the whole pause log, legal blocks included; nothing is kept to recognise the person later (ADR-154, addendum 2026-12-26).
 
 2026-12-26 (doc-47): for push, a fresh opt-in is one whose click is later than the refusal (ADR-205 and ADR-208, addenda of that day). task-447 builds that test for the ordinary unsubscribe; criterion 5 here applies the same test to the company-wide refusal. A repeated request or a key refresh is not a fresh opt-in.
+
+2026-12-26, still to decide with the user: how far a fresh push opt-in reaches after "stop everything". doc-47 proposes only the brand, channel and purpose chosen. Also whether an automatic double opt-in confirmation counts as fresh: ADR-203 point 6 admits that some mail scanners run scripts and can confirm by themselves.
 <!-- SECTION:NOTES:END -->
