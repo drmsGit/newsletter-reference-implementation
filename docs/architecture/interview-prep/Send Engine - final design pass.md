@@ -44,9 +44,19 @@ engine serves all three, by settings and server size.
 
 ## Questions, in order
 
-1. **When are the mails prepared:** when the send starts, or beforehand?
+1. ~~When are the mails prepared?~~ **Decided 2026-12-26, with the user: when the
+   send starts.** Beforehand stays an option the guide explains, for companies
+   with a large audience whose last mail has to be out in under 30 minutes. For
+   everyone else the answer is a faster server. The pilot client's servers are
+   not known yet.
 2. A batch call gets no answer: are all its people "uncertain", or may the same
    call be repeated with its idempotency key where the provider supports that?
+   *Facts, 2026-12-26:* Resend accepts a key on batch calls for 24 hours; the
+   same key with the same content returns the first answer and sends nothing
+   again, and with different content it is refused. Postmark's API pages mention
+   no such key. *Suggested:* the worker repeats the identical call a few times
+   where the adapter says this is safe; otherwise, or when no answer comes, those
+   people are "uncertain" as today.
 3. A worker dies: does another take over its portion by itself, or does a person
    release it as today (ADR-192)?
 4. Can a person stop a running send?
@@ -67,8 +77,18 @@ Starts from the company's largest audience and leads to a setup:
 4. How the standard engine works, in one picture.
 5. What to change when it is not enough, cheapest first: settings, larger server,
    a second worker server, a higher provider limit, another provider.
+   Last, for a large audience that must be reached in under 30 minutes: prepare
+   the mails beforehand, and what that costs (ADR-176, ADR-183).
 6. When to leave it: the point where a specialised sending system is the better
    answer.
+
+## For comparison: Salesforce Marketing Cloud
+
+Looked up 2026-12-26. No official speed for an ordinary mailing was found. A trade
+site (Salesforce Ben) names up to two million mails an hour per customer in
+Journey Builder, so about 30 minutes for a million at best. Salesforce itself
+recommends at most 600,000 an hour, but for its Quick Send feature, not for
+mailings.
 
 ## Found on the way
 
