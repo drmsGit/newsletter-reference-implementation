@@ -4,7 +4,7 @@ title: 'How-to: connecting a website, a CRM and an external trigger'
 status: To Do
 assignee: []
 created_date: '2026-12-01T14:10:02Z'
-updated_date: '2026-12-26 14:54'
+updated_date: '2026-12-26 16:55'
 labels:
   - docs
   - nice-2027
@@ -43,4 +43,6 @@ Still to decide with the user, handed over from task-119: what compatibility the
 2026-12-26 (task-448): the push part of the guide has to say that accepted_at should always be sent, since without it the last sign-up takes the browser, and that status in the answer says whether the browser is this person's and on.
 
 2026-12-26 (task-363): the part about starting a send from outside (a scheduler or another external trigger) has to say: a send answers only when it is finished, so set a long timeout or do not wait; a 409 'already sending' or 'already sent' on a retry is good news, not an error; HTTP 200 can carry partial_failed, so read status; fire sends one after another, not many at once.
+
+2026-12-26, later: the task-363 note above describes the platform before the send engine (task-127). Once that is built, starting a send answers "accepted" at once, the outcome is read from the send, and sends need not be started one after another. Write that part of the guide after task-127.5.
 <!-- SECTION:NOTES:END -->

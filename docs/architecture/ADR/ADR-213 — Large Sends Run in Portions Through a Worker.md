@@ -1,0 +1,166 @@
+---
+type: adr
+status: accepted
+topic:
+  - architecture
+  - delivery
+  - provider
+  - operations
+created: 2026-12-26
+modified: 2026-12-26
+source:
+  - "[[Send Engine - final design pass]] (task-127), decided by the user on 2026-12-26, one question at a time"
+depends_on:
+  - "[[ADR-095 — Use Send Instances for Technical Execution Tracking]]"
+  - "[[ADR-101 — Provider Capabilities Are Explicit]]"
+  - "[[ADR-142 — Autonomous Workflows and the Automation Boundary]]"
+  - "[[ADR-153 — Audit and Accountability]]"
+  - "[[ADR-161 — Channel Execution Shapes]]"
+  - "[[ADR-163 — Per-Channel Consent and Addressability]]"
+  - "[[ADR-176 — A Negative Decision Outranks a Positive One]]"
+  - "[[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]]"
+  - "[[ADR-192 — A Stranded Send Is Flagged, and a Person Releases It]]"
+  - "[[ADR-201 — An Adopter's Setup Session Changes Only the Installation's Seams]]"
+---
+
+## Status
+Accepted
+
+**Nothing in this record is built yet.** Until it is, a send runs as the Context describes.
+
+## Context
+
+**A send runs inside the request that starts it, one person after another.** `send_send_instance` in `backend/app/delivery/service.py` prepares each mail, calls the provider once and saves, then takes the next person. The caller waits until the last one is done.
+
+**That does not fit the audiences companies have.** The user expects 100,000 to 500,000 people as the normal case, and the pilot client has over a million. The project's own installation starts small, on the smallest server. One engine has to serve all three.
+
+**The measurements are in task-127's notes.** In short, for one million people on the smallest server considered (4 shared cores):
+
+- Today's code would take about 3.5 days, with an assumed 200 ms per provider call.
+- Parallel sending in batches, with the avoidable work removed, would take about 3.25 hours (range 2.3 to 5.5). On 8 dedicated cores it would take about 1.25 hours.
+- Planning and the checks load the whole audience into memory. For a million people that is about 6 GB, by extrapolation.
+
+These are estimates. They were measured on a laptop and converted by published processor scores. No real server was measured.
+
+**The consent check has a gap that grows with the size of the send.** The gate of [[ADR-163 — Per-Channel Consent and Addressability]] point 7 runs once, before the loop starts. In a send that takes an hour, someone who opts out after the start is still mailed.
+
+**Options that were not taken:**
+
+- **Preparing the mails before the send time.** Only the hand-over would remain at send time, so the provider would set the speed. It would mean storing finished personal HTML, which [[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]] dropped, and fixing the picks before the audience is resolved ([[ADR-176 — A Negative Decision Outranks a Positive One]] point 4). It is only worth that for a large audience that must be reached in under 30 minutes. For everyone else, a faster server is the answer.
+- **Redis or another queue product.** The work is a few thousand portions per send, not millions of jobs. Every installation already runs and backs up PostgreSQL.
+- **A separate direct path for small sends.** It would be a second path with its own behaviour to keep correct.
+
+## Decision
+
+**1. Starting a send queues it.**
+
+- **Everything that can refuse a send is checked first,** and a refusal is given at once, as today.
+- **Then the send is queued and the caller gets "accepted".** Accepted never means sent.
+- **The send itself is the one place for progress and outcome:** waiting, sending (how many of how many), stopped, sent, partly failed, failed.
+- **An approval is complete when the send is accepted.**
+- **The audit gets two entries:** one at the start, with who started it, and one at the end, with the outcome.
+- **Every send takes this path,** small ones too.
+
+**2. Separate worker processes do the sending.** They run from the same image as the app. How many run is a setting.
+
+**3. The queue is a table in PostgreSQL.** No new component is added.
+
+**4. A send is worked off in portions.** The audience is resolved when the send goes out, not when it is planned, and is split into portions. For each portion a worker:
+
+1. checks consent and exclusions,
+2. prepares the mails,
+3. records the people as "sending" and commits,
+4. hands the mails to the provider,
+5. records the results.
+
+An opt-out during a long send therefore counts for every portion not yet checked.
+
+**Requirement: two people with the same address get one mail, even when they are in different portions.** Today's gate finds duplicates because it sees the whole audience at once (`backend/app/delivery/exclusion.py`). A check inside one portion is not enough.
+
+**5. Mails are prepared when the send starts, not beforehand.** Finished personal HTML is not stored. Preparing beforehand is described in the guide for companies, as a change to the core.
+
+**6. Mails go to the provider in batches where its adapter supports that,** and one at a time where it does not.
+
+- **The adapter states three things:** its batch size, its rate limit, and whether a repeated call with the same unique key is safe. The workers share the rate limit.
+- **When a call gets no answer** and a repeat is safe, the worker repeats the identical call a few times.
+- **When a repeat is not safe, or still no answer comes,** the people in that batch are "uncertain" and are not mailed again.
+
+**7. Another worker takes over by itself when one dies.** A worker holds a database lock on its portion. When its database connection ends, PostgreSQL releases the lock and another worker takes the portion.
+
+- Whoever was sent to stays sent.
+- Whoever was being handed over becomes "uncertain".
+- The rest are sent.
+
+**Requirement: a worker that has lost its lock must not go on.** It has to save before each hand-over, and that save must fail once the connection holding the lock is gone. Silently opening a new connection and continuing would break this.
+
+**8. A running send can be stopped and continued.**
+
+- **A person who may start a send may stop it.** Each worker finishes the batch it is handing over, then nothing more goes out. The send reads "stopped", with how many were reached.
+- **A person may continue it or leave it.** Continuing checks audience and consent again, and skips everyone already sent to and everyone "uncertain".
+- **The content cannot change in between.** What was approved is what is sent (ADR-183). A corrected mail is a new send.
+- **Stopping and continuing are both audited.**
+
+**9. What a company may change.**
+
+- **Settings:** the number of workers, the highest speed in mails per hour, and the largest allowed audience.
+- **The server:** more cores, or workers on a second server with the same database.
+- **The provider adapter,** which an installation may write itself.
+- **Not the engine.** The send path is core ([[ADR-201 — An Adopter's Setup Session Changes Only the Installation's Seams]] point 2). Consent right before the hand-over, nobody mailed twice, and a record of what each person got always hold.
+
+The present send cap of 1000 people is a working default. It is not the one to ship. Each company sets its own.
+
+## Consequences
+
+### Positive
+
+- **Large audiences become possible,** and memory use no longer has to grow with the audience.
+- **An opt-out during a long send is respected,** up to the check of that person's portion.
+- **The website and the manager no longer share a process with the send.**
+- **A dead worker needs no person.** The send goes on by itself.
+- **A mistake noticed during a send can be stopped.**
+- **One engine for every size.** A company grows by settings and server, not by other code.
+
+### Negative
+
+- **One more process to run and watch.** If no worker runs, sends are accepted and then wait.
+- **Callers must read the outcome separately.** "Accepted" says nothing about delivery. The scheduler, integrations and the approval screen all have to learn this.
+- **One lost answer can concern a whole batch,** up to 100 people with Resend and 500 with Postmark. Today it concerns one person.
+- **One more state, "stopped",** which every screen and caller has to know.
+- **A small gap in the consent check remains:** between a portion's check and its hand-over.
+- **Takeover is not always immediate.** If a server vanishes without closing its connections, PostgreSQL notices only after its own network timeout.
+- **The speeds are estimates** converted from a laptop. They have to be measured on a real server before anyone promises them.
+- **A faster server does not raise the provider's limits,** nor what a new sending domain may send.
+
+## Notes
+
+- **Not a supersession.** Four records get a dated addendum on 2026-12-26: [[ADR-142 — Autonomous Workflows and the Automation Boundary]], [[ADR-161 — Channel Execution Shapes]], [[ADR-163 — Per-Channel Consent and Addressability]] and [[ADR-192 — A Stranded Send Is Flagged, and a Person Releases It]].
+- **Point 6 narrows a rule in the decision log.** The 2026-10-09 entry "A provider timeout counts as 'maybe sent'" says such a mail is never resent. An identical repeat under the same key is now allowed where the provider recognises it. Everywhere else the rule stands.
+- **Provider facts, looked up on 2026-12-26.** Resend accepts a unique key on batch calls for 24 hours. The same key with the same content returns the first answer and sends nothing again. Postmark's API pages mention no such key.
+- **The guide for companies** is `docs/how-to-choose-your-send-engine.md`. It starts from the largest audience and names the cases that can cause trouble.
+- **Left to the final-design pass before the build:**
+  - **How "accepted" differs from "held for approval".** A held machine send already answers 202 today.
+  - **What happens when the audience changes between acceptance and resolution:** it may be empty, or above the send cap or an integration's unattended ceiling ([[ADR-166 — Inbound Machine Callers Are Authenticated Principals]]).
+  - **Where today's outcome `no_recipients` goes.** The list in point 1 does not name it.
+  - **How many people are marked "sending" at once when the adapter sends one at a time.** Marking a whole portion would make all of them "uncertain" after a crash, although most were never handed over.
+  - **How a waiting send is noticed when no worker runs.** ADR-192's flag only looks at sends in `sending`.
+  - **Whether these workers also run the CRM outbox** of [[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]], which needs a background worker too.
+- **Left out at first:** a speed for a single send, such as "spread this one over two hours".
+- **The business side** is in the decision log (`docs/playbook-strategy.md` §5, 2026-12-26). The build is split into the subtasks of task-127.
+
+## Related ADRs
+
+### Depends On
+- [[ADR-095 — Use Send Instances for Technical Execution Tracking]] — the send that carries progress and outcome.
+- [[ADR-101 — Provider Capabilities Are Explicit]] — the adapter states batch size, rate limit and safe repeats.
+- [[ADR-142 — Autonomous Workflows and the Automation Boundary]] — approving starts the send.
+- [[ADR-153 — Audit and Accountability]] — the entries for start, stop, continue and end.
+- [[ADR-161 — Channel Execution Shapes]] — the provider interfaces.
+- [[ADR-163 — Per-Channel Consent and Addressability]] — the gate that runs per portion.
+- [[ADR-176 — A Negative Decision Outranks a Positive One]] — the audience is resolved when the send goes out.
+- [[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]] — what is sent, and what is recorded per person.
+- [[ADR-192 — A Stranded Send Is Flagged, and a Person Releases It]] — release by a person, for the cases takeover does not cover.
+- [[ADR-201 — An Adopter's Setup Session Changes Only the Installation's Seams]] — the engine is core, the adapter is not.
+
+### Related
+- [[ADR-166 — Inbound Machine Callers Are Authenticated Principals]] — the unattended ceiling.
+- [[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]] — the other background worker.

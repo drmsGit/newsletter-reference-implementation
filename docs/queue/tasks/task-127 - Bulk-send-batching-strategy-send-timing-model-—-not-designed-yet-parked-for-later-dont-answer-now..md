@@ -1,19 +1,15 @@
 ---
 id: TASK-127
-title: >-
-  Bulk send: batching strategy + send-timing model — not designed yet, parked
-  for later (don't answer now).
+title: 'Send engine: large sends run in portions through a worker'
 status: In Progress
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-26 16:03'
+updated_date: '2026-12-26 16:52'
 labels:
-  - needs-adr
   - backend
-  - after-golive
 dependencies: []
 type: decision
-ordinal: 400900
+ordinal: 200500
 ---
 
 ## Description
@@ -67,4 +63,6 @@ Measured before conversion, people a second: 4 cores 109 / 258 / 580, 8 cores 17
 **Options for the design:** (a) a background job in parallel processes with batch calls, (b) the avoidable work removed, (c) preparing the mails before the send time, so that at 8:00 only the consent check and the hand-over remain and the provider sets the speed even on a small server. (c) touches ADR-176 point 4 (the audience is resolved at send time) and freezes picks earlier, so it needs a decision.
 
 2026-12-26, the user: design it now. The own platform starts on the smallest server with few subscribers. The average company has 100,000 to 500,000; only larger enterprises have over a million, but the pilot client does, so it is built now. **Most important is a record or guide that explains a company's options for its send engine, starting from its largest audience:** what limit the provider has, what limit the server has, how the standard send engine is built, and which parts can be changed to scale.
+
+2026-12-26: designed with the user, all six questions decided; moved from the after go-live range to the front of the features, because the user wants it built now (the pilot client mails over a million people). The design, the ADR and the guide for companies are written; the build is split into the subtasks.
 <!-- SECTION:NOTES:END -->

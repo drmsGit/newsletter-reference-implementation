@@ -8,7 +8,7 @@ topic:
   - privacy
   - data-model
 created: 2026-09-01
-modified: 2026-12-25
+modified: 2026-12-26
 source:
   - "Omni-Channel design interview (interview-prep, closed 2026-09-01), Cluster 4 / Q16–Q20"
 depends_on:
@@ -257,6 +257,20 @@ Decided by the user on 2026-12-25, when the open decision tasks were gone throug
 
 Nothing in the Decision section changes. Point 4 of the 2026-09-12 addendum is narrowed as described. Nothing is built.
 
+## Addendum 2026-12-26 — the gate runs per portion, right before the hand-over
+
+Decided by the user on 2026-12-26 (task-127), with [[ADR-213 — Large Sends Run in Portions Through a Worker]] point 4. **Nothing of this is built yet.**
+
+**The gap.** Point 7 says the gate runs immediately before handing to the provider. The code runs it once, for the whole audience, before the send loop starts (`_deliver_claimed` in `backend/app/delivery/service.py`). In a send that takes an hour, someone who opts out after the start is still mailed.
+
+**1. The gate runs for each portion, right before that portion is prepared and handed over.** An opt-out counts for every portion not yet checked. The time between a portion's check and its hand-over remains.
+
+**2. Finding duplicates by address must still work across portions.** The 2026-09-12 addendum's point 3 put this into stage 1, and it works today because the gate sees the whole audience at once. Two people with the same address can now be in different portions, and only one of them may get the mail. This also holds when a stopped send is continued: an address already sent to is not sent to again. How it is done is left to the final-design pass.
+
+**3. The rest of the stack is unchanged.** The stages, the recorded reasons (point 8) and the set operations (point 10) apply to a portion as they did to the whole audience.
+
+Nothing in the Decision section changes. This makes the code do what point 7 says.
+
 ## Related ADRs
 
 ### Depends On
@@ -280,3 +294,4 @@ Nothing in the Decision section changes. Point 4 of the 2026-09-12 addendum is n
 - [[ADR-153 — Audit and Accountability]]
 - [[ADR-195 — A Transactional Send Skips the Opt-In Check, Never Provider Suppression]]
 - [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]
+- [[ADR-213 — Large Sends Run in Portions Through a Worker]]

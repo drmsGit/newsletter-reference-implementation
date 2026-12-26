@@ -7,7 +7,7 @@ topic:
   - delivery
   - provider
 created: 2026-09-01
-modified: 2026-09-27
+modified: 2026-12-26
 source:
   - "Omni-Channel design interview (interview-prep, closed 2026-09-01), Cluster 2 / Q6–Q10"
 depends_on:
@@ -180,6 +180,26 @@ point 7 was protecting in the first place.
 **Not a supersession, for the same reason as the addendum above.** One clause of
 one point is narrowed; every other point is in force.
 
+## Addendum 2026-12-26 — an email batch call reports per person and does not use `finalize()`
+
+Decided by the user on 2026-12-26 (task-127), with [[ADR-213 — Large Sends Run in Portions Through a Worker]] point 6. **Nothing of this is built yet.**
+
+**What the code has.** Point 5's `finalize()` and the `submitted` status were never built. `DeliveryProvider` in `backend/app/delivery/providers/base.py` has one method, `send`.
+
+**1. Point 5 stays for handoffs that report nothing per person,** such as a file for a letter shop. There, one result covers the whole handoff, and `submitted` is the honest status.
+
+**2. An email provider's batch call is a different case.** It takes many finished mails in one call and answers for each of them. People become `sent`, `failed` or `uncertain`, never `submitted`. It follows ADR-213, not point 5.
+
+**3. The batch call is a separate interface that an adapter implements.** This keeps point 1's rule against one interface with optional methods. An adapter that can send batches implements it beside `send`. One that cannot does not have it, and its mails go out one at a time. The type says what may be called, so nothing is found out by calling and catching.
+
+**4. It is not a third execution shape.** Every mail still has one person and one address. Only the number of mails per call differs.
+
+**5. The adapter states its batch size, its rate limit, and whether a repeated call with the same unique key is safe.** That is point 6: capabilities live in the provider file.
+
+**6. Point 2 applies:** the batch interface ships with a mock.
+
+Nothing in the Decision text is edited. Point 1's count of two interfaces grows by this one.
+
 ## Related ADRs
 
 ### Depends On
@@ -200,3 +220,4 @@ one point is narrowed; every other point is in force.
 - [[ADR-105 — Provider-Specific Data Must Not Be Architecture-Critical]]
 - [[ADR-106 — Bounce and Complaint Feedback Is Mandatory]]
 - [[ADR-154 — Erasure and Retention]]
+- [[ADR-213 — Large Sends Run in Portions Through a Worker]]

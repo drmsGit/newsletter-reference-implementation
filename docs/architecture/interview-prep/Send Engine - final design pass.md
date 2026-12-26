@@ -1,7 +1,11 @@
-# Send Engine: final design pass
+---
+status: decided
+date: 2026-12-26
+---
+# Send Engine — final design pass
 
-Started 2026-12-26 for task-127. **A draft: nothing here is decided until its
-question below has an answer.** Decisions go into a new ADR; the explanation for
+**Status: decided, 2026-12-26 (task-127), with the user, one question at a time.
+Nothing here is built yet.** The decisions go into a new ADR; the explanation for
 companies goes into a guide. Measurements and provider limits are in task-127's
 notes and are not repeated here.
 
@@ -11,7 +15,7 @@ Mailings to 100,000 to 500,000 people are the normal case, and the pilot client
 has over a million. The own platform starts small on the smallest server. One
 engine serves all three, by settings and server size.
 
-## The standard engine (proposed)
+## The standard engine
 
 1. **Starting a send only queues it.** The scheduler, an external trigger or a
    person gets "accepted" at once and reads the progress separately. Nobody waits
@@ -81,9 +85,8 @@ engine serves all three, by settings and server size.
    many of how many, stopped, sent, partly failed, failed. An approval is
    complete when the send is accepted. The audit gets two entries, one at the
    start with who started it and one at the end with the outcome.
-6. Which parts may a company change: settings, server, provider adapter, and what
-   beyond that?
-   *Suggested*, from easy to hard:
+6. ~~Which parts may a company change?~~ **Decided 2026-12-26, with the user**, from
+   easy to hard:
    - **Settings:** number of workers, highest speed in mails per hour (to respect a
      provider's limit or to spread the clicks), largest allowed audience.
    - **Server:** more cores, or workers on a second server with the same database.
@@ -96,7 +99,7 @@ engine serves all three, by settings and server size.
      support for it.
    A speed per single send ("spread this one over two hours") is left out at first.
 
-## The guide (proposed: `docs/how-to-choose-your-send-engine.md`)
+## The guide (`docs/how-to-choose-your-send-engine.md`)
 
 Starts from the company's largest audience and leads to a setup:
 

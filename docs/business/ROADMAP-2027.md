@@ -62,7 +62,7 @@ clearance has legal lead time nobody here controls.
 
 | What | Task |
 |---|---|
-| Benchmark at 10k–100k recipients — a B2C client's IT will ask; it also decides whether batching (task-127) becomes a must | task-106, task-234 |
+| Benchmark at 10k–100k recipients — a B2C client's IT will ask. It no longer decides about the send engine (task-127): the user moved that forward on 2026-12-26, because the pilot client mails over a million people | task-106, task-234 |
 | Declared attributes: which CRM fields an installation stores, and how audience rules use them | task-422 |
 | Double opt-in endpoint, built | task-409 |
 | Pauses on the person with reason codes, and a source block no audience can override | task-437 |
@@ -133,7 +133,7 @@ data; the client's field mapping itself goes in its intake document), task-66, t
 channels).
 
 **By go-live it should be clear whether the starter package needs it, or only
-some business models:** task-127 (batching — the benchmark decides), task-207
+some business models:** task-207
 (facets), task-90, task-96, task-95, task-86, task-83, task-93 (audience and
 AI refinements that need real signal data first), task-85 (DWH export),
 task-104 (send-hygiene bundle), task-134 (transactional model), task-124,

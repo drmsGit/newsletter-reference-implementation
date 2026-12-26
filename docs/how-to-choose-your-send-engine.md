@@ -1,0 +1,163 @@
+# How to choose your send engine
+
+*How to get a newsletter to 10,000, 500,000 or over a million people in the time you
+need: what limits the speed, how the standard engine works, and what you can change.*
+
+> **Not built yet** (as of 2026-12-26). The standard engine described here is
+> decided and being built under task-127. Until then the platform mails one person
+> after another, which is fine for a few thousand people and takes days for a
+> million. The speeds below are estimates; see "Where the figures come from".
+
+## In short
+
+1. Start with your **largest audience** and **how soon the last mail has to be out**.
+2. Three things limit the speed: **your provider, your server, and any limit you set
+   yourself.** The slowest one decides. Improving another one changes nothing.
+3. For most companies the standard engine on a suitable server is enough. Only an
+   audience of around a million that has to be reached in under 30 minutes needs
+   more.
+
+## Step 1: what do you need?
+
+| Your largest audience | Smallest server (4 shared cores, 8 GB) | Larger server (8 dedicated cores, 32 GB) |
+|---|---|---|
+| 100,000 | about 20 minutes | about 8 minutes |
+| 250,000 | about 50 minutes | about 20 minutes |
+| 500,000 | about 1.5 hours | about 40 minutes |
+| 1,000,000 | about 3 hours | about 1.25 hours |
+
+These are for a mail with one personalised block. The same content for everyone
+takes about half as long or less. More personalised blocks take longer.
+
+**Ask whether fast is what you want.** A million mails in a few minutes send their
+clicks to your website in the same few minutes, and the website has to hold them.
+An hour or two is fine for most newsletters, and often better. Exceptions are an
+offer that starts at a fixed minute, or a warning.
+
+## Step 2: what does your provider allow?
+
+Ask your provider, for **your** account:
+
+| Question | Why it matters |
+|---|---|
+| How many calls a second, and how many mails per call? | Multiply them: that is the highest speed, whatever your server does. |
+| May each mail in a call have its own content? | Some providers take one template per call and fill in small values. That suits the same newsletter for everyone, not one with different blocks per person. |
+| How many mails a day and a month? | A large send can use up a month's allowance. |
+| Does a call accept a unique key, so that a repeat is recognised? | See "What can go wrong". |
+| What may a new domain or address send? | Mailbox providers slow down unknown senders. A new domain is built up over weeks before it sends a million a day. |
+
+What the providers' own pages said on 2026-12-26. Check them again before you
+decide:
+
+| Provider | Mails per call | Own content per mail | Speed | Unique key for a repeat |
+|---|---|---|---|---|
+| [Resend](https://resend.com/docs/api-reference/rate-limit) | 100 | yes | 10 calls a second, more on request: a million in about 17 minutes | [yes, for 24 hours](https://resend.com/docs/dashboard/emails/idempotency-keys) |
+| [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-api/batch-emails) | 500 | yes | not stated | none found |
+| [Mailgun](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/batch-sending) | 1,000 | no, one template with values | [up to 15 million an hour](https://www.mailgun.com/solutions/use-cases/rapid-fire-email/) advertised for its top plans | not checked |
+| [SendGrid](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/personalizations) | 1,000 | no, one template with values | [10,000 calls a second](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/v3-mail-send-faq) | not checked |
+| [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/quotas.html) | 50 (to confirm) | no, one template with values | set per account, counted per person | not checked |
+
+Where a call takes only one template, mails with different content per person go
+out one per call. Then the number of calls a second decides, not the batch size.
+
+## Step 3: what does your server allow?
+
+Preparing a mail takes computing time: choosing the content for this person and
+building the mail. So the number and speed of the **processor cores** decide, not
+memory and not the database.
+
+- **Twice the cores is about twice the speed.** In our test, 8 cores were 1.8 to 1.9
+  times as fast as 4.
+- **Shared cores vary.** Two servers of the same cheap type can differ by a factor
+  of two. Choose dedicated cores if the time matters.
+- **Do not count on the whole server.** The website, the manager and a CRM on the
+  same machine need their part.
+
+Measure your own: send to a few thousand test people with the mock provider, and
+divide the people by the seconds. Then:
+
+> **time = people ÷ the lowest of (server's mails a second, provider's mails a
+> second, your own limit)**
+
+## How the standard engine works
+
+```
+Start (scheduler, other system, or a person)
+   │  checked, then "accepted" at once
+   ▼
+Queue in the database ── the audience, split into portions
+   │            │            │
+ Worker 1    Worker 2    Worker 3 …      each takes a portion:
+   │            │            │             1. check consent and exclusions
+   └────────────┼────────────┘             2. prepare the mails
+                ▼                          3. hand them over in batches
+        Email provider                     4. save the results
+```
+
+- **"Accepted" does not mean "sent".** Whoever starts a send reads its progress and
+  outcome from the send itself.
+- **It needs nothing besides PostgreSQL**, which every installation already has.
+- **A running send can be stopped and continued.** Workers finish the batch in hand.
+  Mails already handed to the provider cannot be called back.
+- **If a worker crashes, another takes over.**
+
+Three rules hold whatever you change: consent is checked right before the
+hand-over, nobody is mailed twice, and what each person received is recorded.
+
+## Step 4: what can you change?
+
+Cheapest first. Stop as soon as it is fast enough.
+
+| Level | What | When |
+|---|---|---|
+| **1. Settings** | Number of workers; highest speed in mails per hour; largest allowed audience | To use the server fully, to stay within the provider's limit, or to spread the clicks |
+| **2. Server** | More or dedicated cores; workers on a second server with the same database | The server is the slowest part |
+| **3. Provider** | A higher limit on request; another provider, connected through its own adapter ([how to](how-to-swap-send-provider.md)) | The provider is the slowest part |
+| **4. The engine itself** | Prepare mails beforehand; another queue | Only when 1 to 3 are not enough |
+
+**Set the largest allowed audience yourself.** It protects you from mailing everyone
+by mistake. The 1,000 in this repository is a value for development.
+
+**Level 4 changes the core of the platform.** An update replaces the core, so you
+maintain such a change yourself.
+
+### Preparing mails beforehand
+
+For a large audience whose last mail has to be out in under 30 minutes. The mails
+are built in the hours before; at the start time only the last checks and the
+hand-over remain, so the provider sets the speed. We have not built or measured it.
+What you take on:
+
+- **Consent and exclusions still have to be checked at the start time.** Someone who
+  unsubscribed an hour ago must not get the mail.
+- **People who joined the audience later** have to be added, and those who left
+  removed.
+- **The content is older:** chosen hours before, not at sending.
+- **Finished personal mails are stored for a while.** That is personal data: protect
+  it, and delete it after the send.
+
+If you need this for every newsletter, compare it with handing the sending to a
+specialised system.
+
+## What can go wrong
+
+You do not have to prepare for every case, but you should know them.
+
+| Case | What happens | What to do |
+|---|---|---|
+| **The connection breaks during a call** | Mails go out in batches, so one lost answer leaves a whole batch (100 with Resend, 500 with Postmark) of people who may or may not have received the mail | Ask your provider for a unique key per call. With it, the engine repeats the call safely. Without it, these people are marked "uncertain" and not mailed again |
+| **A worker crashes** | Another takes over. The batch it was handing over becomes "uncertain" | Nothing, but look at the uncertain ones after a large send |
+| **All workers are down** | The send stands still | Watch the workers like the website |
+| **The provider refuses because of its limit** | Mails fail or wait | Set the highest speed below the provider's limit |
+| **The website cannot hold the visitors** | Slow or failing pages, right after the send | Set a lower speed, or stop the send and continue later |
+| **A mistake is found during the send** | Everyone reached so far has the wrong mail | Stop it. The content of a running send cannot be changed; a corrected mail is a new send that leaves out those already reached |
+| **A new domain sends too much at once** | Mails land in spam or are turned away | Build up the volume over weeks |
+
+## Where the figures come from
+
+Measured on 2026-12-26 with 200,000 test people and a simulated provider that
+answers a batch of 100 in 0.2 seconds. The existing send code ran in parallel, with
+the avoidable work removed, on 4 and 8 cores of a laptop. The times were converted
+to the servers with published processor benchmarks (Hetzner CX33 and CCX33). For
+the smallest server they can be off considerably: 3 hours may be 2.3 or 5.5. They
+will be replaced by measurements of the finished engine. Details: task-127.

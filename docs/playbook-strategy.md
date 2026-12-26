@@ -992,6 +992,19 @@ Sales and product data are not on the list until task-294 is decided.
 4. **An outdated group from the CRM warns and never stops a send.** A manager decides.
 5. **Order and sales data get a guide, not tables in the package** (task-120). They differ too much from business to business.
 
+### 2026-12-26 — Large sends are built now, and every company gets a guide to its send engine
+
+**Context:** the platform mails one person after another, which takes days for a million people (task-363, task-127). It was planned for after go-live. Decided by the user, one question at a time; the design is in `docs/architecture/interview-prep/Send Engine - final design pass.md`:
+
+1. **Built now, not after go-live.** Most companies mail 100,000 to 500,000 people, and the pilot client over a million. The own platform starts small, on the smallest server, with the same engine.
+2. **The guide matters most:** `docs/how-to-choose-your-send-engine.md` starts from a company's largest audience and goes through its provider's limits, its server's limits, the standard engine, and what can be changed.
+3. **An hour or two for a million people is good enough.** Few companies need everyone reached at once, and their website has to hold the visitors. Quicker needs a faster server; under 30 minutes, the guide explains preparing mails beforehand.
+4. **A running send can be stopped and continued.** The user knows this as a regular problem in companies. It is not unique: Salesforce describes pausing a send too.
+5. **The limit of 1,000 people is a working default, not one to ship.** Each company sets its own.
+6. **A call without an answer may be repeated where the provider recognises the repeat.** This narrows the 2026-10-09 entry on provider timeouts; without that safeguard, "maybe sent" is still never sent again.
+
+The architecture is in [[ADR-213 — Large Sends Run in Portions Through a Worker]].
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*

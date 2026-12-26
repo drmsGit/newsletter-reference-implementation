@@ -838,6 +838,24 @@ Decided by the user on 2026-12-26, in the interview for task-119 ("What must n8n
 
 Nothing above changes.
 
+## Addendum 2026-12-26 (second) — an approval is complete when the send is accepted
+
+Decided by the user on 2026-12-26 (task-127), with [[ADR-213 — Large Sends Run in Portions Through a Worker]] point 1. **Nothing of this is built yet.**
+
+**What changes.** Today, approving a held send runs the whole send, and the request stays `executing` until the last mail is out. Once workers do the sending, approving only starts it.
+
+**1. The request becomes `approved` when the send is accepted.** Everything that can refuse the send is checked before that. If it is refused, the request becomes `failed`, as today.
+
+**2. `approved` then says that the send was started, not that it arrived.** Progress and outcome are read from the send itself.
+
+**3. The audit has two entries for the send:** one at the start, with who started it, and one at the end, with the outcome.
+
+**4. The same holds for the other ways to start a send.** `POST /delivery/process-due` and the send route answer "accepted", not the outcome. That is a response changing its meaning, the case the addendum above leaves to the integration guide (task-413).
+
+**What follows for a crash.** A worker that dies no longer leaves a held request `executing`, because the request was already complete. The first 2026-10-09 addendum, which fails such a request when its send is released, is then rarely needed: for requests left over from before the change, or a crash in the short moment between the claim and the acceptance.
+
+Nothing else in §4 changes. The state-based claim still applies, and so does every check before it.
+
 ## Related ADRs
 
 ### Depends On
@@ -853,3 +871,4 @@ Nothing above changes.
 ### Referenced By
 - [[ADR-192 — A Stranded Send Is Flagged, and a Person Releases It]]
 - [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]
+- [[ADR-213 — Large Sends Run in Portions Through a Worker]]

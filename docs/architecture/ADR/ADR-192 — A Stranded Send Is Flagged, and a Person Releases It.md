@@ -7,7 +7,7 @@ topic:
   - governance
   - operations
 created: 2026-10-09
-modified: 2026-10-09
+modified: 2026-12-26
 source:
   - "Decided by the user in chat, 2026-10-09, under task-325 (option 3 of three)"
 depends_on:
@@ -94,6 +94,26 @@ The send carries `stranded` and the time of its last activity. Both appear on th
 
 Prompted by task-326 and decided the same day by the user, recorded in the 2026-10-09 addendum to [[ADR-142 — Autonomous Workflows and the Automation Boundary]]. This settles the Notes' *"Not decided here"* item above. Releasing a stranded send now also moves every held request for `send.fire_send_instance` on that send that is still `executing` to `failed`, in the same transaction as the release, so the send and its request change together or not at all. Each such request's `execution_error` says it was released with its stranded send, each is audited `approval.failed` by the person who released, and the `send.released` entry lists their ids. A new held request for the send is therefore no longer refused after a release. Point 4 is unchanged: release is still a person's act, refused unless the send is stranded at that moment. Held requests for other actions, for other sends, or still `pending` are not touched.
 
+## Addendum 2026-12-26 — another worker takes over a dead worker's portion by itself
+
+Decided by the user on 2026-12-26 (task-127), with [[ADR-213 — Large Sends Run in Portions Through a Worker]] point 7. **Nothing of this is built yet.** Until it is, this record applies as it stands.
+
+**What changes.** Point 1 says the platform never releases a send on its own. When sends run through workers, that no longer holds for a worker that died: another worker takes over its portion without a person.
+
+**Why the reason for point 1 does not apply here.** Point 1 rests on the fact that no timeout can tell a slow send from a dead one. The takeover uses no timeout. A worker holds a database lock on its portion, and PostgreSQL releases that lock when the worker's connection ends. A slow worker keeps its lock.
+
+**What happens to the people in the portion** is what task-318 already decided. Sent stays sent. Whoever was being handed over becomes `uncertain` and is not mailed again. The rest are sent.
+
+**What stays.** The flag and the release by a person remain, for a send that stands still for another reason, for example a worker that hangs but keeps its connection.
+
+**For the final-design pass:**
+
+- **A send that is stopped or waiting is not stranded.** The flag looks only at `sending`, so it also does not show a send that waits because no worker is running.
+- **Point 2's activity signal changes.** People are recorded per portion, no longer one by one before each call.
+- **Release must not let a second run start beside a worker that is still alive.** Today it only checks the 30 minutes.
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On
@@ -104,3 +124,4 @@ Prompted by task-326 and decided the same day by the user, recorded in the 2026-
 
 ### Referenced By
 - [[ADR-180 — A Lock Is Advisory for a Person and Binding for a Machine]] — the precedent for an action a person may take and a machine may not.
+- [[ADR-213 — Large Sends Run in Portions Through a Worker]] — automatic takeover of a dead worker's portion.
