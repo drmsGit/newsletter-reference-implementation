@@ -4,7 +4,7 @@ title: 'Send engine: large sends run in portions through a worker'
 status: In Progress
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-26 16:52'
+updated_date: '2026-12-26 17:15'
 labels:
   - backend
 dependencies: []
@@ -65,4 +65,9 @@ Measured before conversion, people a second: 4 cores 109 / 258 / 580, 8 cores 17
 2026-12-26, the user: design it now. The own platform starts on the smallest server with few subscribers. The average company has 100,000 to 500,000; only larger enterprises have over a million, but the pilot client does, so it is built now. **Most important is a record or guide that explains a company's options for its send engine, starting from its largest audience:** what limit the provider has, what limit the server has, how the standard send engine is built, and which parts can be changed to scale.
 
 2026-12-26: designed with the user, all six questions decided; moved from the after go-live range to the front of the features, because the user wants it built now (the pilot client mails over a million people). The design, the ADR and the guide for companies are written; the build is split into the subtasks.
+
+2026-12-26, the user's question before task-127.1: should people with the same content be grouped first, since a million people do not mean a million different mails? It was **missing from the design**; the notes above only name it as "not tried". It fits what task-125 worked out on 2026-08-02: different mails come from the number of slot combinations, not from the audience (with 50 candidates a slot: 1 slot 50, 2 slots 2,500, 3 slots 125,000, more slots up to one per person).
+What stays per person: choosing the content, the personal entries such as the name (ADR-199), the unsubscribe link, the record. What can be shared: the finished mail around them, including the CSS inlining, which today runs for every person.
+Suggested: group inside a portion, not over the whole audience beforehand. A worker chooses the content for its portion, groups people with the same choice, builds each version once, fills in the personal parts, and keeps versions for its next portions. Grouping everyone first would mean choosing content for all before the first mail goes out: a longer wait, older choices, and most of what preparing beforehand costs. Grouping also suits providers that take one template per call (Mailgun, SendGrid, Amazon SES), which could then carry personalised mails in batches.
+To check when building: a filled-in version must be byte for byte the mail built the old way, because the stored hash and the rebuild depend on it (ADR-183). A name must be escaped and kept out of tags and links as today, and a person whose entry is missing is still skipped.
 <!-- SECTION:NOTES:END -->

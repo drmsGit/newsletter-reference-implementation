@@ -19,6 +19,8 @@ no longer matters whether they start to.
 """
 
 import json
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 import logging
 from dataclasses import dataclass, field
@@ -411,8 +413,36 @@ _REGISTRY: dict[tuple[str, str], ModuleManifest] = {}
 _registry_mtime: float | None = None
 
 
+#: Set while a send runs: `{"checked": bool}`, whether the files were looked at
+#: since the group of people began. None outside a send: every lookup checks.
+_send_check: ContextVar[dict | None] = ContextVar("module_files_send_check", default=None)
+
+
+@contextmanager
+def checked_once_per_group():
+    """Within this block the module files are looked at once, and again after
+    each `begin_group`, instead of on every lookup (task-127.1): a send looks
+    a module up several times per person."""
+    token = _send_check.set({"checked": False})
+    try:
+        yield
+    finally:
+        _send_check.reset(token)
+
+
+def begin_group() -> None:
+    check = _send_check.get()
+    if check is not None:
+        check["checked"] = False
+
+
 def _ensure_fresh() -> None:
     global _REGISTRY, _registry_mtime
+    check = _send_check.get()
+    if check is not None:
+        if check["checked"]:
+            return
+        check["checked"] = True
     current_mtime = _dir_mtime()
     if _registry_mtime is None or current_mtime != _registry_mtime:
         _REGISTRY = _discover()

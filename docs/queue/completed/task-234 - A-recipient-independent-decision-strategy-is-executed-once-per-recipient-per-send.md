@@ -3,10 +3,10 @@ id: TASK-234
 title: >-
   A recipient-independent decision strategy is executed once per recipient per
   send
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-29T18:29:00Z'
-updated_date: '2026-12-01T14:10:25Z'
+updated_date: '2026-12-26 17:29'
 labels:
   - backend
 milestone: m-2
@@ -30,4 +30,12 @@ ordinal: 202100
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
+
+Done 2026-12-26 with task-127.1: ranked once per group of 100 people, not once per send, so content withdrawn during a send still drops out at the next group. The shared row is still updated in place, and personalised slots are still ranked for every person (tests/test_send_group_lookups.py). top_score is the only strategy with requires_recipient=False and has no side effects.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A slot that does not depend on the person is ranked once per group of 100 people.
+<!-- SECTION:FINAL_SUMMARY:END -->

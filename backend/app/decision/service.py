@@ -19,6 +19,7 @@ def execute_decision_slot(
     *,
     brand_id: int | None = None,
     exclude: frozenset[int] = frozenset(),
+    shared: dict | None = None,
 ) -> DecisionResolution | None:
     """Resolve the slot for a recipient and store its ranked set of picks —
     up to the slot's "show up to" (ADR-084 addendum 2026-10-11, task-109).
@@ -27,6 +28,11 @@ def execute_decision_slot(
 
     `exclude`: records an earlier slot in the same email already shows to
     this recipient, which this slot passes over for its next candidates.
+
+    `shared`: a caller working through many recipients passes one dict, and a
+    slot whose answer does not depend on the person is ranked once for all of
+    them (task-234). The caller decides how long it may live: a send empties
+    it for every group, so content withdrawn meanwhile drops out.
     """
     # **Optional here and required by the route**, the same split rendering
     # takes. A request resolving a slot must not reach another brand's; the
@@ -83,17 +89,24 @@ def execute_decision_slot(
     # recipient get a set of their own, re-ranked without those records; once
     # that stops being so, the own set goes, so it can never hide the current
     # global one (ADR-084 addendum 2026-10-11, point 4).
-    results = strategy.rank(db, slot, None, limit=limit)
-    head = _store(db, slot, None, results)
+    if shared is None:
+        shared = {}
+    if slot.id not in shared:
+        results = strategy.rank(db, slot, None, limit=limit)
+        shared[slot.id] = results, _store(db, slot, None, results)
+    results, head = shared[slot.id]
     if recipient_id is None:
         return head
     if exclude & {r.content_record_id for r in results}:
-        return _store(db, slot, recipient_id, strategy.rank(db, slot, None, limit=limit, exclude=exclude))
-    db.query(DecisionResolutionDB).filter(
+        without = slot.id, exclude
+        if without not in shared:
+            shared[without] = strategy.rank(db, slot, None, limit=limit, exclude=exclude)
+        return _store(db, slot, recipient_id, shared[without])
+    if db.query(DecisionResolutionDB).filter(
         DecisionResolutionDB.decision_slot_id == slot.id,
         DecisionResolutionDB.recipient_id == recipient_id,
-    ).delete(synchronize_session=False)
-    db.commit()
+    ).delete(synchronize_session=False):
+        db.commit()
     return head
 
 

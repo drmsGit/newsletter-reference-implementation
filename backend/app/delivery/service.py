@@ -15,6 +15,7 @@ from app.delivery.exclusion import (
 )
 from app.delivery.providers.base import SendResult
 from app.delivery.providers.factory import get_provider, providers_for_channel
+from app.modules.registry import begin_group, checked_once_per_group
 from app.recipients.consent import DEFAULT_CHANNEL, FAN_OUT_CHANNELS, MARKETING, ConsentDenied
 from app.snapshots.db_models import SnapshotDB
 
@@ -1185,8 +1186,14 @@ def send_send_instance(
     send_instance.status = "sending"
     db.commit()
 
+    # Without this every commit, two per person, makes the session forget all it
+    # has loaded and fetch it again (task-127.1). `_in_groups` says what is
+    # read fresh instead, and when.
+    expires = db.expire_on_commit
+    db.expire_on_commit = False
     try:
-        _deliver_claimed(db, send_instance, snapshot, variant, subject, provider)
+        with checked_once_per_group():
+            _deliver_claimed(db, send_instance, snapshot, variant, subject, provider)
     except Exception:
         # Any exception, not just ValueError: a database error in the slot
         # query strands a send exactly as surely as a refused provider.
@@ -1200,7 +1207,34 @@ def send_send_instance(
         ).update({"status": "failed"}, synchronize_session=False)
         db.commit()
         raise
+    finally:
+        db.expire_on_commit = expires
+        db.expire_all()
     return send_instance.status
+
+
+#: How many people a send works through before it looks everything up again that
+#: is the same for all of them.
+SEND_GROUP = 100
+
+
+def _in_groups(db: Session, executions: list, shared: dict):
+    """The executions one by one, each read fresh, in groups (task-127.1).
+
+    **At the start of a group everything is forgotten:** loaded records, slot
+    rankings that do not depend on the person, and the look at the module
+    files. So a change made during a send counts from the next group on.
+
+    **Each person's own execution is read again right before their turn.** It
+    is what keeps a second run of the same send, after a release of one that
+    was slow and not dead (ADR-192), from mailing them twice."""
+    for position, execution in enumerate(executions):
+        if position % SEND_GROUP == 0:
+            db.expire_all()
+            shared.clear()
+            begin_group()
+        db.refresh(execution)
+        yield execution
 
 
 def _combined_result(results: list[SendResult]) -> SendResult:
@@ -1334,7 +1368,8 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
             ),
         )
 
-    for execution in executions:
+    shared_rankings: dict = {}
+    for execution in _in_groups(db, executions, shared_rankings):
 
         # Already sent, by an earlier run of this send that then failed and is
         # being retried (task-318). A known success is never sent again and
@@ -1407,7 +1442,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         for slot in decision_slots:
             try:
                 if execute_decision_slot(db, slot.id, recipient_id=execution.recipient_id,
-                                         exclude=frozenset(shown)) is None:
+                                         exclude=frozenset(shown), shared=shared_rankings) is None:
                     empty_slots.add(slot.id)
                 else:
                     shown.update(r.content_record_id
@@ -1597,9 +1632,15 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
     # recipient is the ADR-163 point 7 stack working, not a delivery problem.
     # Folding them together would recreate the same lie one level down.
     counts = {"sent": 0, "failed": 0, "excluded": 0, UNCERTAIN: 0}
-    for execution in executions:
-        if execution.status in counts:
-            counts[execution.status] += 1
+    # Asked of the database in one go, not of the records in memory: another
+    # run may have changed some since their turn.
+    for status, number in (
+        db.query(DeliveryExecutionDB.status, func.count())
+        .filter(DeliveryExecutionDB.send_instance_id == send_instance_id)
+        .group_by(DeliveryExecutionDB.status)
+    ):
+        if status in counts:
+            counts[status] = number
     # An uncertain delivery is not a delivery (task-318): it counts with the
     # failures, so the send never reads "sent" over people who may not have
     # had it. Its own status keeps it findable in the executions list.

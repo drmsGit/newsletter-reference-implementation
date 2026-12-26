@@ -47,6 +47,16 @@ def parse_links(value) -> list[dict]:
 
 
 _jinja.filters["links"] = parse_links
+
+
+@lru_cache(maxsize=256)
+def _template(source: str):
+    """The compiled template for this text. Compiling took longer than filling
+    it in, and a send did it for every person (task-127.1). Keyed by the text,
+    so an edited template is a new entry and never an old one."""
+    return _jinja.from_string(source)
+
+
 _inliner = css_inline.CSSInliner()
 
 _BRAND_CSS_PATH = (
@@ -469,7 +479,7 @@ def module_html(
         # The recipient's entries, after escaping and formatting, never
         # through Jinja (ADR-199; app/expressions/substitute.py).
         values = personal.fields(values, manifest)
-    rendered = _jinja.from_string(html_source).render(**{**values, "profile": theme.get("values") or {}})
+    rendered = _template(html_source).render(**{**values, "profile": theme.get("values") or {}})
     if content_id is not None:
         # The link names its content (task-240, ADR-182): only here, inside a
         # content-bound module, so a non-content link credits nothing.
@@ -538,7 +548,7 @@ def _pair_html(left: Half, right: Half) -> str:
         values = apply_rich_text(half.variables, manifest)
         return half.personal.fields(values, manifest) if half.personal is not None else values
 
-    rendered = _jinja.from_string(source).render(left=side(left), right=side(right), profile=theme.get("values") or {})
+    rendered = _template(source).render(left=side(left), right=side(right), profile=theme.get("values") or {})
     sides = rendered.split(_PAIR_SPLIT)
     if len(sides) != 2:
         raise ValueError(f"{pair_template_name(manifest)} must hold {_PAIR_SPLIT} once, between its sides.")
@@ -599,7 +609,7 @@ def _mjml_head(body: str) -> str:
     from app.modules.registry import MODULES_DIR
 
     path = MODULES_DIR / "email" / MJML_HEAD_TEMPLATE
-    return "\n    " + _jinja.from_string(path.read_text()).render().strip() if path.exists() else ""
+    return "\n    " + _template(path.read_text()).render().strip() if path.exists() else ""
 
 
 def email_document(rendered_modules: list, footer: str = "", *, theme: dict | None = None) -> str:
@@ -647,7 +657,7 @@ def legal_footer_html(
 
     source = (MODULES_DIR / "email" / LEGAL_FOOTER_TEMPLATE).read_text()
     values = profile.get("values") or {}
-    return _jinja.from_string(source).render(
+    return _template(source).render(
         **values,
         language=profile.get("language") or "en",
         unsubscribe_url=unsubscribe_url,
