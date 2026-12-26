@@ -74,9 +74,8 @@ engine serves all three, by settings and server size.
    everyone already sent to, or leave it. The content cannot be changed in
    between: what was approved is what is sent (ADR-183), so a corrected mail is a
    new send. Whoever may start a send may stop it; both are written to the audit.
-5. What do callers read after "accepted", and what happens to those that read the
-   outcome from the answer today (approvals, process-due, task-413)?
-   *Suggested:* the answer means "accepted", never "sent". Everything that can
+5. ~~What do callers read after "accepted"?~~ **Decided 2026-12-26, with the user.**
+   This changes what approvals, process-due and task-413 read today. The answer means "accepted", never "sent". Everything that can
    refuse a send is still checked first and refused at once. After that the send
    itself is the one place for progress and outcome: waiting, sending with how
    many of how many, stopped, sent, partly failed, failed. An approval is
@@ -84,6 +83,18 @@ engine serves all three, by settings and server size.
    start with who started it and one at the end with the outcome.
 6. Which parts may a company change: settings, server, provider adapter, and what
    beyond that?
+   *Suggested*, from easy to hard:
+   - **Settings:** number of workers, highest speed in mails per hour (to respect a
+     provider's limit or to spread the clicks), largest allowed audience.
+   - **Server:** more cores, or workers on a second server with the same database.
+   - **Provider adapter:** batch size, unique key, rate limit. Already a part an
+     installation may write itself (ADR-201).
+   - **Not changeable:** consent right before the hand-over, nobody mailed twice,
+     what each person got is recorded. The send path is core (ADR-201). Replacing
+     the queue or preparing mails beforehand means changing the core: the guide
+     says when that is worth it and what must still hold, and does not promise
+     support for it.
+   A speed per single send ("spread this one over two hours") is left out at first.
 
 ## The guide (proposed: `docs/how-to-choose-your-send-engine.md`)
 
