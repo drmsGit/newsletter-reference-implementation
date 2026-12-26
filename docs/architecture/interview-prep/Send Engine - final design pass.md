@@ -49,16 +49,24 @@ engine serves all three, by settings and server size.
    with a large audience whose last mail has to be out in under 30 minutes. For
    everyone else the answer is a faster server. The pilot client's servers are
    not known yet.
-2. A batch call gets no answer: are all its people "uncertain", or may the same
-   call be repeated with its idempotency key where the provider supports that?
+2. ~~A batch call gets no answer: may it be repeated?~~ **Decided 2026-12-26, with
+   the user: yes, where it is safe.** Where the provider recognises a repeated
+   call by its unique key, the worker repeats the identical call a few times.
+   Where it does not, or no answer comes, those people are "uncertain" and are
+   not mailed again.
    *Facts, 2026-12-26:* Resend accepts a key on batch calls for 24 hours; the
    same key with the same content returns the first answer and sends nothing
    again, and with different content it is refused. Postmark's API pages mention
-   no such key. *Suggested:* the worker repeats the identical call a few times
-   where the adapter says this is safe; otherwise, or when no answer comes, those
-   people are "uncertain" as today.
+   no such key.
 3. A worker dies: does another take over its portion by itself, or does a person
    release it as today (ADR-192)?
+   *Suggested:* another takes over by itself. ADR-192 asks for a person because no
+   timeout can tell slow from dead. A worker that holds a database lock on its
+   portion settles that: PostgreSQL drops the lock when the worker's connection
+   ends. Whoever was sent to stays sent, whoever was being handed over becomes
+   "uncertain", the rest are sent. A worker that only lost its connection cannot
+   go on, because it has to save before each call. The release by a person stays
+   for a send that stands still for another reason.
 4. Can a person stop a running send?
 5. What do callers read after "accepted", and what happens to those that read the
    outcome from the answer today (approvals, process-due, task-413)?
@@ -81,6 +89,24 @@ Starts from the company's largest audience and leads to a setup:
    the mails beforehand, and what that costs (ADR-176, ADR-183).
 6. When to leave it: the point where a specialised sending system is the better
    answer.
+
+### Cases the guide calls out
+
+The user, 2026-12-26: not every case has to be handled, but every case that could
+cause trouble has to be named.
+
+- **A broken connection holds up a whole batch.** Mails go out in batches, so one
+  lost answer leaves up to a batch of people (100 with Resend, 500 with Postmark)
+  who may or may not have received the mail. Ask the provider whether it accepts a
+  unique key per call, so that a repeat is safe. Without one those people are
+  marked "uncertain" and not mailed again.
+- **The provider has limits of its own:** calls per second, mails per day or
+  month, and what a new domain may send. A faster server does not raise them.
+- **Fast is not always better.** A million mails in a few minutes send their
+  clicks to the website in the same few minutes, so the website has to hold them.
+  Spread over an hour or two is fine for most newsletters, and often the better
+  choice. Name the exceptions: an offer that starts at a fixed minute, or a
+  warning.
 
 ## For comparison: Salesforce Marketing Cloud
 
