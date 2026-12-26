@@ -66,8 +66,9 @@ engine serves all three, by settings and server size.
    "uncertain", the rest are sent. A worker that only lost its connection cannot
    go on, because it has to save before each call. The release by a person stays
    for a send that stands still for another reason.
-4. Can a person stop a running send?
-   *Suggested:* yes. Each worker finishes the batch it is handing over, then
+4. ~~Can a person stop a running send?~~ **Decided 2026-12-26, with the user: yes,
+   stop and continue.** The user knows it as a regular problem from companies
+   worked with before. Each worker finishes the batch it is handing over, then
    nothing more goes out. The send reads "stopped" with how many were reached. A
    person can continue it, which checks audience and consent again and skips
    everyone already sent to, or leave it. The content cannot be changed in
@@ -75,6 +76,12 @@ engine serves all three, by settings and server size.
    new send. Whoever may start a send may stop it; both are written to the audit.
 5. What do callers read after "accepted", and what happens to those that read the
    outcome from the answer today (approvals, process-due, task-413)?
+   *Suggested:* the answer means "accepted", never "sent". Everything that can
+   refuse a send is still checked first and refused at once. After that the send
+   itself is the one place for progress and outcome: waiting, sending with how
+   many of how many, stopped, sent, partly failed, failed. An approval is
+   complete when the send is accepted. The audit gets two entries, one at the
+   start with who started it and one at the end with the outcome.
 6. Which parts may a company change: settings, server, provider adapter, and what
    beyond that?
 
@@ -120,6 +127,11 @@ site (Salesforce Ben) names up to two million mails an hour per customer in
 Journey Builder, so about 30 minutes for a million at best. Salesforce itself
 recommends at most 600,000 an hour, but for its Quick Send feature, not for
 mailings.
+
+**Stopping a send elsewhere**, looked up 2026-12-26, so that no one claims it as
+unique: Salesforce's help describes pausing and resuming a send in Email Studio's
+tracking, and a permanent cancel. Braze can stop a running campaign, but resuming
+does not send what was cancelled. Nothing was found for Selligent.
 
 ## Found on the way
 
