@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-26 14:54'
+updated_date: '2026-12-26 15:25'
 labels:
   - needs-adr
   - backend
@@ -32,4 +32,27 @@ Migrated 2026-09-27 from `docs/backlog.md` line 455, section "Needs ADR", positi
 2026-12-26: task-363 measured the present send loop. Correct under timeouts, retries, provider failures and a killed process. About 30 to 100 ms of our own work per person plus the provider's time, so 1000 people take about 4 to 5 minutes with an assumed 200 ms provider. More than 15 sends at once exhaust the database connections and block the whole app. The numbers are in task-363.
 
 2026-12-26, corrected after the user's question about a company sending 1 million emails on Sunday at 8:00. task-363's "not needed now" holds only for small sends. By calculation from its numbers, with an assumed 200 ms provider: one million people take about 2.7 to 3.5 days, and with an instant provider still about 8 to 28 hours, because one process handles one person after another. The send cap of 1000 refuses such a send anyway. Finishing in one hour means about 280 people a second, so roughly 8 to 28 people prepared in parallel, plus the provider's batch call and its own rate limit. That is this task: sending as a background job, in parallel and in batches, with the caller answered at once. A limit on how many sends run at the same time protects the app and does nothing for a large send.
+
+2026-12-26, THE ANSWER for one mailing to 1 million people, measured at the user's request so it is not recalculated each time. Use this instead of the calculation above.
+
+**The user's requirement:** companies regularly mail 200,000 to over 1 million people, so days are not acceptable. The send cap of 1000 is only our working default; it is not a default to ship, each company sets its own limit.
+
+**The provider is not the limit.** Resend: 10 requests a second by default, 100 mails each with their own HTML, so 1 million in about 17 minutes, more on request. Postmark: 500 own-HTML mails per call, no rate published. Mailgun (1,000 per call), SendGrid (1,000) and Amazon SES (bulk calls) share one template per call and fill in small values, which suits a newsletter with the same content for everyone, not one with per-person modules. SES and mailbox providers set the rate per sender. A new sending domain or IP has to be warmed up over weeks before a million a day is accepted, whatever the software does.
+
+**Our side**, scratch database, 200,000 people, the unchanged send code run in parallel processes, a simulated 200 ms batch call per 100 mails. Database and send processes in containers held to 4 (or 8) cores on an M4 Pro; the CPU was the limit (366% of 400%), so the times are converted by published Geekbench 6 single-core scores: M4 Pro about 3,900, CX33 about 1,300 (runs from 750 to 1,800), CCX33 about 1,850. Factor 3 and 2.1. The converted figures are estimates; no real server was measured.
+
+| 1 million people | CX33, 4 shared vCPU | CCX33, 8 dedicated vCPU |
+|---|---|---|
+| Today, one after another, 200 ms provider | about 3.5 days | about 3 days |
+| Unchanged code in parallel, one decision slot | about 7.5 h | about 3.3 h |
+| Same, avoidable work removed | about 3.25 h (2.3 to 5.5) | about 1.25 h |
+| Same content for everyone, avoidable work removed | about 1.5 h (1 to 2.5) | about 0.5 h |
+
+Measured before conversion, people a second: 4 cores 109 / 258 / 580, 8 cores 178 / 467 / 1,096 (rows 2 to 4).
+
+**The avoidable work** (task-363 profile: 25 SQL statements and 2 commits a person): two commits per person instead of per batch, records reloaded after every commit, and app/modules/registry.py checking the module files on disk on every lookup. Not tried: rendering once per distinct version and filling in the personal values, which should help most where many people get the same version.
+
+**Also found:** planning and the checks load the whole audience into memory: 200,000 people took 19 s and 1.3 GB on the laptop. Extrapolated, 1 million needs about 6 GB, too much for the CX33's 8 GB. It has to work in portions.
+
+**Options for the design:** (a) a background job in parallel processes with batch calls, (b) the avoidable work removed, (c) preparing the mails before the send time, so that at 8:00 only the consent check and the hand-over remain and the provider sets the speed even on a small server. (c) touches ADR-176 point 4 (the audience is resolved at send time) and freezes picks earlier, so it needs a decision.
 <!-- SECTION:NOTES:END -->
