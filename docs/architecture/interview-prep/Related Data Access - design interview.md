@@ -326,6 +326,15 @@ out, and for sends nobody watches. So those only warn too; where nobody is watch
 has to reach the monitoring page. Needed and missing today: a group does not record that it comes
 from the CRM, nor when it was last confirmed as current.
 
+**E1 (the user, 2026-12-26): order and sales data get no tables in the package, only a guide**
+(task-120). A group from the CRM covers choosing by purchases, carried data covers one order in one
+email, and products are content (task-380). Choosing content by what a person bought is a
+company's own extension, and the guide shows how to add it. If the guide cannot be written
+against the real seams, that is the finding.
+
+**The interview ends here.** Carry, pull and the temporary table are recognised and not built, so
+Cluster C 5 is answered by A2, and Cluster E 2 to 5 wait until a pull is planned.
+
 ## Cluster A — The principle: what the platform keeps and what it borrows
 
 1. Do we recognise three access patterns, store / carry / pull?
