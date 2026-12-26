@@ -7,7 +7,7 @@ topic:
   - engagement
   - frontend
 created: 2026-10-06
-modified: 2026-12-13
+modified: 2026-12-26
 source:
   - "Design interview with the user, 2026-10-06, one question at a time (task-293)"
   - "[[Manager Workflow - design interview]] Cluster 5, question 6: no retry button, build a segment of who missed it"
@@ -214,6 +214,21 @@ The user decided the following on 2026-12-13, one question at a time, under task
 
 - *Positive:* point 5 of the 2026-10-18 addendum now holds in the code, and tuned thresholds survive a change of language.
 - *Negative:* a hand-set language on a single-topic suggested rule is lost on Recalculate.
+
+Nothing here changes the Decision section above.
+
+## Addendum 2026-12-26 — Rules gain declared CRM fields and membership of a CRM group
+
+**What prompted it.** Point 2 kept related data out of rules until task-294 was decided. It now is, in [[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]] point 7, accepted on 2026-12-26.
+
+A rule gains two kinds of field:
+
+- **A stored, declared field,** such as the departure airport, if its entry in the setup file allows audiences to use it (task-422).
+- **Membership of a group from the CRM,** for including and for leaving out (task-445).
+
+**Point 1 is unchanged.** Rules stay flat, and values, fields and rules combine as before. "Not in the group" is a leave-out rule, as point 5 says.
+
+**Neither is built.** Until then the server keeps refusing both as unknown fields (point 3).
 
 Nothing here changes the Decision section above.
 

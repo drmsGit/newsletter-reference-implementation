@@ -8,7 +8,7 @@ topic:
   - snapshot
   - privacy
 created: 2026-10-16
-modified: 2026-10-16
+modified: 2026-12-26
 source:
   - "task-365 design, decided by the user 2026-10-11, one question at a time (task Description, points 1–9)"
   - "task-365 final-design pass, decided with the user 2026-10-16, one question at a time (task Implementation Plan)"
@@ -242,6 +242,22 @@ Erasure is not built ([[ADR-154 — Erasure and Retention]], Notes, 2026-09-14).
 **The addenda the Notes asked for were added on the same date.** [[ADR-144 — AI Data and Model Governance]], [[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]] and [[ADR-154 — Erasure and Retention]] each carry an addendum of 2026-10-16 that points here.
 
 **No decision-log entry.** `docs/playbook-strategy.md` has no entry for these points. They come from the build of task-365.
+
+## Addendum 2026-12-26 — an unknown gender is ignored and reported, not refused
+
+**What prompted it.** Point 2 says a gender other than the allowed values "is refused at the API with a clear error". That refuses the whole call, so a consent or an unsubscribe sent in the same `POST /recipients/` is lost with it. The refusal sits in two places: the request model (`RecipientCreate` in `backend/app/recipients/models.py`) and `validate_personal_fields` in `backend/app/recipients/service.py`. It came up with [[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]], accepted on 2026-12-26, whose point 6 ignores and reports an undeclared field for the same reason.
+
+**This was proposed to the user on 2026-12-26 and not objected to.** It changes that one detail of point 2. The allowed values stay the same.
+
+1. **An unknown gender is ignored and reported,** by field name and never by value.
+2. **The old gender is removed,** not kept. The rest of the call is saved, a consent included.
+3. **The salutation uses its fallback** where its cases test the gender (point 8).
+
+**Not built.** It is task-446. Until then the API still refuses.
+
+**Typed attribute fields, which point 2 left for later, will be ADR-212's declared fields** (task-422). When texts may use them is still open.
+
+The text of the Decision section above is left as written.
 
 ## Related ADRs
 

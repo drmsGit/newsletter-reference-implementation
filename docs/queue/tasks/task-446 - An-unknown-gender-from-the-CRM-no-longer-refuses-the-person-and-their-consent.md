@@ -4,6 +4,7 @@ title: An unknown gender from the CRM no longer refuses the person and their con
 status: To Do
 assignee: []
 created_date: '2026-12-26 12:08'
+updated_date: '2026-12-26 12:11'
 labels:
   - backend
 dependencies: []
@@ -28,3 +29,9 @@ Proposed to the user on 2026-12-26 and not objected to ([[ADR-212 — Related Da
 - [ ] #1 A call with an unknown gender and an unsubscribe saves the unsubscribe
 - [ ] #2 The answer names the ignored field and does not repeat its value
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26: the refusal sits in two places. RecipientCreate.gender is typed as the Gender enum (backend/app/recipients/models.py), so POST /recipients/ answers 422 from the request model before validate_personal_fields runs. Changing only the service function would not fix the route. Two tests in backend/tests/test_recipient_personal_fields.py expect the refusal and change with it: test_any_other_gender_is_refused_with_the_allowed_values, and the gender "f" case. Read in the code, not run.
+<!-- SECTION:NOTES:END -->

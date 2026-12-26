@@ -5,7 +5,7 @@ topic:
   - architecture
   - foundation
 created: 2026-06-16
-modified: 2026-06-16
+modified: 2026-12-26
 source:
   - interview-2026-06-16
 depends_on:
@@ -136,6 +136,16 @@ A lightweight Recipient Projection provides the necessary communication context 
 The platform owns communication state.
 
 The CRM owns customer state.
+
+## Addendum 2026-12-26 — What may enter the projection is decided by four questions
+
+**What prompted it.** This record allows "only the recipient attributes required by the communication platform" and does not say how to tell which those are. [[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]], accepted on 2026-12-26 (task-294), now does.
+
+- **Four questions decide whether a value is stored here** (its point 2). If none applies, the value stays in the CRM, which is the default place. One exception: a value that rarely changes and appears in many emails may be stored (its point 3).
+- **Every stored CRM field is declared in a setup file** (its point 4). The file is not built yet (task-422).
+- **A later pull does not change the Rationale above.** Pulling is for values shown in one message, not for communication decisions. The argument against direct CRM access for every decision stands.
+
+This is not a supersession. Nothing here changes the Decision section above.
 
 ## Related ADRs
 
