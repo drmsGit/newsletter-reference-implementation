@@ -1218,12 +1218,12 @@ def send_send_instance(
 SEND_GROUP = 100
 
 
-def _in_groups(db: Session, executions: list, shared: dict):
+def _in_groups(db: Session, executions: list, shared: dict, mails):
     """The executions one by one, each read fresh, in groups (task-127.1).
 
     **At the start of a group everything is forgotten:** loaded records, slot
     rankings that do not depend on the person, and the look at the module
-    files. So a change made during a send counts from the next group on.
+    files; the mails built so far too, if those files changed. So a change made during a send counts from the next group on.
 
     **Each person's own execution is read again right before their turn.** It
     is what keeps a second run of the same send, after a release of one that
@@ -1233,6 +1233,7 @@ def _in_groups(db: Session, executions: list, shared: dict):
             db.expire_all()
             shared.clear()
             begin_group()
+            mails.begin_group()
         db.refresh(execution)
         yield execution
 
@@ -1293,6 +1294,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
 
     from app.decision.sets import latest_pick_set
     from app.rendering.frame import render_frame, slot_ids, artifact_hash, hand_bound_ids, what_rendered
+    from app.rendering.shared_mail import SharedMails
 
     # The frame's slots, not the variant's: a slot added after the snapshot is
     # not in what was approved (ADR-183).
@@ -1369,7 +1371,9 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         )
 
     shared_rankings: dict = {}
-    for execution in _in_groups(db, executions, shared_rankings):
+    # Each distinct email built once and filled in per person (task-127.8).
+    mails = SharedMails(send_channel)
+    for execution in _in_groups(db, executions, shared_rankings, mails):
 
         # Already sent, by an earlier run of this send that then failed and is
         # being retried (task-318). A known success is never sent again and
@@ -1485,7 +1489,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         unsubscribe = footer_for(db, execution, send_instance)
         artifact, picks = render_frame(
             db, snapshot.render_context, recipient_id=execution.recipient_id,
-            empty_slots=frozenset(empty_slots), unsubscribe=unsubscribe,
+            empty_slots=frozenset(empty_slots), unsubscribe=unsubscribe, mails=mails,
         )
 
         # Nothing meaningful for this person (task-228; ADR-086 addendum

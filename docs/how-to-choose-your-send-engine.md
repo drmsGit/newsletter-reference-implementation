@@ -101,6 +101,17 @@ Queue in the database ── the audience, split into portions
   Mails already handed to the provider cannot be called back.
 - **If a worker crashes, another takes over.**
 
+- **Each different mail is built once.** A million people do not get a million
+  different mails: with one personalised block and 50 items to choose from, there
+  are about 50. The name and the unsubscribe link are filled in per person. The
+  engine keeps up to 500 versions per send and builds any others per person.
+
+**If you write your own email templates:** the engine checks each version before it
+shares it, with a difficult test name. A template that does more with a personal
+text than show it is built per person, which is slower but correct. One case it
+cannot see: a layout that changes with the *length* of a personal text. Do not
+write such a template.
+
 Three rules hold whatever you change: consent is checked right before the
 hand-over, nobody is mailed twice, and what each person received is recorded.
 

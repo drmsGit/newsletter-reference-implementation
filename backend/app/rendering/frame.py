@@ -292,7 +292,7 @@ def what_rendered(frame: dict, picks: list[dict]) -> tuple[bool, int]:
 def render_frame(
     db: Session, frame: dict, recipient_id: int | None = None, picks: list[dict] | None = None,
     *, empty_slots: frozenset[int] = frozenset(), unsubscribe: dict | None = None,
-    unsubscribe_unlinked: bool = False, personal: dict | None = None,
+    unsubscribe_unlinked: bool = False, personal: dict | None = None, mails=None,
 ) -> tuple[RenderedArtifact, list[dict]]:
     """Lay a frame out for one recipient. Returns `(artifact, picks)`.
 
@@ -314,6 +314,11 @@ def render_frame(
     `personal` — the values a delivery record kept (ADR-199) — rebuilds what
     was sent without reading the recipient again; without it, the recipient's
     values are resolved now from the frame's frozen entries.
+
+    `mails` — a send's `SharedMails` (task-127.8): an email other people get
+    too is built once and filled in. The result is the same bytes. Only a send
+    passes it; a reconstruction never does, so it checks the stored hash
+    against a mail built whole.
     """
     from app.expressions.substitute import frame_personal
     from app.rendering.service import email_document, module_html, module_part, strip_rich_text
@@ -327,7 +332,8 @@ def render_frame(
     for pick in picks or []:
         recorded.setdefault(pick["module_id"], []).append(pick)
     made: list[dict] = []
-    html_parts: list[str] = []
+    # What each module shows this person, decided before anything is laid out.
+    laid: list[tuple[dict, list[tuple[dict, int | None]]]] = []
     fields: dict = {}
 
     for entry in frame["modules"]:
@@ -354,25 +360,8 @@ def render_frame(
             copies = [({k: v for k, v in variables.items() if k not in set(entry["hidden_fields"])}, content_id)
                       for variables, content_id in copies]
 
-        if channel == "email":
-            if kind == KIND_UNKNOWN:
-                html_parts.append(module_html(channel, entry["module_type"], entry["module_id"], {}, theme=theme,
-                                              personal=entries))
-            elif not copies:
-                html_parts.append(
-                    f"<!-- module {entry['module_id']} ({entry['module_type']}): "
-                    "no content resolved, slot hidden -->"
-                )
-            else:
-                for variables, content_id in copies:
-                    # A Column is held as a `Half` until `email_document`
-                    # pairs it with its neighbour (ADR-198 point 4).
-                    html_parts.append(module_part(
-                        channel, entry["module_type"], entry["module_id"], variables,
-                        content_id=content_id, template_type=lookup_type(frame, entry), theme=theme,
-                        personal=entries,
-                    ))
-        elif copies and not fields:
+        laid.append((entry, copies))
+        if channel != "email" and copies and not fields:
             # A push carries one module's fields (ADR-160 point 2), stripped of
             # rich-text markup an operating system would show literally. A
             # push slot shows one pick; should more ever be recorded, the
@@ -386,26 +375,54 @@ def render_frame(
         from app.rendering.service import legal_footer_html
         from app.subscriptions.texts import footer_html
 
+        def build(entries, url: str | None) -> str:
+            """The whole document, for these entries and this unsubscribe link."""
+            html_parts: list = []
+            for entry, copies in laid:
+                if entry["kind"] == KIND_UNKNOWN:
+                    html_parts.append(module_html(channel, entry["module_type"], entry["module_id"], {}, theme=theme,
+                                                  personal=entries))
+                elif not copies:
+                    html_parts.append(
+                        f"<!-- module {entry['module_id']} ({entry['module_type']}): "
+                        "no content resolved, slot hidden -->"
+                    )
+                for variables, content_id in copies:
+                    # A Column is held as a `Half` until `email_document`
+                    # pairs it with its neighbour (ADR-198 point 4).
+                    html_parts.append(module_part(
+                        channel, entry["module_type"], entry["module_id"], variables,
+                        content_id=content_id, template_type=lookup_type(frame, entry), theme=theme,
+                        personal=entries,
+                    ))
+            footer = ""
+            if frame.get("frame_version", 0) >= PROFILE_FRAME_VERSION and frame.get("brand_profile"):
+                # Every email from version 3 on: the profile's legal details, and
+                # for a marketing message the unsubscribe wording as its link.
+                footer = legal_footer_html(
+                    frame["brand_profile"], url,
+                    # A test send has no token: the wording shows, unlinked
+                    # (ADR-194; ADR-183 addendum 2026-10-12).
+                    unsubscribe_unlinked=unsubscribe_unlinked and not url,
+                )
+            elif url:
+                # Older frames: the line they were sent with, unchanged (ADR-183).
+                footer = footer_html(unsubscribe["brand"], url)
+            return email_document(html_parts, footer, theme=theme)
+
         envelope = _personal_envelope(frame, entries)
-        footer = ""
-        if frame.get("frame_version", 0) >= PROFILE_FRAME_VERSION and frame.get("brand_profile"):
-            # Every email from version 3 on: the profile's legal details, and
-            # for a marketing message the unsubscribe wording as its link.
-            footer = legal_footer_html(
-                frame["brand_profile"], unsubscribe["url"] if unsubscribe else None,
-                # A test send has no token: the wording shows, unlinked
-                # (ADR-194; ADR-183 addendum 2026-10-12).
-                unsubscribe_unlinked=unsubscribe_unlinked and not unsubscribe,
+        url = unsubscribe["url"] if unsubscribe else None
+        if url:
+            envelope["list_unsubscribe"] = url
+        if mails is None:
+            body = build(entries, url)
+        else:
+            body = mails.body(
+                [frame["frame_version"], laid, theme, frame.get("brand_profile"), unsubscribe_unlinked,
+                 (unsubscribe or {}).get("brand")],
+                entries, url, build,
             )
-        elif unsubscribe:
-            # Older frames: the line they were sent with, unchanged (ADR-183).
-            footer = footer_html(unsubscribe["brand"], unsubscribe["url"])
-        if unsubscribe:
-            envelope["list_unsubscribe"] = unsubscribe["url"]
-        artifact = RenderedArtifact(
-            role=ROLE_HTML, media_type="text/html", body=email_document(html_parts, footer, theme=theme),
-            envelope=envelope,
-        )
+        artifact = RenderedArtifact(role=ROLE_HTML, media_type="text/html", body=body, envelope=envelope)
     else:
         artifact = RenderedArtifact(
             role=ROLE_PAYLOAD, media_type="application/json", fields=fields,
