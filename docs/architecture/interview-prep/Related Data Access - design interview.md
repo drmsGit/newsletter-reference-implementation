@@ -7,10 +7,12 @@ topic:
   - personalisation
 created: 2026-10-09
 modified: 2026-12-26
-status: in-progress
+status: done
 ---
 
-> **Status: PLANNED, not started (2026-10-09).** The plan was agreed with the user on
+> **Status: DONE (2026-12-26). Decided in [[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]]; see *Answers*.** What follows was written before the session.
+>
+> **Then: planned, not started (2026-10-09).** The plan was agreed with the user on
 > 2026-10-09 and is written down here so it can run without being re-derived.
 > **Run this when task-294 is picked up:** read this file, re-verify the pre-read facts
 > below (they are dated 2026-10-09), then start Cluster A, question 1, one question at a

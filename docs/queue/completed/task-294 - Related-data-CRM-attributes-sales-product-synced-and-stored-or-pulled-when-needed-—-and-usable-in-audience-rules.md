@@ -3,10 +3,10 @@ id: TASK-294
 title: >-
   Related data (CRM attributes, sales, product): synced and stored, or pulled
   when needed — and usable in audience rules?
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-06T19:25:00Z'
-updated_date: '2026-12-02T15:48:30Z'
+updated_date: '2026-12-26 12:08'
 labels:
   - backend
   - needs-adr
@@ -41,8 +41,8 @@ ordinal: 201250
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The way related data enters the platform is decided and recorded in an ADR
-- [ ] #2 Which related data audience rules may use, and how it is declared, is decided
+- [x] #1 The way related data enters the platform is decided and recorded in an ADR
+- [x] #2 Which related data audience rules may use, and how it is declared, is decided
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -67,3 +67,9 @@ What this adds to the open decision: in this case nearly all selection data stay
 
 2026-12-02: moved from tier C to tier A (January–February 2027) by the user. The intake document for an implementation (task-420) asks for the master data a company must deliver, and its questions follow from this decision: which fields are stored, which stay in the source, which are carried or pulled. Without the minimum CRM fields an implementation cannot start. The client-specific mapping stays in the implementation project; the decision and the generic shape do not.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided with the user on 2026-12-26 in six questions and recorded in [[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]], accepted the same day. Data stays in the CRM unless four questions say otherwise; store, carry and pull are recognised and only store is built; stored fields are declared in a setup file with open or fixed values; audience rules may use those fields and groups from the CRM; an outdated group only warns; orders and sales get a guide. Builds: task-422, task-443 and the two tasks filed today. The blocking flag from the pilot case is covered by ADR-208's source block (task-437). Nothing was built here.
+<!-- SECTION:FINAL_SUMMARY:END -->

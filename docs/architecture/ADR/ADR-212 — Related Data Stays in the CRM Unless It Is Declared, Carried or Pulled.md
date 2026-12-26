@@ -1,6 +1,6 @@
 ---
 type: adr
-status: proposed
+status: accepted
 topic:
   - architecture
   - data-model
@@ -21,7 +21,7 @@ depends_on:
 ---
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 
@@ -68,7 +68,7 @@ Only what is necessary is built. What is necessary depends on the business model
 **4. Every stored field is declared in a setup file** (task-422).
 
 - **An entry names** the field as the CRM sends it, the label a manager sees, its kind, and whether audiences may use it.
-- **The kinds are** text, one of a list, number, date, and yes/no.
+- **The kinds are** text, one of a list, number, date, and yes/no. A number may be whole or decimal; there is no separate kind for decimals.
 - **The file is checked at startup.** It is filled in from the intake document (task-420).
 - **A developer changes it.** There is no screen for it.
 
@@ -83,7 +83,7 @@ Only what is necessary is built. What is necessary depends on the business model
 
 **7. An audience rule may read a stored, declared field** if its entry allows audiences to use it. Anything else the CRM chooses by arrives as a group: the CRM puts the people into an audience (task-443; [[ADR-142 — Autonomous Workflows and the Automation Boundary]], addendum 2026-12-26). The platform does not ask the CRM for it.
 
-**A rule may also ask whether a person is in such a group.** It is one more field of a rule, beside language and interests, for including and for leaving out. So "in the CRM's group and interested in beach" and "everyone except those who already bought" can both be written.
+**A rule may also ask whether a person is in such a group.** It is one more field of a rule, beside language and interests, for including and for leaving out (task-445). So "in the CRM's group and interested in beach" and "everyone except those who already bought" can both be written.
 
 **8. An outdated group from the CRM warns. It never stops a send.**
 
@@ -125,7 +125,7 @@ Only what is necessary is built. What is necessary depends on the business model
   - A value the field does not allow (too long, wrong kind, not in the fixed list) is treated the same way, and the old value is removed rather than kept.
   - The report names the field, never the value.
   - The setup check sends one test contact and shows what was ignored.
-- **Proposed after the interview, not objected to by the user: an unknown `gender` is treated like point 6.** Today `validate_personal_fields` in `backend/app/recipients/service.py` refuses the whole call, a consent in it included. It would be ignored and reported, and the greeting uses its fallback. This changes a detail of ADR-199 point 2, which gets a dated addendum.
+- **Proposed after the interview, not objected to by the user: an unknown `gender` is treated like point 6.** Today `validate_personal_fields` in `backend/app/recipients/service.py` refuses the whole call, a consent in it included. It would be ignored and reported, and the greeting uses its fallback. This changes a detail of ADR-199 point 2, which gets a dated addendum (task-446).
 - **For the build of the group field:** which groups a rule may name. A group that is itself made of rules could refer back to the first one.
 - **Suggested with point 8 and not taken up:** stopping a send when an outdated group is used to leave people out, and stopping sends nobody watches. Those only warn too. Where nobody is watching, the warning has to reach the monitoring page.
 - **Missing for point 8:** a group records neither that it comes from the CRM nor when it was last confirmed as current (`AudienceGroupDB` in `backend/app/audience/db_models.py`). The pause log of ADR-208 is not built either.
@@ -138,7 +138,7 @@ Only what is necessary is built. What is necessary depends on the business model
   - What happens to the existing contents of the `attributes` column, and to the list of blocked names, when the file arrives.
   - How other systems confirm a group as current.
 - **No supersession.** ADR-126 gets a dated addendum, not a successor.
-- **Decision log:** `docs/playbook-strategy.md` §5 has no entry for this decision yet. Its entry of 2026-12-26 on other systems says sales and product data wait for task-294.
+- **Decision log:** `docs/playbook-strategy.md` §5, entry of 2026-12-26 on related data.
 
 ## Related ADRs
 

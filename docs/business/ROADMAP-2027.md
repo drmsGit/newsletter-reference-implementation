@@ -53,7 +53,7 @@ clearance has legal lead time nobody here controls.
 | Supply-chain review of the least-known packages | task-238 |
 | Deletion and retention policy — decided 2026-12-25 ([[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]) | done: task-136 |
 | Suppression and opt-out reason model, and the exclusion/blocklist split it blocks; includes a blocking flag from the source as an exclusion — decided 2026-12-25 ([[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]) | done: task-135, task-231 |
-| Customer master data: which fields are stored, which stay in the CRM or CDP, which are carried or pulled. The intake document's questions follow from it — moved from tier C on 2026-12-02 | task-294 |
+| Customer master data: which fields are stored, which stay in the CRM or CDP, which are carried or pulled. The intake document's questions follow from it — decided 2026-12-26 (ADR-212); the setup file is the build | task-294, task-422 |
 | What a consent note may hold: a reason code, decided 2026-12-25, to be built. The stance on open tracking: each company's choice, off on the own install | task-246; done: task-353 |
 | When and how the frozen Jinja UI goes — a package someone else runs should have one UI. Decided 2026-12-25: screen by screen, starting with an inventory | task-440; done: task-312 |
 | Naming round and clearance, started as soon as the statement is adopted | task-376 |

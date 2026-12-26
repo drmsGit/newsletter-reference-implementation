@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-01T14:10:39Z'
+updated_date: '2026-12-26 12:08'
 labels:
   - needs-adr
   - docs
@@ -28,4 +28,6 @@ ordinal: 400500
 Migrated 2026-09-27 from `docs/backlog.md` line 416, section "Needs ADR", position 4 in that section (top = do next). The description is the original entry, verbatim.
 
 2026-12-01: tier C (after the pilot's go-live, or only when a client asks or pays) in docs/business/ROADMAP-2027.md; ordinal moved to the new 4xxxxx range.
+
+2026-12-26, decided with the user ([[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]] point 9): a guide only, no order or sales tables in the package. It also says what needs no order data: choosing by purchases is a group from the CRM, one order in one email is carried data, products are content (task-380). The guide shows the remaining case, choosing content by what a person bought, as a company's own extension.
 <!-- SECTION:NOTES:END -->

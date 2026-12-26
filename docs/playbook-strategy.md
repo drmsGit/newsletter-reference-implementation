@@ -982,6 +982,16 @@ Preparing the own domain for sending may happen at any time and does not start t
 
 Sales and product data are not on the list until task-294 is decided.
 
+### 2026-12-26 — What a company knows about a person stays in its CRM unless there is a reason
+
+**Context:** closes task-294, which the entry on other systems above left open. The architecture is in [[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]]. Decided by the user, one question at a time:
+
+1. **The CRM is the default place.** Four questions decide whether a value is stored in the platform, carried with one send, or fetched for it: is it sensitive, are people chosen by it, does it belong to one event, is it only shown and changes often. The intake document asks them.
+2. **Only storing is built now.** What else is needed depends on the business model and the use case.
+3. **A company lists the fields it stores in a setup file.** The file is also its answer to which personal data it keeps and why.
+4. **An outdated group from the CRM warns and never stops a send.** A manager decides.
+5. **Order and sales data get a guide, not tables in the package** (task-120). They differ too much from business to business.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*

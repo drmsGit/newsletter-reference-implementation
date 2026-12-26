@@ -4,6 +4,7 @@ title: 'Intake document: what a company fills in before its implementation start
 status: To Do
 assignee: []
 created_date: '2026-12-02T15:48:48Z'
+updated_date: '2026-12-26 12:08'
 labels:
   - docs
 milestone: m-2
@@ -32,3 +33,9 @@ Roadmap 2027, tier A, raised by the user 2026-12-01. Before an implementation st
 - [ ] #3 The master-data section follows task-294's decision: stored fields, fields left in the source, values carried or pulled
 - [ ] #4 A filled-in example for the own install exists
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26: task-294 is decided ([[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]]). The document asks its four questions for every piece of data a company names: is it sensitive, are people chosen by it, does it belong to one event, is it only shown and changes often. Every "no" means it stays in the CRM. For a stored field it asks what the setup file needs (task-422): name in the CRM, label, kind, open or fixed values, usable in audiences.
+<!-- SECTION:NOTES:END -->
