@@ -972,6 +972,16 @@ Preparing the own domain for sending may happen at any time and does not start t
 3. **Campaign and variant totals are saved before old sends are removed.** Clicks per link are not. [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]], addendum 2026-12-26.
 4. **Unsubscribe links work as long as the person is in the system,** unless the company sets a shorter period. This answers the length the 2026-12-25 entry left open; it still goes to legal review.
 
+### 2026-12-26 — What other systems can do with the platform is a list of five
+
+**Context:** answers what the 2026-12-25 entry left open (task-119). The architecture is in [[ADR-142 — Autonomous Workflows and the Automation Boundary]], addendum 2026-12-26. Decided by the user:
+
+1. **The first setup works without n8n.** It stays optional, for a company that already runs it. The user's own tool named in that entry is a design with one trial so far, not a working program.
+2. **The package promises five things, whichever CRM or tool is used:** contacts and consent come in from the CRM; signups and consent changes go back to it; the CRM puts people into an audience or takes them out; another system starts sends; another system reads who received one. Two small additions follow (task-443, task-444).
+3. **What a person did on a website belongs to the CRM,** for example a download, a booking or a purchase. If an email needs it, the CRM passes it on. The own install stores downloads in its CRM only, as part of its sales funnel; that is its own business case and not a feature of the package.
+
+Sales and product data are not on the list until task-294 is decided.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*

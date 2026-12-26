@@ -7,7 +7,7 @@ topic:
   - automation
   - governance
 created: 2026-07-31
-modified: 2026-12-25
+modified: 2026-12-26
 source:
   - "AI Layer design interview (interview-prep, 2026-07-27 – 31), Cluster 3"
 depends_on:
@@ -815,6 +815,28 @@ withdrawn request never passes through `executing`.
 **What this changes.** The 2026-09-24 addendum on soft suppression preferred a system's suggestion as an audience group or segment, with removing it from the group as the override. ADR-208 governs instead. How a soft pause is overridden for one send is open again; its point 9 proposes a "released" event. A legal block stays overridable by nobody.
 
 Nothing else in this record changes, and nothing is built.
+
+## Addendum 2026-12-26 — what other systems can do with the platform is a list of five
+
+Decided by the user on 2026-12-26, in the interview for task-119 ("What must n8n and the CRM actually be able to do").
+
+**1. The first setup works without an orchestrator.** n8n stays optional: one possible caller, for a company that already runs it. Contact and consent changes come from the CRM ([[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]]). A signup comes from the website's server ([[ADR-203 — Double Opt-In Is a Server-to-Server Signup, a Guest Entry and a Self-Confirming Page]]). A plain timer starts the due scheduled sends by calling `POST /delivery/process-due`, once per brand.
+
+**2. The package promises other systems five things.** The list is the same whichever CRM or tool calls.
+
+- **a. Contacts and consent come in from the CRM.** The calls exist. The nightly catch-up of ADR-202 is not built.
+- **b. Signups and consent changes go back to the CRM** (ADR-202, ADR-203). Not built.
+- **c. A CRM puts people into an audience or takes them out.** Works today. Adding or removing a person by id takes the platform's own recipient id, which the caller must first look up. Only the paste call made for the audience screen, `POST /api/audience-groups/{group_id}/members/paste`, already adds people by the CRM's id; nothing removes them by it. task-443 lets a CRM use its own contact ids.
+- **d. Another system starts sends:** it plans one, sends it, or triggers the due ones. Works today. What it fires without a person stays within the unattended ceiling of [[ADR-166 — Inbound Machine Callers Are Authenticated Principals]].
+- **e. Another system reads who received a send.** Works today only with the broad `view` permission. task-444 gives it a narrower one.
+
+**3. What a person did on the website is not on the list,** for example a download, a booking or a purchase. What happened belongs to the CRM, as [[ADR-164 — Channel Feedback and Signals]] point 8 says. If an email needs it, the CRM passes it on. Passing it as an audience membership works today. Passing it as a value that text or rules can use is task-294, and is not decided here.
+
+**4. Left open:** what compatibility the package promises outside callers when a response changes meaning. That belongs to the integration guide, task-413.
+
+**A new use case joins this list by a decision, not by adding an endpoint.**
+
+Nothing above changes.
 
 ## Related ADRs
 

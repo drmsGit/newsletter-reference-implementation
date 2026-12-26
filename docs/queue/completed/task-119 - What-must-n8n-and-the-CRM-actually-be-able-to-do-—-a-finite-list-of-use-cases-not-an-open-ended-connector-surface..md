@@ -3,10 +3,10 @@ id: TASK-119
 title: >-
   What must n8n and the CRM actually be able to do — a finite list of use cases,
   not an open-ended connector surface.
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-26 09:22'
+updated_date: '2026-12-26 09:26'
 labels:
   - needs-adr
   - backend
@@ -42,4 +42,12 @@ Migrated 2026-09-27 from `docs/backlog.md` line 414, section "Needs ADR", positi
 Correction to the note of 2026-12-25: the user's own tool is a design and one trial script (2026-12-24), not a working program. It is kept private and gets its own repository when building starts. Until it is built, the own install has no automatic sequences, only sends a person plans.
 
 2026-12-26, interview with the user, answer 2: "downloaded package" is the user's own business case, a step in their sales funnel, and not a feature of the standard package. In the own install it is stored in the CRM only. If an email or journey needs it, the CRM passes the information on. This fits ADR-164 point 8: what was downloaded or bought belongs to the CRM or the DWH. How the CRM passes on such information (audience membership or an attribute) is task-294's question.
+
+2026-12-26, interview with the user, answer 3: the list of five is complete. Two small additions became tasks: task-443 (a CRM names people by its own contact ids) and task-444 (reading who received a send without view). What compatibility outside callers are promised is handed to task-413.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided with the user on 2026-12-26 and recorded in ADR-142's addendum of that date and the playbook decision log. The first setup works without n8n. The package promises other systems five things: contacts and consent in from the CRM, signups and consent changes back to it, the CRM filling or emptying an audience, another system starting sends, and another system reading who received one. Website actions belong to the CRM. The CRM was chosen earlier: ADR-202, Twenty first. Nothing was built.
+<!-- SECTION:FINAL_SUMMARY:END -->
