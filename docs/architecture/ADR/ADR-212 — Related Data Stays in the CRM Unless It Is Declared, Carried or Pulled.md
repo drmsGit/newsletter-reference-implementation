@@ -83,6 +83,8 @@ Only what is necessary is built. What is necessary depends on the business model
 
 **7. An audience rule may read a stored, declared field** if its entry allows audiences to use it. Anything else the CRM chooses by arrives as a group: the CRM puts the people into an audience (task-443; [[ADR-142 — Autonomous Workflows and the Automation Boundary]], addendum 2026-12-26). The platform does not ask the CRM for it.
 
+**A rule may also ask whether a person is in such a group.** It is one more field of a rule, beside language and interests, for including and for leaving out. So "in the CRM's group and interested in beach" and "everyone except those who already bought" can both be written.
+
 **8. An outdated group from the CRM warns. It never stops a send.**
 
 - **The screens say when the group was last updated,** and warn once it is older than the company allows.
@@ -114,7 +116,7 @@ Only what is necessary is built. What is necessary depends on the business model
 - **An ignored field is easy to miss** if nobody reads the report. Rules on it then find nobody.
 - **A send can use an outdated group.** Someone who no longer belongs in it may get the mail, if they have agreed to mail.
 - **Carried and pulled data do not work yet.** An order confirmation with its order lines has to wait.
-- **A group from the CRM cannot be combined with a rule today.** People put into an audience are added to those its rules find, and only an exclusion rule takes people out again (`_resolve` in `backend/app/audience/service.py`). So "in the CRM's group and also interested in beach" cannot be written, and neither can "everyone except the CRM's group". A stored field can be combined both ways.
+- **Until the group field of point 7 is built, a group from the CRM cannot be combined with a rule.** People put into an audience are added to those its rules find, and only an exclusion rule takes people out again (`_resolve` in `backend/app/audience/service.py`).
 
 ## Notes
 
@@ -123,6 +125,8 @@ Only what is necessary is built. What is necessary depends on the business model
   - A value the field does not allow (too long, wrong kind, not in the fixed list) is treated the same way, and the old value is removed rather than kept.
   - The report names the field, never the value.
   - The setup check sends one test contact and shows what was ignored.
+- **Proposed after the interview, not objected to by the user: an unknown `gender` is treated like point 6.** Today `validate_personal_fields` in `backend/app/recipients/service.py` refuses the whole call, a consent in it included. It would be ignored and reported, and the greeting uses its fallback. This changes a detail of ADR-199 point 2, which gets a dated addendum.
+- **For the build of the group field:** which groups a rule may name. A group that is itself made of rules could refer back to the first one.
 - **Suggested with point 8 and not taken up:** stopping a send when an outdated group is used to leave people out, and stopping sends nobody watches. Those only warn too. Where nobody is watching, the warning has to reach the monitoring page.
 - **Missing for point 8:** a group records neither that it comes from the CRM nor when it was last confirmed as current (`AudienceGroupDB` in `backend/app/audience/db_models.py`). The pause log of ADR-208 is not built either.
 - **A legal block is not a group.** It is a `source_block` on the person (ADR-208 point 4), so an outdated group cannot weaken it.

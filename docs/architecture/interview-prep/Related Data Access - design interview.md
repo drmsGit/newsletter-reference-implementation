@@ -332,6 +332,11 @@ email, and products are content (task-380). Choosing content by what a person bo
 company's own extension, and the guide shows how to add it. If the guide cannot be written
 against the real seams, that is the finding.
 
+**D1, added after the draft of ADR-212 (the user, 2026-12-26): a rule may ask whether a person is in
+a group from the CRM,** for including and for leaving out. Without it such a group cannot be
+combined with a rule. *Proposed at the same time, not objected to:* an unknown gender is ignored
+and reported like an unlisted field, instead of refusing the call and the consent in it.
+
 **The interview ends here.** Carry, pull and the temporary table are recognised and not built, so
 Cluster C 5 is answered by A2, and Cluster E 2 to 5 wait until a pull is planned.
 
