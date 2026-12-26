@@ -300,6 +300,21 @@ yes/no), the allowed values of a list, and whether audiences may use it. It is f
 the intake document (task-420), checked at startup (task-422), and changed by a developer, not on
 a screen.
 
+**A5, made precise (the user, 2026-12-26): the file lists the fields; listing the allowed values
+is optional per field.** A field is either open or fixed. The user's example: departure airport is
+open, kind text, length 3, and the plain value is stored. A fixed list there would need a change
+whenever a departure was forgotten, and the file would grow very large if every field had one. A
+fixed list suits a few values that rarely change, such as a customer tier.
+
+**A6 (the user, 2026-12-26): a field that is not in the file is ignored and reported;** the person
+and their consent are saved. Consent can arrive in the same call (`POST /recipients/`), so
+refusing the call could lose an unsubscribe. That happens today with the blocked field names
+(`validate_recipient_attributes`), which refuse the whole call.
+*Proposed with the question, not objected to:* a value the field does not allow (too long, wrong
+kind, not in a fixed list) counts the same, and the old value is removed rather than kept; the
+report names the field, never the value; the setup check sends one test contact and shows what
+was ignored.
+
 ## Cluster A — The principle: what the platform keeps and what it borrows
 
 1. Do we recognise three access patterns, store / carry / pull?
