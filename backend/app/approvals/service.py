@@ -177,6 +177,12 @@ def request_approval(
     )
     db.add(row)
     try:
+        db.flush()
+        if meta.subject_type == "send_instance":
+            # A held send lapses unless somebody looks (task-127.10).
+            from app.delivery import notices
+
+            notices.note(db, notices.WAITING, subject_id, _why_held(payload), pending_action_id=row.id)
         db.commit()
     except IntegrityError:
         # The partial unique index fired: an orchestrator retried a refused
@@ -205,6 +211,14 @@ def request_approval(
         action_key, meta.subject_type, subject_id, row.id,
     )
     return row
+
+
+def _why_held(payload: dict) -> str:
+    size = (payload or {}).get("held_for_size")
+    if size:
+        return (f"It would mail {size['recipients']} people, above this integration's unattended "
+                f"limit of {size['ceiling']}.")
+    return "An integration asked for it and may not start it alone."
 
 
 # --- deciding ---------------------------------------------------------------

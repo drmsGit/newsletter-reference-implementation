@@ -529,3 +529,14 @@ def test_the_number_of_workers_is_a_setting(monkeypatch):
         monkeypatch.setenv("SEND_WORKERS", wrong)
         with pytest.raises(SystemExit):
             worker_count()
+
+
+def test_a_start_reads_the_status_as_it_is_once_it_has_the_lock(db, planned):
+    """Two overlapping sweeps: each read the send as due before either queued
+    it. The second must see what the first did, not what it read earlier."""
+    send, _, _ = planned(1)
+    assert send.status == "draft"       # read by this session, in this transaction
+    with SessionLocal() as other:
+        delivery.accept_send(other, send.id, brand_id=send.brand_id)
+    with pytest.raises(ValueError, match="already queued"):
+        _accept(db, send)

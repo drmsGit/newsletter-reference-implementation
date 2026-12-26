@@ -28,6 +28,7 @@ stores the results.
 
 - `backend/app/delivery/service.py` — plan, accept, reconcile, schedule, and sending one portion
 - `backend/app/delivery/queue.py` — the queue: portions, the worker, its locks ([[ADR-213 — Large Sends Run in Portions Through a Worker]])
+- `backend/app/delivery/notices.py` — tells people by system mail when a send needs them; the app runs its check every minute
 - `backend/app/send_worker.py` — the worker program, `python -m app.send_worker`
 - `backend/app/delivery/db_models.py` — the tables: `SendInstanceDB`, `SendPortionDB`, `DeliveryExecutionDB`
 - `backend/app/delivery/models.py` — Pydantic request/response schemas
@@ -62,7 +63,7 @@ stores the results.
 
 ## Data model
 
-*Three tables, all owned here. History is intentionally minimal ([[ADR-053 — Maintain Minimal Delivery Execution History]]).*
+*Four tables, all owned here. History is intentionally minimal ([[ADR-053 — Maintain Minimal Delivery Execution History]]).*
 
 - **`send_instances`** (`SendInstanceDB`) — one planned/fired send. Columns of note:
   - `snapshot_id` → the frozen render it sends
@@ -73,6 +74,7 @@ stores the results.
   - `queued_at` → set when a send is accepted; a worker never touches a send without it
   - `outcome_reason` → why nobody was mailed, in words for the reader
 - **`send_portions`** (`SendPortionDB`) — a running send's audience in portions; one worker holds one at a time
+- **`send_notices`** (`SendNoticeDB`) — a send that needs a person, until people were told
 - **`delivery_executions`** (`DeliveryExecutionDB`) — one row **per recipient per send**. Columns of note:
   - `recipient_id` → **direct FK** to `recipients.id` ([[ADR-054 — Use Internal Recipient Identifiers]], no external-id translation)
   - `status` → `created` → `sent` / `failed`

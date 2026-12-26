@@ -175,11 +175,47 @@ You do not have to prepare for every case, but you should know them.
 |---|---|---|
 | **The connection breaks during a call** | Mails go out in batches, so one lost answer leaves a whole batch (100 with Resend, 500 with Postmark) of people who may or may not have received the mail | Ask your provider for a unique key per call. With it, the engine repeats the call safely. Without it, these people are marked "uncertain" and not mailed again |
 | **A worker crashes** | Another takes over. The batch it was handing over becomes "uncertain" | Nothing, but look at the uncertain ones after a large send |
-| **All workers are down** | Sends are accepted and wait, running ones stand still. They continue when a worker is back | Watch the workers like the website |
+| **All workers are down** | Sends are accepted and wait, running ones stand still. After 10 minutes the platform sends an email about it. They continue when a worker is back | Start the workers again |
 | **The provider refuses because of its limit** | Mails fail or wait | Set the highest speed below the provider's limit |
 | **The website cannot hold the visitors** | Slow or failing pages, right after the send | Set a lower speed, or stop the send and continue later |
 | **A mistake is found during the send** | Everyone reached so far has the wrong mail | Stop it. The content of a running send cannot be changed; a corrected mail is a new send that leaves out those already reached |
 | **A new domain sends too much at once** | Mails land in spam or are turned away | Build up the volume over weeks |
+
+## When a send needs a person
+
+The platform sends an email when a send needs somebody, so it is noticed when nobody
+is signed in. It goes to everyone who may start sends for that brand. A send that went
+well sends none.
+
+| The subject begins with | Header `X-Send-Alert` | What happened |
+|---|---|---|
+| `Send alert: did not go out` | `not-sent` | The audience is over your limit or empty, or a due send, or one an integration started, was refused. Nobody was mailed |
+| `Send alert: waiting for approval` | `waiting-for-approval` | An integration asked for a send that a person has to approve |
+| `Send alert: standing still` | `standing-still` | No send has moved for 10 minutes, so probably no worker is running. Or one send has been quiet for 30 minutes |
+| `Send alert: finished with errors` | `errors` | Some or all mails failed or may not have arrived, or an error stopped the send |
+
+**To sort them with mail rules** (Outlook, Gmail and others), use the words above or
+just `Send alert:`. They never change. The brand and the name of the send follow, or
+"3 sends" when several are reported together. The sender is always the system sender.
+Programs that can read headers can use `X-Send-Alert` and `X-Send-Alert-Brand`, which
+holds the brand's key.
+
+An email that cannot be sent is tried again after 5, 15 and 60 minutes. It never stops
+or changes a send.
+
+### What a monitoring service has to watch
+
+These emails come from the platform, so they cannot report that the platform itself is
+down. Use a monitoring service **outside your server** for:
+
+| Watch | How |
+|---|---|
+| **The app** | Call `/health` every few minutes. Without the app no alert goes out, also not about missing workers |
+| **The scheduler** | Let each successful run report to the service. If it stops, due sends are never started, and no alert says so |
+| **The mail provider** | Its own status page or alerts. If it is down, the alerts do not arrive either |
+| **The server and the database** | Reachable, and enough disk space |
+
+Let the service reach you by a way that does not depend on the same mail provider.
 
 ## Where the figures come from
 

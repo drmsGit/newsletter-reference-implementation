@@ -34,6 +34,9 @@ from app.auth.db_models import (
     UserDB,
 )
 from app.auth.permissions import ALL_PERMISSIONS, BUILTIN_ROLES, IMPLIED, ADMIN, USERS_MANAGE
+from app.system_mail.transport import (
+    NotAccepted, hand_over, record_attempt, system_mail_provider, undeliverable_address,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -548,38 +551,8 @@ def bootstrap(db: Session) -> None:
 # delivery degrades nobody can sign in — including the person who would fix
 # whatever caused it. That circularity is unique to this category.
 #
-# Login is only the first consumer. Approval notifications, AI-suggestion
-# alerts and other operator-facing messages belong on the same channel, which
-# is why these read SYSTEM_ rather than AUTH_. They live in this module for now
-# because auth is the only caller; they should move to a shared helper as soon
-# as a second one appears.
-
-def system_mail_provider() -> str:
-    """Which send provider carries system mail. **Mock by default.**
-
-    Same posture as everywhere else in the architecture: the free, offline
-    option is what you get unless a deployment opts in. Deliberately *not*
-    inferred from whether a provider key happens to be present — a developer
-    machine legitimately holds a real key for testing sends, and inferring
-    from it once caused this code to email a live message to a throwaway test
-    address. Enabling real system mail is an explicit act.
-    """
-    return (os.environ.get("SYSTEM_MAIL_PROVIDER") or "mock").strip().lower()
-
-
-def system_mail_from() -> str | None:
-    """Sender for system mail. None means "fall back to the marketing sender".
-
-    Which is the thing to avoid: campaign complaint rates degrade the
-    reputation of everything sent from that domain, and system mail landing in
-    spam locks operators out of the platform. A separate verified domain or
-    subdomain is the intent — see the module note above.
-
-    Not enforced, because the correct value depends on DNS a deployment
-    controls. Falling back is allowed and warned about, never silent.
-    """
-    return (os.environ.get("SYSTEM_MAIL_FROM") or "").strip() or None
-
+# Who carries it and from which sender is `app/system_mail/transport.py`, shared
+# with the send alerts. What follows here is only the sign-in code's part.
 
 def dev_code_visible() -> bool:
     """Whether the code must be shown on screen instead of emailed.
@@ -591,29 +564,6 @@ def dev_code_visible() -> bool:
     if (os.environ.get("AUTH_DEV_SHOW_CODE") or "").strip().lower() in {"1", "true", "yes"}:
         return True
     return system_mail_provider() == "mock"
-
-
-#: Domains that can never receive mail (RFC 2606 and RFC 6761): the second-level
-#: names reserved for documentation, and the reserved top-level names.
-RESERVED_MAIL_DOMAINS = frozenset({"example.com", "example.net", "example.org"})
-RESERVED_MAIL_TLDS = frozenset({"example", "test", "invalid", "localhost"})
-
-
-def undeliverable_address(email: str) -> bool:
-    """Whether the address is on a reserved domain that can never receive mail.
-
-    Such an account's code takes the dev path, logged and never sent, even when
-    a real provider is configured (ADR-151 addendum 2026-11-26). It is how a
-    test or demo account signs in on an instance that mails its real operators:
-    sending would only bounce off a domain that cannot exist and cost the
-    sender reputation, and the log is the one place the code could be read.
-    """
-    domain = normalise_email(email).rpartition("@")[2].rstrip(".")
-    if not domain:
-        return False
-    if domain.rpartition(".")[2] in RESERVED_MAIL_TLDS:
-        return True
-    return any(domain == reserved or domain.endswith("." + reserved) for reserved in RESERVED_MAIL_DOMAINS)
 
 
 def cookie_secure() -> bool:
@@ -671,38 +621,21 @@ def deliver_code(email: str, code: str) -> CodeDelivery:
 
 
 def _mail_code(email: str, code: str) -> CodeDelivery:
-    """The real attempt: compose the mail and hand it to the provider."""
-    from app.delivery.providers.factory import get_provider
+    """The real attempt: compose the mail and hand it to the provider. The text
+    is a file (ADR-204 point 3); one that cannot be filled is a failed delivery."""
     from app.system_mail.service import compose
 
-    sender = system_mail_from()
-    if sender is None:
-        logger.warning(
-            "auth: SYSTEM_MAIL_FROM is not set — system mail is going out from the "
-            "marketing sender, so campaign complaint rates can push sign-in codes "
-            "into spam and lock operators out. Use a separate verified domain."
-        )
-
     try:
-        # System mail, not delivery: no campaign, no snapshot, no consent gate
-        # and no channel behind it — but the same adapter, so it builds a plain
-        # artifact rather than the addressed interface growing a second method
-        # for a case that is not a send (ADR-161 point 1). The text is a file
-        # (ADR-204 point 3); one that cannot be filled is a failed delivery.
-        result = get_provider(system_mail_provider(), from_address=sender).send(
-            {"email": email},
-            compose("sign_in_code", code=code, minutes=CODE_TTL_MINUTES),
-        )
-        if not result.success:
-            # error, not warning: nobody can sign in, and the person affected
-            # is told nothing (deliberately — see request_login_code), so this
-            # line and the audit entry are the only signals anyone gets.
-            logger.error("auth: sign-in code delivery FAILED: %s", result.message)
-            return CodeDelivery.failed
+        hand_over(email, compose("sign_in_code", code=code, minutes=CODE_TTL_MINUTES))
         return CodeDelivery.sent
+    except NotAccepted as refusal:
+        # error, not warning: nobody can sign in, and the person affected
+        # is told nothing (deliberately — see request_login_code), so this
+        # line and the audit entry are the only signals anyone gets.
+        logger.error("auth: sign-in code delivery FAILED: %s", refusal)
     except Exception as error:  # noqa: BLE001 — never let login raise
         logger.error("auth: sign-in code delivery ERROR: %s", error)
-        return CodeDelivery.failed
+    return CodeDelivery.failed
 
 
 def _record_code_mail(email: str, outcome: CodeDelivery) -> None:
@@ -710,24 +643,17 @@ def _record_code_mail(email: str, outcome: CodeDelivery) -> None:
 
     Not the row per anonymous attempt ADR-153 point 6 refuses: a code is mailed
     only to an existing account, at most `CODE_REQUESTS_PER_ADDRESS` times per
-    window. Its own session, because this runs after the response, and its own
-    guard, because a log that cannot be written must not undo a sent mail.
+    window. Its own session, because this runs after the response.
     """
-    from app.audit import service as audit
     from app.database import SessionLocal
 
     try:
         with SessionLocal() as db:
             user_id = db.query(UserDB.id).filter(UserDB.email == normalise_email(email)).scalar()
-            audit.record(
-                db,
-                audit.SYSTEM_MAIL_SENT if outcome is CodeDelivery.sent else audit.SYSTEM_MAIL_FAILED,
-                actor_type=audit.ACTOR_SYSTEM,
-                subject_type="user", subject_id=user_id,
-                detail={"mail": "sign_in_code"},
-            )
     except Exception as error:  # noqa: BLE001 — never let login raise
         logger.error("auth: the sign-in mail's audit entry was not written: %s", error)
+        return
+    record_attempt(user_id, "sign_in_code", sent=outcome is CodeDelivery.sent)
 
 
 def trust_proxy_headers() -> bool:
@@ -1202,6 +1128,16 @@ def has_permission(
 ) -> bool:
     """Required scope, for `permissions_for`'s reason: the union is named."""
     return permission in permissions_for(db, principal, brand_id)
+
+
+def users_with_permission(db: Session, permission: str, brand_id: int) -> list[UserDB]:
+    """The active people who hold one permission on one brand."""
+    holders = (
+        db.query(RoleAssignmentDB.user_id)
+        .join(RolePermissionDB, RolePermissionDB.role_id == RoleAssignmentDB.role_id)
+        .filter(RolePermissionDB.permission == permission, RoleAssignmentDB.brand_id == brand_id)
+    )
+    return db.query(UserDB).filter(UserDB.is_active.is_(True), UserDB.id.in_(holders)).order_by(UserDB.id).all()
 
 
 # --- user administration ---------------------------------------------------

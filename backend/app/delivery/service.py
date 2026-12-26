@@ -704,6 +704,7 @@ def process_due_scheduled_sends(
     queued for the workers (ADR-213). This is the operation a scheduler drives
     on an interval; the architecture just exposes the seam rather than baking
     in a specific scheduler. Returns the ids of the sends it queued.
+    One that is refused stays scheduled, and people are told (task-127.10).
 
     **One brand per call** (task-315). It used to sweep every brand while its
     route checked `sends.execute` in the caller's working brand only, so a
@@ -715,6 +716,8 @@ def process_due_scheduled_sends(
     (task-341): a due send that would mail more is not fired but appended to
     `held` as `(send_instance_id, recipients)`, for the route to hold for a
     person, and stays scheduled. A person's sweep passes none."""
+    from app.delivery.notices import note_refused
+
     due = (
         db.query(SendInstanceDB)
         .filter(
@@ -727,22 +730,29 @@ def process_due_scheduled_sends(
     )
     triggered = []
     for send_instance in due:
+        send_id = send_instance.id
         if ceiling is not None:
             size = recipients_now(db, send_instance)
             # 0 means never, whatever the count (Codex doc-17): an empty
             # send is held too, as on the fire route.
             if ceiling == 0 or size > ceiling:
                 if held is not None:
-                    held.append((send_instance.id, size))
+                    held.append((send_id, size))
                 continue
         try:
             accept_send(
-                db, send_instance_id=send_instance.id, brand_id=send_instance.brand_id,
+                db, send_instance_id=send_id, brand_id=brand_id,
                 integration_id=integration_id, ceiling=ceiling,
             )
-            triggered.append(send_instance.id)
-        except Exception:
-            logger.exception("scheduled send failed: send_instance_id=%s", send_instance.id)
+            triggered.append(send_id)
+        except Exception as error:
+            db.rollback()
+            logger.exception("scheduled send failed: send_instance_id=%s", send_id)
+            # It stays scheduled and nobody is watching (task-127.10). An error
+            # nobody foresaw is named by kind only: its text can hold anything.
+            if isinstance(error, CannotGoOut) or not isinstance(error, ValueError):
+                note_refused(db, send_id, str(error) if isinstance(error, CannotGoOut)
+                             else f"It could not be started ({type(error).__name__}); the server log says more.")
     return triggered
 
 
@@ -1018,6 +1028,10 @@ def freeze_and_plan(db: Session, variant_id: int, *, brand_id: int, **plan) -> S
         raise
 
 
+class CannotGoOut(ValueError):
+    """The send is not under way and cannot be started as it is."""
+
+
 def accept_send(
     db: Session,
     send_instance_id: int,
@@ -1051,6 +1065,9 @@ def accept_send(
             # is not found, so it is never locked and never sent.
             SendInstanceDB.brand_id == brand_id,
         )
+        # Read anew: a session that saw the row before the lock would keep the
+        # status it read then.
+        .populate_existing()
         .with_for_update()
         .first()
     )
@@ -1065,7 +1082,10 @@ def accept_send(
             f"SendInstance {send_instance_id} is already {send_instance.status} — refusing to send again"
         )
 
-    sendable(db, send_instance)
+    try:
+        sendable(db, send_instance)
+    except ValueError as refusal:
+        raise CannotGoOut(str(refusal)) from refusal
 
     # Everything above only reads, so a send it refuses keeps its status and can
     # be started again once the cause is fixed (task-14). This is the claim.

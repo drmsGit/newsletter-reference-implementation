@@ -4,7 +4,7 @@ title: 'A daily clean-up removes old sends, opens, clicks and login-failure reco
 status: To Do
 assignee: []
 created_date: '2026-12-25T16:39:37Z'
-updated_date: '2026-12-26 21:03'
+updated_date: '2026-12-26 21:58'
 labels:
   - backend
 milestone: m-2
@@ -48,4 +48,6 @@ Watch the unsubscribe links: a token is resolved through its delivery execution,
 Also affected by removing the event with its send: the content record's usage list (content_usage, backend/app/content/service.py) and the category graph's event count, both of which join the interest to the event.
 
 2026-12-26 (from task-127.2): delivery_executions.address_key holds an unsalted SHA-256 of the address a send went to, so that two people sharing one address get one mail. It is personal data on a row ADR-154 describes as holding internal ids only. It is needed until the send can no longer be retried. Cover it here: clear it when history is kept without the person, and with old sends.
+
+2026-12-26 (from task-127.10): send_notices rows belong to a send and are deleted with it (cascade). They hold internal account ids of who was told, no recipient data.
 <!-- SECTION:NOTES:END -->

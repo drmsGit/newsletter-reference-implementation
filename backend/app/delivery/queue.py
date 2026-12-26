@@ -305,7 +305,7 @@ class Worker:
             if size > cap:
                 send.outcome_reason = (f"Nobody was mailed: the audience has {size} people now, "
                                        f"over the limit of {cap}.")
-                self._finish(send, "failed")
+                self._finish(send, "failed", nobody=send.outcome_reason)
                 return
             ceiling = send.fired_ceiling
             if ceiling is not None and (ceiling == 0 or size > ceiling):
@@ -344,10 +344,12 @@ class Worker:
         self.db.commit()
         hold_for_size(self.db, send_id, size, ceiling, integration_id, brand_id)
 
-    def _finish(self, send, status: str | None = None) -> None:
+    def _finish(self, send, status: str | None = None, nobody: str | None = None) -> None:
         """The send's outcome, from its people rather than declared: 100 failed
-        deliveries of 100 are not a sent campaign."""
+        deliveries of 100 are not a sent campaign. `nobody` says why a send
+        was not begun at all."""
         from app.audit import service as audit
+        from app.delivery import notices
 
         db = self.db
         # "excluded" is counted apart from "failed": an excluded person is the
@@ -368,6 +370,17 @@ class Worker:
             else "no_recipients"
         )
         self._mails.pop(send.id, None)
+        # What needs a person is noted in the same transaction (task-127.10).
+        if send.status == "no_recipients":
+            nobody = ("Nobody could be mailed: everybody in the audience is excluded." if excluded
+                      else "Nobody matches the audience any more.")
+        if nobody:
+            notices.note(db, notices.NOT_SENT, send.id, nobody)
+        elif send.status != "sent":
+            stopped = f" {send.outcome_reason}" if send.outcome_reason else ""
+            notices.note(db, notices.ERRORS, send.id,
+                         f"{failed} of {sum(counts.values())} mails failed or may not have arrived, "
+                         f"{sent} went out.{stopped}")
         audit.record(
             db, audit.SEND_FINISHED, actor_type=audit.ACTOR_SYSTEM, subject_type="send_instance",
             subject_id=send.id, brand_id=send.brand_id,

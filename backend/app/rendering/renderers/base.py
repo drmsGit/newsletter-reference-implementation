@@ -75,9 +75,9 @@ class RenderedArtifact:
     def email(cls, html: str, subject: str | None = None) -> "RenderedArtifact":
         """A plain email artifact, for mail that is not a rendered variant.
 
-        The sign-in code is the only caller: it is *system* mail, with no
-        campaign, no snapshot, no consent gate and no channel behind it, and it
-        goes through the same provider adapter. Giving it a named constructor
+        The sign-in code and the send alerts use it: they are *system* mail, with no
+        campaign, no snapshot, no consent gate and no channel behind them, and they
+        go through the same provider adapter. Giving it a named constructor
         keeps it on the one addressed interface instead of earning the
         interface a second method for a case that is not delivery at all.
         """

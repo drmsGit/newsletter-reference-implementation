@@ -1,0 +1,4 @@
+{# A send that was due or started, and mailed nobody.
+   Never change the words after "Send alert:": people sort their mail by them. #}
+{% block subject %}{% import '_send_alert.en.html' as alert %}{{ alert.subject('did not go out', brand, sends) }}{% endblock %}
+{% block body %}{% import '_send_alert.en.html' as alert %}{{ alert.body(brand, sends, 'This was not sent, and nobody got a mail:', 'Open the send') }}{% endblock %}

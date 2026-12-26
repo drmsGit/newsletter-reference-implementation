@@ -63,11 +63,15 @@ class ResendProvider(DeliveryProvider):
         # One-click unsubscribe (RFC 8058; ADR-191): required of bulk senders by
         # Gmail and Yahoo. The URL rides in the envelope like the subject.
         unsubscribe = artifact.envelope.get("list_unsubscribe")
+        # Headers a system mail names itself, for mail rules (task-127.10).
+        headers = dict(artifact.envelope.get("headers") or {})
         if unsubscribe:
-            payload["headers"] = {
+            headers |= {
                 "List-Unsubscribe": f"<{unsubscribe}>",
                 "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
             }
+        if headers:
+            payload["headers"] = headers
         try:
             response = httpx.post(
                 RESEND_API_URL,

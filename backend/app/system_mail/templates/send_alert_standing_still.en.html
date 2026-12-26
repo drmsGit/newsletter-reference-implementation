@@ -1,0 +1,4 @@
+{# A send no worker picks up or goes on with.
+   Never change the words after "Send alert:": people sort their mail by them. #}
+{% block subject %}{% import '_send_alert.en.html' as alert %}{{ alert.subject('standing still', brand, sends) }}{% endblock %}
+{% block body %}{% import '_send_alert.en.html' as alert %}{{ alert.body(brand, sends, 'This was started, but it is not moving:', 'Open the send') }}{% endblock %}

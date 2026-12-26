@@ -1,0 +1,4 @@
+{# A send an integration asked for that a person has to approve.
+   Never change the words after "Send alert:": people sort their mail by them. #}
+{% block subject %}{% import '_send_alert.en.html' as alert %}{{ alert.subject('waiting for approval', brand, sends) }}{% endblock %}
+{% block body %}{% import '_send_alert.en.html' as alert %}{{ alert.body(brand, sends, 'This is held until somebody approves it:', 'Review the request') }}{% endblock %}

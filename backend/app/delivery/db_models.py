@@ -178,3 +178,29 @@ class SendPortionDB(Base):
     status = Column(String(20), nullable=False)
     started_at = Column(DateTime(timezone=True), nullable=True)
     finished_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class SendNoticeDB(Base):
+    """A send that needs a person, until people were told (task-127.10).
+    Written with what happened; the app mails it (`app/delivery/notices.py`)."""
+
+    __tablename__ = "send_notices"
+    __table_args__ = (
+        Index("ix_send_notices_send", "send_instance_id", "event"),
+        Index("ix_send_notices_open", "id", postgresql_where=text("done_at IS NULL")),
+    )
+
+    id = Column(Integer, primary_key=True)
+    #: "not_sent" | "waiting" | "standing_still" | "errors"
+    event = Column(String(20), nullable=False)
+    send_instance_id = Column(Integer, ForeignKey("send_instances.id", ondelete="CASCADE"), nullable=False)
+    #: The held request, for "waiting".
+    pending_action_id = Column(Integer, ForeignKey("pending_actions.id", ondelete="CASCADE"), nullable=True)
+    reason = Column(String(500), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    #: The accounts that have it, by internal id, so a later try skips them.
+    mailed_to = Column(JSON, nullable=True)
+    tries = Column(Integer, server_default="0", nullable=False)
+    try_again_at = Column(DateTime(timezone=True), nullable=True)
+    #: Mailed to everyone, given up, or settled before the mail left.
+    done_at = Column(DateTime(timezone=True), nullable=True)

@@ -1,0 +1,4 @@
+{# A send that ended with failed or uncertain mails, or was stopped by an error.
+   Never change the words after "Send alert:": people sort their mail by them. #}
+{% block subject %}{% import '_send_alert.en.html' as alert %}{{ alert.subject('finished with errors', brand, sends) }}{% endblock %}
+{% block body %}{% import '_send_alert.en.html' as alert %}{{ alert.body(brand, sends, 'This has ended, but not everybody got it:', 'Open the send') }}{% endblock %}

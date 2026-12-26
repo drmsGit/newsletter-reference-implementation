@@ -1,0 +1,8 @@
+{# What the four send alerts share: the brand, the sends and where to look. #}
+{% macro subject(event, brand, sends) %}Send alert: {{ event }} – {{ brand }} – {% if sends|length == 1 %}{{ sends[0].name }}{% else %}{{ sends|length }} sends{% endif %}{% endmacro %}
+{% macro body(brand, sends, says, link) %}<div lang="en" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a">
+<p>{{ says }}</p>
+<p>Brand: {{ brand }}</p>
+{% for send in sends %}<p><strong>{{ send.name }}</strong><br>{% if send.reason %}{{ send.reason }}<br>{% endif %}<a href="{{ send.url }}">{{ link }}</a></p>
+{% endfor %}<p style="font-size:14px;color:#595959">If you work for several brands, switch to {{ brand }} before you open the link. You get this email because you may start sends for this brand.</p>
+</div>{% endmacro %}

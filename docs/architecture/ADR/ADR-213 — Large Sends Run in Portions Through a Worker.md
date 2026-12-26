@@ -190,6 +190,36 @@ Prompted by the build of the queue, the portions and the worker process. It answ
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-26 — send alerts as built (task-127.10)
+
+Prompted by the build of the system emails for a send that needs a person. The user approved the plan on 2026-12-26. It closes "Still open" in the addendum above: a waiting send is now noticed when no worker runs. The mails themselves are in [[ADR-204 — System Mail Is Written in Code, Sent by the Platform and Kept on Its Own Sender]], addendum of the same day.
+
+**Noting and mailing are apart**
+
+- **Workers and approvals only write a note,** in the table `send_notices`, in the transaction they are in. The app mails the notes.
+- **A mail problem therefore cannot stop or change a send,** and workers need no system-mail settings.
+- **The app checks every minute while it runs,** one app process at a time (a PostgreSQL advisory lock).
+- **This is a check for notices, not a scheduler.** It starts no send.
+
+**What is reported**
+
+- **A send that stands still,** once per incident. That is one of two cases:
+  - No accepted send has moved for 10 minutes, so probably no worker is running.
+  - One send has been quiet for the 30 minutes of [[ADR-192 — A Stranded Send Is Flagged, and a Person Releases It]] while others move.
+- **A due send that is refused at its start,** once per reason. It stays scheduled, and before this it was only logged.
+- **An integration's refused start.** A person's refused start is not reported, because they see it.
+- **Several sends of one brand noted together make one mail** per kind of alert.
+
+**What is not covered**
+
+- **The app, the server, the database, the scheduler or the mail provider being down.** The alerts come from the platform, so they cannot report this. The guide `docs/how-to-choose-your-send-engine.md` lists what a monitoring service outside the server must watch.
+
+**How long notices are kept**
+
+- **A notice is kept with its send and is deleted with it** (a cascade in the database). The clean-up of task-438 therefore covers notices too, once it is built.
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

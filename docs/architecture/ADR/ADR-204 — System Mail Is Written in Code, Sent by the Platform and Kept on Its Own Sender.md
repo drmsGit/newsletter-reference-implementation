@@ -7,7 +7,7 @@ topic:
   - security
   - system-mail
 created: 2026-12-13
-modified: 2026-12-24
+modified: 2026-12-26
 source:
   - "Decided by the user in the system-mail interview, 2026-12-13 (task-123)"
 depends_on:
@@ -119,6 +119,43 @@ Decided by the user on 2026-12-24, in the final-design pass for queue task-436 (
 **5. A template that is missing or cannot be filled counts as a failed delivery.** It never raises an error to the person signing in, and it never shows the code.
 
 **Still open:** the platform actions an orchestrator calls for later system mails (approvals, AI-suggestion alerts).
+
+## Addendum 2026-12-26 — send alerts as built (task-127.10)
+
+Prompted by the build of the mails that report a send that needs a person. The user approved the plan on 2026-12-26. When an alert is written is in [[ADR-213 — Large Sends Run in Portions Through a Worker]], addendum of the same day. Nothing in the Decision text is edited.
+
+**The mails**
+
+- **There is a second kind of system mail: send alerts.** There are four, with one template each and a shared file, in `backend/app/system_mail/templates/`.
+- **The text stays in code.** Managers cannot edit it (point 3).
+- **They go to every active person with `sends.execute` in the brand,** one mail each.
+- **They have a link,** to the send or to the request. The sign-in mail has none. A link is safe here because opening it decides nothing: a person still has to be signed in.
+
+**What people's mail rules can rely on**
+
+- **The start of each subject is fixed:**
+  - `Send alert: did not go out`
+  - `Send alert: waiting for approval`
+  - `Send alert: standing still`
+  - `Send alert: finished with errors`
+- **Two headers are fixed too:** `X-Send-Alert` holds the kind of alert, `X-Send-Alert-Brand` the brand's key.
+- **These are a contract and are never changed.** People build rules on them that the platform does not know about. The guide `docs/how-to-choose-your-send-engine.md` lists them, and a test pins both.
+- **The product name is left out of the subject on purpose,** because it may change.
+
+**When a mail fails**
+
+- **It is tried again after 5, 15 and 60 minutes, then given up.** Every try carries the same unique key, so a provider that recognises the key does not mail twice.
+- **Every real attempt is one audit entry,** sent or failed, with the internal account id.
+- **With the mock provider or a reserved domain** the alert is logged, not mailed, and there is no entry.
+
+**Shared with the sign-in mail**
+
+- **The hand-over, the sender and the choice of provider moved** to `backend/app/system_mail/transport.py`. Both kinds of mail use it.
+
+**What this closes, and what stays open**
+
+- **Closed, for sends only:** the approvals part of "Still open" above. The platform itself decides when an alert goes out, so no orchestrator action is needed.
+- **Still open:** alerts for other held requests, and for AI suggestions.
 
 ## Related ADRs
 

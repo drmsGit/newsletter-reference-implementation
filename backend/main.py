@@ -1,6 +1,7 @@
 import logging
 import os
 import re
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote
 
@@ -165,7 +166,18 @@ if API_DOCS not in API_DOCS_MODES:
 # can exercise guarded routes; a machine key goes into Authorize (task-232).
 SWAGGER_UI_PARAMETERS = {"withCredentials": True, "persistAuthorization": True}
 
+@asynccontextmanager
+async def _while_running(_app):
+    """What runs beside the requests: the check for sends that need somebody
+    (task-127.10). Here and not at import, so a script or a test starts none."""
+    from app.delivery import notices
+
+    with notices.Clock():
+        yield
+
+
 app = FastAPI(
+    lifespan=_while_running,
     title=f"{PRODUCT_NAME} API",
     version="0.1.0",
     description=API_DESCRIPTION,

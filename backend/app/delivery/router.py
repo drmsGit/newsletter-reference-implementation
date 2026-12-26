@@ -31,6 +31,7 @@ from app.delivery.service import (
     list_send_instances_for_snapshot,
     release_send_instance,
     send_instance_detail,
+    CannotGoOut,
     accept_send,
     NotInBrand,
     prepare_send_from_audience,
@@ -257,9 +258,16 @@ def send_instance(
     db: Session = Depends(get_db),
     brand_id: int = Depends(working_brand),
 ):
+    fired_by = _fired_by(request)
     try:
-        accepted = accept_send(db, send_instance_id, brand_id=brand_id, **_fired_by(request))
+        accepted = accept_send(db, send_instance_id, brand_id=brand_id, **fired_by)
     except ValueError as error:
+        if fired_by and isinstance(error, CannotGoOut):
+            # A person sees the refusal; an integration's nobody may (task-127.10).
+            from app.delivery.notices import note_refused
+
+            db.rollback()
+            note_refused(db, send_instance_id, str(error))
         raise HTTPException(status_code=409, detail=str(error))
 
     # Who started it (task-340, launch gate 11); how it ended is `send.finished`.
