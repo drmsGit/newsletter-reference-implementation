@@ -265,6 +265,18 @@ in a playbook chapter (task-120) rather than shipped as maintained connectors.
 
 ---
 
+## Answers
+
+**A1 (the user, 2026-12-26): yes, all three ways are recognised: store, carry and pull. Only what
+is necessary is built;** which one is needed depends on the business model and the use case.
+
+- **An idea of the user's for the pull, to be planned later:** instead of asking the source
+  during the send, a temporary table is filled beforehand and the send takes its variables from
+  it. It fits the bulk fetch before the loop in Cluster E 4, and a slow source then cannot hold
+  up the send itself. Not designed: who fills the table, how old a value may be, what happens to
+  a person without a row, and when the table is emptied. The delivery record would still keep the
+  values used (ADR-199 point 11).
+
 ## Cluster A — The principle: what the platform keeps and what it borrows
 
 1. Do we recognise three access patterns, store / carry / pull?
