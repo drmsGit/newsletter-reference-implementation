@@ -294,6 +294,12 @@ in many emails, such as a customer tier: it may be stored, as the first name is.
 A2 makes "stays in the CRM" the default; ADR-126 gets an addendum, not a successor. A4 (consent,
 status, language, unsubscribes and signals stay local): already fixed by ADR-163 and ADR-132.
 
+**A5 (the user, 2026-12-26): each stored field is declared in a setup file.** An entry names the
+field as the CRM sends it, the label a manager sees, its kind (one of a list, number, date,
+yes/no), the allowed values of a list, and whether audiences may use it. It is filled in from
+the intake document (task-420), checked at startup (task-422), and changed by a developer, not on
+a screen.
+
 ## Cluster A — The principle: what the platform keeps and what it borrows
 
 1. Do we recognise three access patterns, store / carry / pull?
