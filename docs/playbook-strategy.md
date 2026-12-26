@@ -965,6 +965,13 @@ Preparing the own domain for sending may happen at any time and does not start t
 
 **Still open:** what n8n must do (task-119). A website signup and the CRM consent sync are in. n8n may not be needed at first, because a tool of the user's own, not in this repository yet, lists a subscriber's next emails and lets them skip or move one.
 
+### 2026-12-26 — What the round of open decisions had left over
+
+1. **Erasing a person keeps nothing that would recognise them later,** not even a legal block or a refusal of all mail. An erasure required by law has to be done in every system, the CRM included, and the company carries that out. If the CRM supplies the person again, they arrive as new. [[ADR-154 — Erasure and Retention]], addendum 2026-12-26.
+2. **Ending one pause never ends another.** Only the source, or someone allowed to act for it, lifts a legal block. [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]], addendum 2026-12-26.
+3. **Campaign and variant totals are saved before old sends are removed.** Clicks per link are not. [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]], addendum 2026-12-26.
+4. **Unsubscribe links work as long as the person is in the system,** unless the company sets a shorter period. This answers the length the 2026-12-25 entry left open; it still goes to legal review.
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*

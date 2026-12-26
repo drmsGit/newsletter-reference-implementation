@@ -9,7 +9,7 @@ topic:
   - data-model
   - governance
 created: 2026-12-25
-modified: 2026-12-25
+modified: 2026-12-26
 source:
   - "Decided by the user in a chat session, 2026-12-25, question by question (task-136, task-117)"
   - "The principle for the catalogue was stated by the user on 2026-09-27 (task-117)"
@@ -120,6 +120,25 @@ ADR-154's addendum of 2026-12-25 records the same.
   - Whether an archived item can be brought back, and what campaigns, variants and audiences do. Point 1 names only content records, categories and images.
   - What erasure does to unsubscribe links. ADR-191 left that open.
 - **Decision log:** `docs/playbook-strategy.md` §5, entry of 2026-12-25, point 2.
+
+## Addendum 2026-12-26 — campaign totals are saved first, and the unsubscribe record lasts as long as the person
+
+Decided by the user on 2026-12-26, in answer to questions this record had left open.
+
+**1. Totals are saved before sends are removed.** They are sent, delivered, clicks and unique clickers, per variant and per campaign, and hold no data about people. Clicks per link are not saved, so that detail goes with the sends. Saving totals per link as well, or saving nothing, was offered and not chosen.
+
+**2. The unsubscribe record is kept as long as the person is in the system.** It holds only what the link needs: the token, the person, the brand and the channel. It goes when the person is erased. A company can set a shorter period. Fixed periods of three or five years were offered and not chosen. This replaces the proposal in point 5, which left the length open.
+
+**3. The pause log goes with the person on erasure** ([[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]], addendum 2026-12-26). Whether the daily clean-up also prunes it is still not decided.
+
+**Consequences.**
+
+- *Positive:* old campaigns keep their headline figures, and nobody who can still get mail meets a dead unsubscribe link because of the clean-up.
+- *Negative:* a saved total cannot be broken down or recalculated later. A company that shortens the unsubscribe period brings dead links back.
+
+**For the final-design pass:** totals must be saved in the same step that removes the sends, so none are lost or counted twice. A person erased before that step is missing from the total, as [[ADR-154 — Erasure and Retention]] already accepts.
+
+This closes three items under "Not decided here" in Notes: how long the unsubscribe data is kept and in which form, whether totals are saved, and what erasure does to unsubscribe links. The length still goes to legal review. Nothing is built.
 
 ## Related ADRs
 

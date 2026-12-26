@@ -9,7 +9,7 @@ topic:
   - consent
   - campaign
 created: 2026-10-11
-modified: 2026-10-16
+modified: 2026-12-26
 source:
   - "task-58 final-design pass, decided by the user 2026-10-11; absorbs task-360"
 depends_on:
@@ -185,6 +185,16 @@ Accepted
 - **A record's clicks fall within the deliveries that carried it.** `sent_content_ids` in `backend/app/delivery/service.py` already reads what a delivery carried: the frame's content modules plus that recipient's picks. `process_provider_webhook_event` in `backend/app/providers/service.py` drops a named `content_record_id` the delivery did not carry, so no click can name a record outside its deliveries.
 - **No decision-log entry for this pass.** `docs/playbook-strategy.md` §5 has none dated 2026-10-16. The reasoning is from task-359's final-design plan and the user's answers of 2026-10-16.
 
+## Addendum 2026-12-26 — totals survive the clean-up
+
+Decided by the user on 2026-12-26, as the Negative consequence on shrinking figures asked. Before old sends are removed, sent, delivered, clicks and unique clickers are saved per variant and per campaign ([[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]], addendum 2026-12-26).
+
+- **The Results section keeps its variant rows and campaign line** for campaigns whose sends are gone.
+- **Clicks per link, and a content record's figures (addendum 2026-10-16), are not saved.** They still shrink.
+- **The screen must say when it shows saved totals,** so missing link details do not read as "no clicks". This last point is the session's proposal.
+
+Nothing is built.
+
 ## Related ADRs
 
 ### Depends On
@@ -201,3 +211,6 @@ Accepted
 - [[ADR-150 — Tenancy and Access Model]] — reads behind `view`, scoped to a brand.
 - [[ADR-172 — The Working Brand Is Resolved Once and Carried Into Every Query]] — the working brand the endpoint is scoped to.
 - [[ADR-166 — Inbound Machine Callers Are Authenticated Principals]] — its 2026-10-08 addendum keeps reporting behind `view`; this record adds nothing to `MACHINE_READS`.
+
+### Referenced By
+- [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]]

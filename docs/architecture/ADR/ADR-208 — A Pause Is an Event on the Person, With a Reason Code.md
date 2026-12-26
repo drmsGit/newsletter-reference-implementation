@@ -9,7 +9,7 @@ topic:
   - compliance
   - data-model
 created: 2026-12-25
-modified: 2026-12-25
+modified: 2026-12-26
 source:
   - "Decided by the user in a chat session, 2026-12-25, question by question (task-135, task-231)"
   - "Carried over: AI-layer interview 2026-07-31 (Cluster 3, Q16); interview reviews of 2026-10-09; roadmap note of 2026-12-02"
@@ -152,6 +152,18 @@ This resolves what ADR-176 point 3 left inexpressible.
   - What erasure does to the log. [[ADR-154 — Erasure and Retention]] point 2 removes everything connected to the person by default. If the block goes too, a later import could bring the person back unblocked.
   - Passing pauses on to the CRM.
 - **Decision log:** `docs/playbook-strategy.md` §5, entry of 2026-12-25, point 3.
+
+## Addendum 2026-12-26 — each pause ends on its own, and erasure leaves no block behind
+
+Decided by the user on 2026-12-26, in answer to questions this record had left open.
+
+**1. Points 10 and 11 are confirmed.** Ending one pause ends only that pause, and the person gets mail again once all of them have ended. Only the source, or someone allowed to act for it, lifts a `source_block`. Point 9 is still a proposal.
+
+**2. Erasure removes the pause log with the person, legal blocks and the company-wide refusal included.** Nothing stays behind to recognise the person by. The full reasoning is in [[ADR-154 — Erasure and Retention]], addendum 2026-12-26.
+
+**The consequence.** If a source supplies an erased person again, they arrive as a new person. They are blocked only if the source supplies the block again.
+
+This closes one item under "Not decided here" in Notes: what erasure does to the log. The others stay open. Nothing is built.
 
 ## Related ADRs
 

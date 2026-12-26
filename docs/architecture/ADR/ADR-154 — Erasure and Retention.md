@@ -7,7 +7,7 @@ topic:
   - security
   - governance
 created: 2026-08-02
-modified: 2026-12-25
+modified: 2026-12-26
 source:
   - "Security Chapter design interview, Part 2 (playbook-strategy.md Decision Log, 2026-08-02)"
 depends_on:
@@ -118,6 +118,24 @@ Decided by the user on 2026-12-25, when the open decision tasks were gone throug
 **The default is unchanged.** Under full erasure the delivery executions go with the person, which already covers it. How long records are kept without an erasure request is decided in [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]].
 
 Nothing above changes, and nothing is built.
+
+## Addendum 2026-12-26 — erasure keeps no block, and must reach the CRM too
+
+Decided by the user on 2026-12-26. The question was what may stay behind when a person with a legal block, or one who refused all mail, is erased, so that a later import does not bring them back unblocked.
+
+**1. Nothing stays behind for that purpose.** Legal blocks, other pauses and the company-wide refusal are removed with the person ([[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]]).
+
+**2. An erasure required by law must be carried out in every system, the CRM included.** Point 4a says this for the data warehouse, and the same holds for the CRM. The platform cannot delete in systems it does not own, so the company carries that out. The operator guide must say so.
+
+**The user's reasoning.** Recognising the person later would mean keeping the email address. The CRM ID is no help, because a new CRM entry most likely has a new ID.
+
+**The option not taken.** A minimal entry with a coded fingerprint of the address, the CRM ID, the reason code and the date. The fingerprint could recognise a returning address without storing it readably, but it is still data about a person who asked to be erased.
+
+**The cost.** If the person stays in the CRM, or is entered there again, the platform sees a new person without a block or refusal. Protection then depends on the CRM supplying it.
+
+**3. The unsubscribe record goes with the person as well,** so links in their old mail stop resolving ([[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]], addendum 2026-12-26).
+
+Point 6 is unchanged: the minimised consent proof stays. Nothing is built.
 
 ## Related ADRs
 

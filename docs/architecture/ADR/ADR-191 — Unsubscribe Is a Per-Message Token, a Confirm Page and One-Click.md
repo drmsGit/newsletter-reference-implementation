@@ -8,7 +8,7 @@ topic:
   - deliverability
   - delivery
 created: 2026-10-09
-modified: 2026-12-25
+modified: 2026-12-26
 source:
   - "Decided by the user in chat, 2026-10-09, one question at a time (task-56)"
 depends_on:
@@ -183,6 +183,15 @@ Prompted by the task-350 design session on brand profiles. The user decided on 2
 [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]] takes up the constraint of the 2026-10-09 addendum, point 3: links in old mail keep working despite the daily clean-up. The length of that period is still not decided.
 
 Nothing above changes, and nothing is built.
+
+## Addendum 2026-12-26 — the lookup lasts as long as the person
+
+Decided by the user on 2026-12-26. It gives the addendum of 2026-10-09 the period it left open in point 3, and answers its "Not decided" question about erasure.
+
+- **The lookup works as long as the person is in the system,** also after the send itself was cleaned up. A company can set a shorter period.
+- **Erasing the person removes the lookup,** and the link then stops resolving. Nobody is left to unsubscribe.
+
+This is a default, not a guarantee beyond the company's control: how long data is kept remains its choice, and the address remains its job. The details are in [[ADR-209 — Catalogue Items Are Archived, and Person-Related Records Are Pruned on a Schedule]], addendum 2026-12-26. Nothing is built.
 
 ## Related ADRs
 
