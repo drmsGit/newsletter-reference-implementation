@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import func
 
 from app.audit.db_models import AuditEventDB
 from app.audit.service import ACTOR_INTEGRATION, ACTOR_USER, CONSENT_RECORDED, SEND_FIRED
@@ -37,12 +38,15 @@ world = _render_skip.world
 
 @pytest.fixture
 def entries(db):
-    """The audit rows a test looks up, removed afterwards."""
+    """The audit rows a test looks up, removed afterwards. **Only rows written
+    since the test began:** the demo reset restarts the ids and keeps the audit
+    log, so an earlier test's row can name the same send number."""
     seen: list[int] = []
+    before = db.query(func.max(AuditEventDB.id)).scalar() or 0
 
     def find(action, subject_type, subject_id):
         db.expire_all()
-        rows = db.query(AuditEventDB).filter_by(action=action, subject_type=subject_type, subject_id=subject_id).all()
+        rows = db.query(AuditEventDB).filter_by(action=action, subject_type=subject_type, subject_id=subject_id).filter(AuditEventDB.id > before).all()
         seen.extend(r.id for r in rows)
         return rows
 
