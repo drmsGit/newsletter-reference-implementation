@@ -371,6 +371,18 @@ class TestOneOpenRequestPerSubject:
         with pytest.raises(approvals.DuplicateRequest):
             _request(db, planted_action, subject_id=subject_id)
 
+    def test_an_expired_one_makes_room_and_only_for_its_own_subject(self, db, planted_action):
+        """Its status still says `pending` until somebody runs the clean-up."""
+        subject_id = int(uuid.uuid4().int % 10**8)
+        lapsed, other = (_request(db, planted_action, subject_id=s) for s in (subject_id, subject_id + 1))
+        for row in (lapsed, other):
+            row.expires_at = approvals.now() - timedelta(minutes=1)
+        db.commit()
+
+        new = _request(db, planted_action, subject_id=subject_id)
+        db.expire_all()
+        assert (new.status, lapsed.status, other.status) == (PENDING, EXPIRED, PENDING)
+
     def test_the_database_refuses_it_too(self, db, planted_action):
         """Straight past the service, the way a second process would arrive."""
         subject_id = int(uuid.uuid4().int % 10**8)

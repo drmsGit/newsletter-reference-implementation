@@ -296,12 +296,17 @@ def execute(
 
 
 def waiting_for_a_person(db: Session, send_ids: list[int]) -> set[int]:
-    """Which of these sends have an open request to be sent."""
-    from app.approvals.db_models import OPEN, PendingActionDB
+    """Which of these sends have a request to be sent that can still be answered.
+    An expired one cannot, whatever its status says (`approvals.is_expired`)."""
+    from sqlalchemy import func, or_
+
+    from app.approvals.db_models import EXECUTING, PENDING, PendingActionDB
 
     return {send_id for (send_id,) in db.query(PendingActionDB.subject_id).filter(
         PendingActionDB.action_key == META.key, PendingActionDB.subject_id.in_(send_ids),
-        PendingActionDB.status.in_(OPEN))}
+        or_(PendingActionDB.status == EXECUTING,
+            (PendingActionDB.status == PENDING) & (
+                PendingActionDB.expires_at.is_(None) | (PendingActionDB.expires_at > func.now()))))}
 
 
 def hold_for_size(db: Session, send_id: int, size: int, ceiling: int, integration_id: int | None,

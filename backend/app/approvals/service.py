@@ -159,6 +159,7 @@ def request_approval(
             f"parameter named '{meta.subject_scope_param}'."
         )
 
+    retire_lapsed(db, action_key, meta.subject_type, subject_id, subject_scope or "")
     ttl = ttl_seconds if ttl_seconds is not None else meta.default_ttl_seconds
     row = PendingActionDB(
         action_key=action_key,
@@ -544,6 +545,21 @@ def _expire(db: Session, row: PendingActionDB) -> bool:
             detail={"action_key": row.action_key},
         )
     return expired
+
+
+def retire_lapsed(db: Session, action_key: str, subject_type: str, subject_id: int, subject_scope: str = "") -> None:
+    """Close this subject's request if its deadline has passed. Its status still
+    says `pending`, so it would refuse the next one as a duplicate of a request
+    nobody can answer any more. Commits, but only when there is one."""
+    for row in db.query(PendingActionDB).filter(
+        PendingActionDB.action_key == action_key,
+        PendingActionDB.subject_type == subject_type,
+        PendingActionDB.subject_id == subject_id,
+        PendingActionDB.subject_scope == subject_scope,
+        PendingActionDB.status == PENDING,
+        PendingActionDB.expires_at <= func.now(),
+    ).all():
+        _expire(db, row)
 
 
 def expire_due_pending_actions(db: Session) -> list[int]:

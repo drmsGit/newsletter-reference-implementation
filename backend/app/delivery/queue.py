@@ -358,10 +358,13 @@ class Worker:
     def _hold(self, send, size: int) -> None:
         """More people than the integration that fired it may mail alone: back to
         where it was, and waiting for a person (ADR-166 addendum 2026-10-09)."""
-        from app.approvals.actions.send_fire import hold_for_size
+        from app.approvals.actions.send_fire import META, hold_for_size
+        from app.approvals.service import retire_lapsed
 
         send_id, integration_id, ceiling, brand_id = (
             send.id, send.fired_by_integration_id, send.fired_ceiling, send.brand_id)
+        # First, because it commits: below, the status and the request go together.
+        retire_lapsed(self.db, META.key, "send_instance", send_id)
         send = self._send(send_id, lock=True)
         if send.status != "sending":
             self.db.commit()
