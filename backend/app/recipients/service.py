@@ -447,6 +447,7 @@ def sync_consent_from_crm(
     if recipient is None:
         raise ValueError(f"Recipient with external_id '{external_id}' not found")
 
+    one_at_a_time(db, recipient.id)  # before the look: the log counts from what is really in force
     before = latest_consent_status(
         db, recipient.id, brand_id, channel=channel, purpose=purpose
     )

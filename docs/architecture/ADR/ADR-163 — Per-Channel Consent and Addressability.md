@@ -333,6 +333,7 @@ Approved by the user on 2026-12-27. The code is `one_at_a_time` and `record_cons
 - **The unsubscribe link.** It writes nothing for someone already opted out, so it must see a yes being saved at that moment.
 - **The contact sync** (`POST /recipients`). It writes only a change, so it has the same gap.
 - **A bounce or complaint.** Two reports at once write one entry.
+- **The CRM consent sync** (added the same day, task-470). It always writes its entry, but its log counts whether anything changed.
 
 New code that reads before it writes must do the same.
 
