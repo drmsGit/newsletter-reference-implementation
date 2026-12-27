@@ -59,9 +59,10 @@ def _template(source: str):
     return _jinja.from_string(source)
 
 
-#: A mail carries its own styles. Left on, this fetches every stylesheet a
-#: template links to, from the web and from the server's disk.
-_inliner = css_inline.CSSInliner(load_remote_stylesheets=False)
+#: A mail carries its own styles. "remove": a stylesheet a template links to is
+#: never fetched, from the web or from the server's disk. "none": rules that
+#: cannot be inlined are dropped, except in a <style data-css-inline="keep">.
+_inliner = css_inline.CSSInliner(link_tags="remove", keep_uninlined_css="none")
 
 _BRAND_CSS_PATH = (
     Path(__file__).parent.parent.parent.parent / "storage" / "modules" / "email" / "brand.css"
