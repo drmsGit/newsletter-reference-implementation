@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -1388,24 +1389,24 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
 
     send_purpose = _frame_purpose(snapshot.render_context)
 
-    began = time.monotonic()
-    gate = run_exclusion_stack(
-        db,
-        {execution.recipient_id for execution in executions},
-        # The send instance records the sending brand and is the arbiter of
-        # record, so the gate asks about the brand this mail actually goes out
-        # as — not the brand whoever pressed the button happens to be viewing.
-        send_instance.brand_id,
-        channel=send_channel,
-        purpose=send_purpose,
-        # Only addresses this provider can carry count as reachable (ADR-205
-        # point 3): an APNs token is not a Web Push subscription.
-        platforms=provider.push_platforms or None,
-    )
+    # The send instance records the sending brand and is the arbiter of
+    # record, so the gate asks about the brand this mail actually goes out
+    # as — not the brand whoever pressed the button happens to be viewing.
+    brand_id = send_instance.brand_id
+
+    def ask_gate(people: set[int]):
+        return run_exclusion_stack(
+            db, people, brand_id, channel=send_channel, purpose=send_purpose,
+            # Only addresses this provider can carry count as reachable (ADR-205
+            # point 3): an APNs token is not a Web Push subscription.
+            platforms=provider.push_platforms or None,
+        )
+
+    check = _Check(at=time.monotonic(), key=address_key_for(send_channel), ask_gate=ask_gate)
+    gate = ask_gate({execution.recipient_id for execution in executions})
     # As they were checked. A row can change before its person's turn, so it is
     # compared with this right before the mail goes (task-460).
-    key = address_key_for(send_channel)
-    checked = {person: [(row.id, address_value(row, key)) for row in rows] for person, rows in gate.targets.items()}
+    checked = {person: [(row.id, address_value(row, check.key)) for row in rows] for person, rows in gate.targets.items()}
     _claim_addresses(db, send_instance_id, executions, gate, send_channel)
 
     if gate.exclusions:
@@ -1583,14 +1584,22 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
             key=f"delivery-execution-{execution.id}-{execution.created_at:%Y%m%dT%H%M%S%f}",
         ))
         if len(prepared) >= size:
-            set_aside += _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, began, key)
+            set_aside += _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, check)
             prepared = []
     if prepared:
-        set_aside += _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, began, key)
+        set_aside += _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, check)
     if set_aside:
-        # Checked and reserved anew, with the addresses they have now.
-        logger.info("send %s: %d person(s) checked again, their address changed", send_instance_id, set_aside)
+        # Checked and reserved anew, as things are now.
+        logger.info("send %s: %d person(s) left out of their call, checked again", send_instance_id, set_aside)
         raise TurnOver
+
+
+@dataclass(frozen=True)
+class _Check:
+    """The check a portion began with, and how to ask again."""
+    at: float               # when, by this process's own clock
+    key: str                # what the channel's address is called in its row
+    ask_gate: Callable      # the gate, for some of the people
 
 
 @dataclass
@@ -1616,7 +1625,7 @@ class SendStopped(Exception):
 
 class TurnOver(Exception):
     """What is left of the portion is taken anew, with a new check: this worker
-    had it for long enough, or somebody's address changed."""
+    had it for long enough, or somebody was left out of their call."""
 
 
 def _stop_asked(db: Session, send_instance_id: int) -> bool:
@@ -1624,11 +1633,11 @@ def _stop_asked(db: Session, send_instance_id: int) -> bool:
 
 
 def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping,
-                     began: float, key: str) -> int:
+                     check: _Check) -> int:
     """Hand these people over: in one call, or in several when the company's
-    highest speed is a low one (task-127.6). `began`: when their consent was
-    checked. After a minute at a set speed it is checked again before more go.
-    Returns how many were left for a new check, because their address changed."""
+    highest speed is a low one (task-127.6). After a minute at a set speed the
+    portion is given back, so that other sends get their turn.
+    Returns how many were left out for a new check."""
     from app.delivery import pace
     from app.settings.service import get_send_speed
 
@@ -1651,9 +1660,9 @@ def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot,
         if ended == pace.OTHER_SPEED:
             continue
         now, prepared = prepared[:size], prepared[size:]
-        set_aside += _hand_over_now(db, provider, now, snapshot, fan_out, stopping, key)
+        set_aside += _hand_over_now(db, provider, now, snapshot, fan_out, stopping, check)
         # After a call, never before the first: every turn mails somebody.
-        if speed and time.monotonic() - began > pace.LONGEST_TURN:
+        if speed and time.monotonic() - check.at > pace.LONGEST_TURN:
             raise TurnOver
     return set_aside
 
@@ -1671,11 +1680,19 @@ def _addresses_now(db: Session, prepared: list[_Prepared], key: str) -> dict[int
     }
 
 
+def _no_longer(db: Session, prepared: list[_Prepared], check: _Check) -> set[int]:
+    """The executions of those who may no longer be mailed as they were checked."""
+    unchanged = _addresses_now(db, prepared, check.key)
+    eligible = check.ask_gate({p.recipient_id for p in prepared}).eligible
+    return {p.execution_id for p in prepared if p.execution_id not in unchanged or p.recipient_id not in eligible}
+
+
 def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping,
-                   key: str) -> int:
+                   check: _Check) -> int:
     """One call to the provider for these people, and what came of it for each.
-    Returns how many were left out because their address changed."""
-    from app.delivery import handover
+    Returns how many were left out: their address changed, or a wait made the
+    check old and they may no longer be mailed."""
+    from app.delivery import handover, pace
     from app.delivery.providers.base import BatchMail
 
     send_id = prepared[0].send_instance_id
@@ -1689,6 +1706,18 @@ def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, f
         db.commit()
         return asked
 
+    asked_at, left_out = check.at, set()
+
+    def still(position: int) -> bool:
+        # A check counts for a minute (task-461). Waiting for a turn, or because
+        # the provider says "too fast", can take longer.
+        nonlocal asked_at
+        if time.monotonic() - asked_at > pace.LONGEST_TURN:
+            asked_at = time.monotonic()
+            left_out.update(_no_longer(db, prepared, check))
+            db.commit()
+        return prepared[position].execution_id not in left_out
+
     # Marked and committed before the call (task-318): if the call raises or
     # the process dies, a later run knows these people may have been sent to.
     # Only this batch, so nobody else can become uncertain. Asked once more who
@@ -1700,9 +1729,14 @@ def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, f
     prepared = [p for p in prepared if p.execution_id in open_ids]
     # The last look before they go: a changed address was neither checked nor
     # reserved, and may be somebody else's by now (task-460).
-    rows = _addresses_now(db, prepared, key)
-    set_aside = len(prepared) - len(rows)
+    rows = _addresses_now(db, prepared, check.key)
+    set_aside = len(prepared)
     prepared = [p for p in prepared if p.execution_id in rows]
+    if prepared and time.monotonic() - asked_at > pace.LONGEST_TURN:
+        asked_at = time.monotonic()
+        eligible = check.ask_gate({p.recipient_id for p in prepared}).eligible
+        prepared = [p for p in prepared if p.recipient_id in eligible]
+    set_aside -= len(prepared)
     for p in prepared:
         p.execution.status = "sending"
         # Saved before the mail carrying the link can leave. Written again: the
@@ -1721,22 +1755,25 @@ def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, f
             artifact = copy(p.artifact)
             artifact.idempotency_key = f"{p.key}-address-{row.id}"
             mails.append(BatchMail(address=row.value, artifact=artifact))
-        answers = [handover.one_by_one(provider, mails, None)]
+        # Somebody left out half way keeps what the devices before said.
+        results = handover.one_by_one(provider, mails, None, lambda _: still(0))
+        answers = [[result for result in results if result is not None] or [None]]
     else:
         mails = []
         for p in prepared:
             p.artifact.idempotency_key = p.key
             mails.append(BatchMail(address=rows[p.execution_id][0].value, artifact=p.artifact))
-        answers = [[result] for result in handover.hand_over(provider, mails, stopping, halted)]
+        answers = [[result] for result in handover.hand_over(provider, mails, stopping, halted, still)]
 
     for p, results in zip(prepared, answers):
         if results[0] is None:
             p.execution.status = "created"      # not handed over: the next worker does it
+            set_aside += p.execution_id in left_out
         else:
             _record_outcome(p, rows[p.execution_id], results, snapshot, fan_out)
     # One commit for the batch: its outcomes are known together.
     db.commit()
-    if any(results[0] is None for results in answers):
+    if any(results[0] is None and p.execution_id not in left_out for p, results in zip(prepared, answers)):
         raise Stopping if stopping is not None and stopping() else SendStopped
     return set_aside
 

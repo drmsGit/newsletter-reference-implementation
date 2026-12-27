@@ -503,6 +503,50 @@ The code is `_addresses_now` and `_hand_over_now` in `backend/app/delivery/servi
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-27 — a check counts for about a minute (task-461)
+
+Prompted by a review finding, reproduced by tests. The user decided the fix on 2026-12-27.
+
+**Before**
+
+- **Consent was checked when a portion was taken.** With a highest speed the portion was also given back after a minute, but only after a call. Without one, nothing limited how old a check could get.
+- **Three waits could outlast it:**
+  - A lowered speed. A call of 100 mails, charged at 60 an hour, is 100 minutes of waiting.
+  - "Too fast" from the provider, up to five minutes.
+  - Several workers sharing a very low speed, where one can wait several turns.
+
+**Now**
+
+- **Right before each call, a check older than a minute is made again,** with and without a highest speed. It covers the people of that call only: the gate, consent included, and their addresses.
+- **The same is asked after each "too fast" wait,** and before each mail that goes out one by one.
+- **Whoever may no longer be mailed is left out and stays open; the rest go.** The portion is taken anew afterwards, as in the task-460 addendum, and the full check records the reason.
+- **The turn is kept,** so the slowest send still moves on.
+- **A call with fewer people is another call** and gets a new key.
+- **The five minutes of "too fast" are not started again** by a new check.
+- **Where one person has several addresses** and may no longer be reached half way, the remaining addresses get nothing. What the earlier ones answered is recorded.
+
+**The exception**
+
+- **After a lost answer the repeat stays the identical call,** and nobody is taken out. The first call may have been accepted.
+
+**What this changes in earlier addenda**
+
+- **The highest speed:** the last call of the minute may still wait for its turn, but is then checked again.
+- **Task-460, a change while a call waits after "too fast":** closed, for a check older than a minute.
+- **Task-460, a refused batch sent one by one:** narrowed. A change is noticed once the check is a minute old.
+
+**Deliberately unchanged**
+
+- **A finished call is charged at the speed set now,** so the long wait after lowering a speed stays. That is what the company asked for.
+
+**Left open**
+
+- **A wait that ends while the check is under a minute old asks nothing.**
+
+The code is `_Check`, `_no_longer` and `_hand_over_now` in `backend/app/delivery/service.py`, and `still` in `backend/app/delivery/handover.py`; the tests are in `backend/tests/test_send_long_waits.py`.
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

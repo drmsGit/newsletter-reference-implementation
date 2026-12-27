@@ -33,36 +33,52 @@ def batch_size(provider: DeliveryProvider) -> int:
     return min(provider.batch_size, MAILS_PER_CALL or provider.batch_size)
 
 
-def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None, halted=None) -> list[SendResult | None]:
+def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None, halted=None,
+              still=None) -> list[SendResult | None]:
     """An outcome for each mail, in order. None: not handed over, because the
-    worker was asked to stop (`stopping`) or a person stopped the send
-    (`halted`). The second still clears up a lost answer: otherwise a whole
-    batch would be uncertain for nothing."""
+    worker was asked to stop (`stopping`), a person stopped the send (`halted`),
+    or this mail may no longer go (`still(position)`, asked after a wait).
+    `halted` still clears up a lost answer: otherwise a whole batch would be
+    uncertain for nothing. So does `still`: the repeat has to be the same call."""
     def either() -> bool:
         return bool((stopping is not None and stopping()) or (halted is not None and halted()))
 
     if not isinstance(provider, BatchSending):
-        return one_by_one(provider, mails, either)
+        return one_by_one(provider, mails, either, still)
 
     # A new key for every hand-over: it only has to connect a call with its own
     # repeats. People in a later run are certainly not mailed yet.
     key = f"batch-{uuid.uuid4().hex}"
     repeats, waited = 0, 0
+    # The positions of the mails still in the call.
+    going, everyone = list(range(len(mails))), mails
+
+    def in_place(results: list) -> list[SendResult | None]:
+        given = dict(zip(going, results))
+        return [given.get(position) for position in range(len(everyone))]
+
     while True:
         answer = provider.send_batch(mails, key)
         if answer.outcome == BatchAnswer.ANSWERED:
             missing = len(mails) - len(answer.results)
-            return answer.results[:len(mails)] + [
+            return in_place(answer.results[:len(mails)] + [
                 SendResult(success=False, uncertain=True, message="the provider's answer left this mail out")
-                for _ in range(missing)]
+                for _ in range(missing)])
         if answer.outcome == BatchAnswer.SLOW_DOWN:
             wait = _wait_for(answer.wait_seconds)
             if waited + wait <= LONGEST_WAIT:
                 if _paused(wait, stopping if repeats else either):
                     waited += wait
+                    if still is not None and not repeats:
+                        left = [position for position in going if still(position)]
+                        if not left:
+                            return [None] * len(everyone)
+                        if left != going:
+                            # Another call, so not the key of the first.
+                            going, mails, key = left, [everyone[i] for i in left], f"batch-{uuid.uuid4().hex}"
                     continue
                 if not repeats:
-                    return [None] * len(mails)
+                    return [None] * len(everyone)
         elif answer.outcome == BatchAnswer.UNCLEAR:
             repeats += 1
             if provider.repeat_is_safe and repeats <= len(REPEAT_AFTER) and _paused(REPEAT_AFTER[repeats - 1], stopping):
@@ -71,30 +87,34 @@ def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None,
         elif answer.outcome == BatchAnswer.INVALID and not repeats:
             # Nobody was accepted because of one mail. Alone, only that one fails.
             if either():
-                return [None] * len(mails)      # stopped during the call: no first mail either
+                return [None] * len(everyone)   # stopped during the call: no first mail either
             logger.warning("a batch of %d was refused (%s), sending it one by one", len(mails), answer.message)
-            return one_by_one(provider, mails, either)
+            return in_place(one_by_one(provider, mails, either, still and (lambda i: still(going[i]))))
         # After a lost answer a refusal proves nothing: the first call may have
         # been accepted.
-        return [SendResult(success=False, uncertain=repeats > 0, message=answer.message) for _ in mails]
+        return in_place([SendResult(success=False, uncertain=repeats > 0, message=answer.message) for _ in mails])
 
 
-def one_by_one(provider: DeliveryProvider, mails: list[BatchMail], stopping) -> list[SendResult | None]:
+def one_by_one(provider: DeliveryProvider, mails: list[BatchMail], stopping, still=None) -> list[SendResult | None]:
+    """`still(position)` is asked before every try."""
     results: list[SendResult | None] = []
-    for mail in mails:
+    for position, mail in enumerate(mails):
         if results and stopping is not None and stopping():
             break
-        waited = 0
+        waited, stopped = 0, False
         while True:
+            if still is not None and not still(position):
+                result = None
+                break
             result = provider.send(mail.address, mail.artifact)
             if result.wait_seconds is None or waited + _wait_for(result.wait_seconds) > LONGEST_WAIT:
                 break
             if not _paused(_wait_for(result.wait_seconds), stopping):
-                result = None
+                result, stopped = None, True
                 break
             waited += _wait_for(result.wait_seconds)
         results.append(result)
-        if result is None:
+        if stopped:
             break
     return results + [None] * (len(mails) - len(results))
 

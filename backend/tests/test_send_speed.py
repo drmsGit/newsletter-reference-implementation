@@ -127,10 +127,10 @@ def test_a_full_batch_is_split_at_a_low_speed(db, world, planned, calls, monkeyp
     assert [n for _, n in calls] == [1, 1, 1] and _never_faster(calls, 10)
 
 
-@pytest.mark.parametrize("speed, reached", [(TEN_A_SECOND, 4), (None, 6)])
-def test_an_opt_out_counts_after_a_minute_at_a_low_speed(db, world, planned, monkeypatch, speed, reached):
-    """Within one portion, where without a speed it is checked once at its start."""
-    monkeypatch.setattr(pace, "LONGEST_TURN", 0)
+@pytest.mark.parametrize("speed, minute, reached", [(TEN_A_SECOND, 0, 4), (None, 0, 4), (None, 60, 6)])
+def test_an_opt_out_counts_after_a_minute(db, world, planned, monkeypatch, speed, minute, reached):
+    """Within one portion, whose check at the start counts for a minute."""
+    monkeypatch.setattr(pace, "LONGEST_TURN", minute)
     settings.save_send_speed(db, speed)
     send, people, _ = planned(6)
 
