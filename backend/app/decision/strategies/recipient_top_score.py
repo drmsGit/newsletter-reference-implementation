@@ -1,4 +1,5 @@
 import random
+import re
 
 from sqlalchemy.orm import Session
 
@@ -52,6 +53,24 @@ class RecipientTopScoreStrategy(DecisionStrategy):
                 ),
             ],
         )
+
+    def explain(self, reason: str) -> str | None:
+        # The weights as `rank` wrote them below.
+        weights = re.search(r"content_score=\S+×(\S+) \+ preference_score=\S+×(\S+) =", reason)
+        if weights is None:
+            return None
+        try:
+            content, interests = (float(w) for w in weights.groups())
+        except ValueError:
+            return None
+        if not interests:
+            words = "The highest content score. Their interests counted for nothing here."
+        elif not content:
+            words = "The best match of their interests."
+        else:
+            words = "The best match of their interests and the content score."
+        # Counted per category, so no number: one record can tie with itself.
+        return words + (" Equal scores were put in random order." if "(tied at score" in reason else "")
 
     def rank(
         self,

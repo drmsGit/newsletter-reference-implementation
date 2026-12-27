@@ -671,9 +671,11 @@ def recipient_activity(db: Session, recipient_id: int, *, brand_id: int) -> dict
     person's record of what they agreed to is never partial (ADR-163).
     None when the recipient does not exist.
     """
+    from app.audience.db_models import AudienceGroupDB
     from app.auth.service import list_brands
     from app.campaigns.db_models import CampaignDB, DecisionResolutionDB, DecisionSlotDB, VariantDB
     from app.content.db_models import CategoryDB, ContentRecordDB, ContentVersionDB
+    from app.decision.strategies.registry import explain
     from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
     from app.insight.service import event_trace
     from app.insight.signals import operational_signals_for_recipient
@@ -697,16 +699,34 @@ def recipient_activity(db: Session, recipient_id: int, *, brand_id: int) -> dict
         .order_by(DecisionResolutionDB.created_at.desc()).limit(20).all()
     )
     deliveries = (
-        db.query(DeliveryExecutionDB, SendInstanceDB.name)
+        db.query(DeliveryExecutionDB, SendInstanceDB.name, AudienceGroupDB.id, AudienceGroupDB.name)
         .join(SendInstanceDB, DeliveryExecutionDB.send_instance_id == SendInstanceDB.id)
+        .outerjoin(AudienceGroupDB, AudienceGroupDB.id == SendInstanceDB.audience_group_id)
         .filter(DeliveryExecutionDB.recipient_id == recipient_id, SendInstanceDB.brand_id == brand_id)
         .order_by(DeliveryExecutionDB.created_at.desc()).limit(20).all()
     )
-    trace = event_trace(db, [e.id for e, _ in deliveries], brand_id=brand_id)
+    trace = event_trace(db, [e.id for e, *_ in deliveries], brand_id=brand_id)
+    # What each mail carried because it was picked for them, as the delivery
+    # recorded it; the slot may have chosen again since.
+    picks = {e.id: [p for p in (e.delivery_record or {}).get("picks") or [] if p.get("content_record_id")]
+             for e, *_ in deliveries}
+    picked = [p for rows in picks.values() for p in rows]
+    reasons = {(row.id, row.content_record_id): row.reason for row in db.query(
+        DecisionResolutionDB.id, DecisionResolutionDB.content_record_id, DecisionResolutionDB.reason,
+    ).filter(DecisionResolutionDB.id.in_({p.get("decision_resolution_id") for p in picked} - {None}))}
+    events = [ev for rows in trace.values() for ev in rows]
+    titles = dict(db.query(ContentRecordDB.id, ContentRecordDB.title).filter(ContentRecordDB.id.in_(
+        {p["content_record_id"] for p in picked}
+        | {(ev["event_data"] or {}).get("content_record_id") for ev in events} - {None})).all())
+    for ev in events:
+        ev["content_title"] = titles.get((ev["event_data"] or {}).get("content_record_id"))
     brand_names = {b.id: b.name for b in list_brands(db)}
     return {
         "recipient_id": recipient.id,
         "external_id": recipient.external_id,
+        "addresses": to_recipient(db, recipient, brand_id).addresses,
+        "language": recipient.language,
+        "status": recipient.status,
         "preferences": [
             {"category_id": cid, "category_name": names.get(cid, f"#{cid}"), "score": round(score, 1)}
             for cid, score in sorted(signals.items(), key=lambda kv: kv[1], reverse=True)
@@ -722,13 +742,20 @@ def recipient_activity(db: Session, recipient_id: int, *, brand_id: int) -> dict
              "status": e.status, "channel": e.channel, "purpose": e.purpose,
              "exclusion_reason": e.exclusion_reason, "provider": e.provider,
              "provider_message_id": e.provider_message_id, "sent_at": e.sent_at,
-             "created_at": e.created_at, "events": trace.get(e.id, [])}
-            for e, name in deliveries
+             "created_at": e.created_at, "audience_group_id": group_id, "audience_group_name": group_name,
+             "choices": [
+                 {"content_record_id": p["content_record_id"],
+                  "content_title": titles.get(p["content_record_id"], f"#{p['content_record_id']}"),
+                  "why": explain(reasons.get((p.get("decision_resolution_id"), p["content_record_id"])))}
+                 for p in picks[e.id]
+             ],
+             "events": trace.get(e.id, [])}
+            for e, name, group_id, group_name in deliveries
         ],
         "consent_grid": consent_grid(db, recipient.id, brand_id, [c.name for c in available_channels(db)]),
         "consent_history": [
             {"brand_id": ev.brand_id, "brand_name": brand_names.get(ev.brand_id), "channel": ev.channel,
-             "purpose": ev.purpose, "status": ev.status, "source": ev.source, "created_at": ev.created_at}
+             "purpose": ev.purpose, "status": ev.status, "source": ev.source, "reason": ev.reason, "created_at": ev.created_at}
             for ev in consent_history(db, recipient.id)
         ],
     }

@@ -144,6 +144,11 @@ class DecisionStrategy(ABC):
         ranked = self.rank(db, slot, recipient_id, limit=1)
         return ranked[0] if ranked else None
 
+    def explain(self, reason: str) -> str | None:
+        """One of this strategy's own stored reasons in plain words, for the
+        person page. None when it cannot be read; never a guess."""
+        return None
+
 
 def best_per_record(rows, key, exclude: frozenset[int], limit: int) -> list:
     """`rows` sorted best first by the caller; one per record (a record in

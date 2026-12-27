@@ -522,26 +522,6 @@ def test_bulk_add_is_priced_as_audiences_manage():
     assert required_permission("POST", "/api/audience-groups/{group_id}/bulk-add") == AUDIENCES_MANAGE
 
 
-def _page_client(db, role_key="viewer"):
-    from app.auth import service as auth
-
-    user = auth.create_user(db, email=f"rm-{uuid.uuid4().hex[:8]}@example.invalid", role_key=role_key)
-    token = auth.create_session(db, user)
-    page = TestClient(app, raise_server_exceptions=False)
-    page.cookies.set(auth.SESSION_COOKIE, token)
-    return page, user
-
-
-def _drop_user(db, user):
-    from sqlalchemy import text
-
-    db.rollback()
-    for table in ("auth_sessions", "role_assignments"):
-        db.execute(text(f"DELETE FROM {table} WHERE user_id = :u"), {"u": user.id})
-    db.execute(text("DELETE FROM users WHERE id = :u"), {"u": user.id})
-    db.commit()
-
-
 def test_b4_the_overview_counts_this_brand(db, default_brand, foreign_brand):
     from app.content.db_models import ContentRecordDB
 
@@ -560,57 +540,58 @@ def test_b4_the_overview_counts_this_brand(db, default_brand, foreign_brand):
         db.commit()
 
 
+@pytest.fixture
+def person(db, default_brand, foreign_brand):
+    """One recipient with a delivery and a decision in each brand."""
+    from app.campaigns.db_models import DecisionResolutionDB, DecisionSlotDB
+    from app.content.db_models import ContentRecordDB
+    from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
+    from app.recipients.consent import record_consent
+    from app.recipients.db_models import ConsentEventDB, RecipientDB
+    from app.snapshots.db_models import SnapshotDB
+
+    r = RecipientDB(external_id=f"act-{uuid.uuid4()}", status="active")
+    db.add(r); db.flush()
+    made = {"sends": [], "slots": [], "content": []}
+    for brand, tag in ((default_brand, "OWN"), (foreign_brand, "FOREIGN")):
+        variant = _variant(db, brand)
+        snapshot = SnapshotDB(variant_id=variant.id,
+                              render_context={})
+        content = ContentRecordDB(title=f"{tag}-content-{uuid.uuid4().hex[:4]}", content={},
+                                  status="active", brand_id=brand.id)
+        slot = DecisionSlotDB(variant_id=variant.id, name="s", decision_type="content_recommendation",
+                              decision_strategy="top_score")
+        db.add_all([snapshot, content, slot]); db.flush()
+        send = SendInstanceDB(snapshot_id=snapshot.id, brand_id=brand.id, status="sent",
+                              provider="mock", name=f"{tag}-send-{uuid.uuid4().hex[:4]}")
+        db.add(send); db.flush()
+        db.add(DeliveryExecutionDB(send_instance_id=send.id, recipient_id=r.id, status="sent",
+                                   provider="mock", channel="email", purpose="marketing"))
+        db.add(DecisionResolutionDB(decision_slot_id=slot.id, recipient_id=r.id,
+                                    content_record_id=content.id))
+        record_consent(db, r.id, "opted_in", brand.id, channel="email", purpose="marketing",
+                       source="test", commit=False)
+        made["sends"].append(send); made["slots"].append(slot); made["content"].append(content)
+        made.setdefault("snapshots", []).append(snapshot.id)
+    db.commit()
+    yield r, made
+    db.rollback()
+    ids = [s.id for s in made["sends"]]
+    db.query(DeliveryExecutionDB).filter(DeliveryExecutionDB.send_instance_id.in_(ids)).delete(
+        synchronize_session=False)
+    db.query(DecisionResolutionDB).filter(DecisionResolutionDB.recipient_id == r.id).delete()
+    db.query(SendInstanceDB).filter(SendInstanceDB.id.in_(ids)).delete(synchronize_session=False)
+    db.query(DecisionSlotDB).filter(DecisionSlotDB.id.in_([s.id for s in made["slots"]])).delete(
+        synchronize_session=False)
+    db.query(SnapshotDB).filter(SnapshotDB.id.in_(made["snapshots"])).delete(synchronize_session=False)
+    db.query(ContentRecordDB).filter(ContentRecordDB.id.in_([c.id for c in made["content"]])).delete(
+        synchronize_session=False)
+    db.query(ConsentEventDB).filter(ConsentEventDB.recipient_id == r.id).delete()
+    db.query(RecipientDB).filter(RecipientDB.id == r.id).delete()
+    db.commit()
+
+
 class TestB10RecipientActivity:
-    @pytest.fixture
-    def person(self, db, default_brand, foreign_brand):
-        """One recipient with a delivery and a decision in each brand."""
-        from app.campaigns.db_models import DecisionResolutionDB, DecisionSlotDB
-        from app.content.db_models import ContentRecordDB
-        from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
-        from app.recipients.consent import record_consent
-        from app.recipients.db_models import ConsentEventDB, RecipientDB
-        from app.snapshots.db_models import SnapshotDB
-
-        r = RecipientDB(external_id=f"act-{uuid.uuid4()}", status="active")
-        db.add(r); db.flush()
-        made = {"sends": [], "slots": [], "content": []}
-        for brand, tag in ((default_brand, "OWN"), (foreign_brand, "FOREIGN")):
-            variant = _variant(db, brand)
-            snapshot = SnapshotDB(variant_id=variant.id,
-                                  render_context={})
-            content = ContentRecordDB(title=f"{tag}-content-{uuid.uuid4().hex[:4]}", content={},
-                                      status="active", brand_id=brand.id)
-            slot = DecisionSlotDB(variant_id=variant.id, name="s", decision_type="content_recommendation",
-                                  decision_strategy="top_score")
-            db.add_all([snapshot, content, slot]); db.flush()
-            send = SendInstanceDB(snapshot_id=snapshot.id, brand_id=brand.id, status="sent",
-                                  provider="mock", name=f"{tag}-send-{uuid.uuid4().hex[:4]}")
-            db.add(send); db.flush()
-            db.add(DeliveryExecutionDB(send_instance_id=send.id, recipient_id=r.id, status="sent",
-                                       provider="mock", channel="email", purpose="marketing"))
-            db.add(DecisionResolutionDB(decision_slot_id=slot.id, recipient_id=r.id,
-                                        content_record_id=content.id))
-            record_consent(db, r.id, "opted_in", brand.id, channel="email", purpose="marketing",
-                           source="test", commit=False)
-            made["sends"].append(send); made["slots"].append(slot); made["content"].append(content)
-            made.setdefault("snapshots", []).append(snapshot.id)
-        db.commit()
-        yield r, made
-        db.rollback()
-        ids = [s.id for s in made["sends"]]
-        db.query(DeliveryExecutionDB).filter(DeliveryExecutionDB.send_instance_id.in_(ids)).delete(
-            synchronize_session=False)
-        db.query(DecisionResolutionDB).filter(DecisionResolutionDB.recipient_id == r.id).delete()
-        db.query(SendInstanceDB).filter(SendInstanceDB.id.in_(ids)).delete(synchronize_session=False)
-        db.query(DecisionSlotDB).filter(DecisionSlotDB.id.in_([s.id for s in made["slots"]])).delete(
-            synchronize_session=False)
-        db.query(SnapshotDB).filter(SnapshotDB.id.in_(made["snapshots"])).delete(synchronize_session=False)
-        db.query(ContentRecordDB).filter(ContentRecordDB.id.in_([c.id for c in made["content"]])).delete(
-            synchronize_session=False)
-        db.query(ConsentEventDB).filter(ConsentEventDB.recipient_id == r.id).delete()
-        db.query(RecipientDB).filter(RecipientDB.id == r.id).delete()
-        db.commit()
-
     def test_only_this_brands_decisions_and_deliveries(self, person):
         r, made = person
         with machine([VIEW]) as headers:
@@ -625,16 +606,9 @@ class TestB10RecipientActivity:
         assert {e["brand_id"] for e in body["consent_history"]} == {default_brand.id, foreign_brand.id}
         assert all(e["brand_name"] for e in body["consent_history"])
 
-    def test_the_jinja_page_no_longer_shows_another_brands_sends(self, db, person):
-        r, made = person
-        page, user = _page_client(db)
-        try:
-            html = page.get(f"/ui/recipients/{r.id}").text
-            assert made["sends"][0].name in html
-            assert made["sends"][1].name not in html, "another brand's send name on the recipient page"
-            assert made["content"][1].title not in html, "another brand's content title on the page"
-        finally:
-            _drop_user(db, user)
+    def test_a_person_who_does_not_exist_is_a_404(self):
+        with machine([VIEW]) as headers:
+            assert client.get("/recipients/99999999/activity", headers=headers).status_code == 404
 
 
 class TestB20CategoryDetailAndC10:

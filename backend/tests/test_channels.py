@@ -1297,11 +1297,10 @@ class TestTheRecipientPageShowsEveryChannelsConsent:
         record_consent(db, recipient.id, "opted_out", brand.id, channel="push", source="form", purpose="marketing")
         client, user = self._admin_client(db)
         try:
-            page = client.get(f"/ui/recipients/{recipient.id}")
+            page = client.get(f"/recipients/{recipient.id}/activity")
             assert page.status_code == 200
-            rows = page.text.split("<tbody>")[1].split("</tbody>")[0]
-            assert "email" in rows and "push" in rows
-            assert "opted-in" in rows and "opted-out" in rows, (
+            cells = {c["channel"]: c["status"] for c in page.json()["consent_grid"]}
+            assert (cells["email"], cells["push"]) == ("opted_in", "opted_out"), (
                 "one badge cannot express a recipient who accepted email and "
                 "refused push, which is the ordinary case once a second "
                 "channel exists"
@@ -1323,8 +1322,9 @@ class TestTheRecipientPageShowsEveryChannelsConsent:
         record_consent(db, recipient.id, "opted_in", brand.id, channel="email", source="crm", purpose="marketing")
         client, user = self._admin_client(db)
         try:
-            page = client.get(f"/ui/recipients/{recipient.id}")
-            assert "never asked" in page.text, (
+            page = client.get(f"/recipients/{recipient.id}/activity")
+            cells = {c["channel"]: c["status"] for c in page.json()["consent_grid"]}
+            assert cells["push"] is None, (
                 "a channel with no consent event was not distinguished from a "
                 "refusal — the absence of a decision is not a decision"
             )
@@ -1346,8 +1346,9 @@ class TestTheRecipientPageShowsEveryChannelsConsent:
                        channel="email", source="provider", reason="complained", purpose="marketing")
         client, user = self._admin_client(db)
         try:
-            page = client.get(f"/ui/recipients/{recipient.id}")
-            assert "complained" in page.text and ">form<" in page.text, (
+            page = client.get(f"/recipients/{recipient.id}/activity")
+            history = {(e["source"], e["reason"]) for e in page.json()["consent_history"]}
+            assert history == {("form", None), ("provider", "complained")}, (
                 "the earlier event vanished — showing only the latest turns an "
                 "append-only record into a mutable field"
             )
@@ -1509,41 +1510,6 @@ class TestTheApiProjectsEveryChannel:
         finally:
             for recipient in made:
                 self._cleanup(db, recipient)
-
-    def test_the_recipients_list_renders_a_badge_per_channel(self, db, monkeypatch):
-        """Jinja renders an undefined as empty, so a template still reading the
-        removed `consent_status` would show a blank badge and fail no test.
-        This is that test."""
-        monkeypatch.setenv("SYSTEM_MAIL_PROVIDER", "mock")
-        from fastapi.testclient import TestClient
-
-        from main import app
-
-        brand = auth.ensure_default_brand(db)
-        recipient = self._recipient_with(
-            db, brand, {"email": (f"{_name('a')}@x.invalid", "opted_in"),
-                        "push": ("apns-list", "opted_out")})
-        user = UserDB(email=f"{PREFIX}-{uuid.uuid4().hex[:8]}@example.invalid", is_active=True)
-        db.add(user); db.commit(); db.refresh(user)
-        role = db.query(RoleDB).filter(RoleDB.key == ADMIN).first()
-        db.add(RoleAssignmentDB(user_id=user.id, role_id=role.id, brand_id=brand.id))
-        db.commit()
-        token = auth.create_session(db, user)
-        client = TestClient(app, follow_redirects=False, raise_server_exceptions=False)
-        client.cookies.set(auth.SESSION_COOKIE, token)
-        try:
-            page = client.get("/ui/recipients")
-            assert page.status_code == 200
-            assert 'bg-success">email' in page.text, "the email grant did not render"
-            assert 'bg-danger">push' in page.text, "the push refusal did not render"
-        finally:
-            db.query(SessionDB).filter(SessionDB.user_id == user.id).delete()
-            db.query(RoleAssignmentDB).filter(RoleAssignmentDB.user_id == user.id).delete()
-            db.query(AuditEventDB).filter(AuditEventDB.actor_id == user.id).delete(
-                synchronize_session=False)
-            db.query(UserDB).filter(UserDB.id == user.id).delete()
-            db.commit()
-            self._cleanup(db, recipient)
 
 
 class TestTheSendFormOffersOnlyWhatTheChannelCanDo:

@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 from app.database import get_db
 from app.auth.service import (
     SESSION_COOKIE,
-    actor_label, list_brands, safe_next, set_session_brand, user_for_token,
+    actor_label, safe_next, set_session_brand, user_for_token,
 )
 from app.auth.permissions import (
     CAMPAIGNS_MANAGE,
@@ -26,8 +26,7 @@ from app.settings.service import available_channels
 from app.audit import service as audit
 from app.audience.router import record_write as record_audience_write, who as audience_who
 from app.campaigns import duplication, fence
-from app.recipients.consent import consent_grid, consent_history, resolve_emails
-from app.recipients.service import to_recipient, to_recipients
+from app.recipients.consent import resolve_emails
 
 import json
 
@@ -38,7 +37,6 @@ from app.rendering.service import UnpublishedContentError, envelope_fields_for_v
 from app.snapshots.service import create_snapshot_for_variant, get_snapshot_artifact
 from app.delivery.service import prepare_send_from_audience, process_due_scheduled_sends, accept_send, start_action
 from app.recipients.db_models import RecipientDB
-from app.insight.signals import operational_signals_for_recipient
 from app.audience.db_models import AudienceGroupDB, AudienceGroupMemberDB
 from app.audience import service as audience_service
 from app.decision.strategies.registry import list_strategies
@@ -140,131 +138,6 @@ def switch_brand(
 
 templates = Jinja2Templates(directory="app/templates")
 product.register(templates)
-
-
-@router.get("/ui/recipients")
-def recipients_list(
-    request: Request,
-    error: str | None = None,
-    db: Session = Depends(get_db),
-):
-    records = (
-        db.query(RecipientDB)
-        .order_by(RecipientDB.id.asc())
-        .all()
-    )
-    # Projected rather than passed raw: the address is no longer an attribute
-    # on the ORM row (ADR-163 point 2), so a template reading `.email` off one
-    # would silently render nothing. to_recipients resolves addresses and
-    # consent for the whole page in two queries.
-    recipients = to_recipients(db, records, working_brand_id(request, db))
-
-    return templates.TemplateResponse(
-        request,
-        "recipients.html",
-        {
-            "title": "Recipients",
-            "recipients": recipients,
-            "error": error,
-        },
-    )
-
-
-@router.get("/ui/recipients/{recipient_id}")
-def recipient_detail(
-    recipient_id: int,
-    request: Request,
-    db: Session = Depends(get_db),
-):
-    recipient = (
-        db.query(RecipientDB)
-        .filter(RecipientDB.id == recipient_id)
-        .first()
-    )
-
-    # Not a brand case — recipients carry no brand (ADR-150 point 9), so this
-    # row is either there or it is not. It crashed all the same: `to_recipient`
-    # is handed the record below and a typo'd id reached it as None. Found by
-    # probing every detail-by-id route with a nonexistent id while fixing the
-    # campaign one, rather than waiting for somebody to mistype a URL.
-    if recipient is None:
-        return RedirectResponse(
-            url="/ui/recipients?error=" + quote("That recipient does not exist."),
-            status_code=303,
-        )
-
-    # Preferences are now computed operational signals (decay-on-read, ADR-132),
-    # not stored rows.
-    signals = operational_signals_for_recipient(db, recipient_id)
-    category_names = dict(
-        db.query(CategoryDB.id, CategoryDB.name)
-        .filter(CategoryDB.id.in_(signals.keys()))
-        .all()
-    ) if signals else {}
-    preference_rows = [
-        {
-            "category_name": category_names.get(category_id, f"#{category_id}"),
-            "score": round(score, 1),
-            "source": "signal",
-        }
-        for category_id, score in sorted(signals.items(), key=lambda kv: kv[1], reverse=True)
-    ]
-
-    # This brand's decisions and deliveries only (task-50, B10): the page
-    # listed every brand's, which is another brand's send names and content
-    # titles. The same service answers GET /recipients/{id}/activity.
-    from app.recipients.service import recipient_activity
-
-    activity = recipient_activity(db, recipient_id, brand_id=working_brand_id(request, db))
-    decision_rows = activity["decisions"]
-    delivery_rows = [
-        {
-            **{k: d[k] for k in ("id", "send_instance_name", "status", "provider",
-                                  "provider_message_id", "created_at")},
-            "events": [
-                {
-                    "id": e["id"], "event_type": e["event_type"],
-                    "provider_event_id": e["provider_event_id"], "created_at": e["created_at"],
-                    "preference_updates": [
-                        {"category_name": c["category_name"], "previous_score": None,
-                         "delta": c["base_weight"], "new_score": None, "reason": c["contribution_type"]}
-                        for c in e["contributions"]
-                    ],
-                }
-                for e in d["events"]
-            ],
-        }
-        for d in activity["deliveries"]
-    ]
-
-    return templates.TemplateResponse(
-        request,
-        "recipient_detail.html",
-        {
-            "title": f"Recipient {recipient_id}",
-            # Projected for the same reason as the list view — a raw ORM row
-            # has no address attribute since ADR-163 point 2.
-            "recipient": to_recipient(db, recipient, working_brand_id(request, db)),
-            # The (channel × purpose) grid for the working brand, and the
-            # append-only log across every brand. The flat `consent_status` on
-            # `recipient` is the (email, marketing) cell of this grid — it is
-            # kept because the API exposes it, but it is one cell of several
-            # and reading it as "the" consent status is what made the read side
-            # email-shaped.
-            "consent_grid": consent_grid(
-                db, recipient.id, working_brand_id(request, db),
-                [c.name for c in available_channels(db)],
-            ),
-            "consent_history": consent_history(db, recipient.id),
-            # Consent is to a sender, so the log names the brand each event
-            # belongs to — otherwise a recipient opted in to one brand and out
-            # of another reads as self-contradictory.
-            "brand_names": {b.id: b.name for b in list_brands(db)},
-            "preferences": preference_rows,
-            "decisions": decision_rows,
-            "deliveries": delivery_rows,
-        },
-    )
 
 
 @router.get("/ui/campaigns")

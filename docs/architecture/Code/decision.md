@@ -25,8 +25,8 @@ anything (that's [[rendering]]).
 
 ## Key files
 - `backend/app/decision/service.py` — `execute_decision_slot` (the one public entry point)
-- `backend/app/decision/strategies/registry.py` — auto-discovery + hot-reload of strategy files
-- `backend/app/decision/strategies/base.py` — the `DecisionStrategy` contract, `StrategyResult`, `StrategyMeta`, `ConfigField`, `normalize_slot_config`
+- `backend/app/decision/strategies/registry.py` — auto-discovery + hot-reload of strategy files; `explain` puts a stored reason into plain words for the person page, through the strategy that wrote it
+- `backend/app/decision/strategies/base.py` — the `DecisionStrategy` contract (a strategy that writes reasons also overrides `explain`), `StrategyResult`, `StrategyMeta`, `ConfigField`, `normalize_slot_config`
 - `backend/app/decision/strategies/top_score.py`, `recipient_top_score.py` — the two shipped strategies
 - `backend/app/decision/router.py` — the `/decision/*` JSON endpoints
 
