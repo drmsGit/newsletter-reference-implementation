@@ -9,7 +9,7 @@ topic:
   - recipients
   - delivery
 created: 2026-12-15
-modified: 2026-12-26
+modified: 2026-12-27
 source:
   - "Decision log 2026-12-13, \"The push channel is proven by Web Push on the own website, not by an app\" (`docs/playbook-strategy.md` §5)"
   - "Final-design pass of 2026-12-15 (task-426); point 1 decided by the user 2026-12-15, points 2-7 are that pass's recommendations"
@@ -178,6 +178,32 @@ Decided by the user on 2026-12-26 (task-448).
 **Consequence.** Rows stored before this have no time, so one repeat can still move them or turn them back on.
 
 Built with task-448.
+
+## Addendum 2026-12-27 — a sign-up already recorded never lifts a refusal (task-464)
+
+Decided by the user on 2026-12-27, prompted by a review finding.
+
+**The problem.** A website's clock may be up to a minute ahead. Someone accepts, opts out seconds later, and the website repeats the first request. Its time still lies after the refusal, so it counted as a new yes. The first addendum of 2026-12-26 (task-447) did not cover this. It also happened with a second device: its yes writes no consent event, because the person had already agreed, so its time is only on the address. Both were reproduced by tests.
+
+**The rule.** After a refusal, a yes counts only when all three hold:
+
+- **It is later than the refusal,** as before.
+- **Its time is not already recorded** in a consent event of that person, brand, channel and purpose.
+- **It is later than the last yes known from this person in this browser.**
+
+A new yes has a new time, so it still opts the person in. A repeat still updates the browser's keys. Who holds the browser follows the second addendum of 2026-12-26 (task-448), unchanged.
+
+**What this changes.** The task-447 addendum says a click later than the last refusal writes a new grant. That is no longer enough on its own.
+
+**Not chosen.** Accepting the minute as a known limit was offered to the user and not chosen.
+
+**Left open.** A first request that never arrived cannot be recognised. Its repeat after an opt-out still counts, within the minute the clock may be ahead.
+
+- **A second device whose browser address changed:** if the repeat comes with a new endpoint, its time is found in neither place, so it still counts within that minute.
+- **One click for two brands:** the time in the browser is stored without a brand. Someone who refused both brands and then accepts once for both, in one browser and with one time, is opted in for the first brand only. This errs towards no notifications.
+- **The minute itself** was not recorded here before: "a click time in the future is refused" (addendum of task-447) means more than a minute ahead.
+
+No migration. The rule is in `_is_fresh_opt_in` (`backend/app/recipients/push.py`), its tests in `backend/tests/test_push_repeat.py`. Built with task-464.
 
 ## Related ADRs
 

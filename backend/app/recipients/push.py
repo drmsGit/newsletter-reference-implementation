@@ -30,8 +30,9 @@ What a subscription writes:
     (`accepted_at`; ADR-205 addendum 2026-12-26, task-447). A website repeats a
     subscription when a reply is lost or the browser's keys change, and a
     repeat carries the old time, so it cannot undo an unsubscribe. No time, or
-    the same moment, leaves the refusal standing. The keys are stored either
-    way.
+    the same moment, leaves the refusal standing, and so does a yes already
+    recorded, whatever its time (addendum 2026-12-27, task-464). The keys are
+    stored either way.
 
 An unsubscribe marks that address expired and writes no opt-out: the person's
 other devices keep their push, the same reading as a push service's 410
@@ -48,14 +49,15 @@ from sqlalchemy.orm import Session
 from app.recipients.consent import (
     CONSENTING_STATUS, latest_consent_event, latest_consent_status, one_at_a_time, record_consent,
 )
-from app.recipients.db_models import AddressabilityDB, RecipientDB
+from app.recipients.db_models import AddressabilityDB, ConsentEventDB, RecipientDB
 
 CHANNEL = "push"
 PLATFORM = "webpush"
 PURPOSE = "marketing"
 SOURCE = "web_push"
 #: How far ahead of ours the website's clock may be. Small on purpose: within
-#: it, a repeat could still beat an unsubscribe made in the same minute.
+#: it, the repeat of a sign-up that never arrived still beats an unsubscribe
+#: made in the same minute. One that did arrive is recognised.
 CLOCK_TOLERANCE = timedelta(minutes=1)
 #: The first of an advisory lock's two numbers, as in `delivery/queue.py`; the
 #: second stands for the browser. Any number works that nothing else here uses.
@@ -145,14 +147,27 @@ def _rows_for_endpoint(db: Session, endpoint: str) -> list[AddressabilityDB]:
     )
 
 
-def _is_fresh_opt_in(db: Session, recipient_id: int, brand_id: int, accepted_at: datetime | None) -> bool:
+def _is_fresh_opt_in(db: Session, recipient_id: int, brand_id: int, accepted_at: datetime | None,
+                     known: datetime | None) -> bool:
     """Whether this yes may become a grant: nobody refused before, or the yes
-    is later than the last refusal. The last *refusal*, not the latest event: a
-    `pending` written after an opt-out does not lift it."""
+    is later than the last refusal and not one we already have. The last
+    *refusal*, not the latest event: a `pending` written after an opt-out does
+    not lift it.
+
+    A clock ahead of ours makes a repeat look later than the refusal
+    (task-464), so a yes is also looked up: by its time in the consent events,
+    and by `known`, the person's last yes in this browser. A second device's
+    yes is only there, because it writes no event."""
     refusal = latest_consent_event(db, recipient_id, brand_id, channel=CHANNEL, purpose=PURPOSE, status="opted_out")
     if refusal is None:
         return True
-    return accepted_at is not None and accepted_at > refusal.created_at
+    if accepted_at is None or accepted_at <= refusal.created_at or (known and accepted_at <= known):
+        return False
+    return not db.query(ConsentEventDB.id).filter(
+        ConsentEventDB.recipient_id == recipient_id, ConsentEventDB.brand_id == brand_id,
+        ConsentEventDB.channel == CHANNEL, ConsentEventDB.purpose == PURPOSE,
+        ConsentEventDB.wording_accepted_at == accepted_at,
+    ).first()
 
 
 def _accepted(row: AddressabilityDB) -> datetime | None:
@@ -199,7 +214,8 @@ def subscribe(
     rows = _rows_for_endpoint(db, endpoint)
     mine = next((row for row in rows if row.recipient_id == person.id), None)
     takes = _takes_browser(rows, accepted_at)
-    newest = max((t for t in (accepted_at, _accepted(mine) if mine else None) if t), default=None)
+    known = _accepted(mine) if mine else None
+    newest = max((t for t in (accepted_at, known) if t), default=None)
     if newest:
         value["accepted_at"] = newest.astimezone(timezone.utc).isoformat()
     if mine is None:
@@ -222,7 +238,7 @@ def subscribe(
     # Before looking for a refusal: one saved after the look must come later.
     one_at_a_time(db, person.id)
     status = latest_consent_status(db, person.id, brand_id, channel=CHANNEL, purpose=PURPOSE)
-    record = status != CONSENTING_STATUS and _is_fresh_opt_in(db, person.id, brand_id, accepted_at)
+    record = status != CONSENTING_STATUS and _is_fresh_opt_in(db, person.id, brand_id, accepted_at, known)
     if record:
         status = CONSENTING_STATUS
         record_consent(
