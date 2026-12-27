@@ -127,6 +127,11 @@ def main(argv: list[str]) -> int:
     ask.add_argument("--picks", type=int, default=1, help="items in the personalised block; 0: the same mail for everyone")
     ask.add_argument("--answer", type=float, default=0.2, help="seconds the provider takes for a call of 100 mails")
     want = ask.parse_args(argv)
+    # Before the database is touched, so a slip costs nothing.
+    for name, value, least in (("people", want.people, 1), ("workers", want.workers, 1),
+                               ("picks", want.picks, 0), ("answer", want.answer, 0)):
+        if not least <= value < float("inf"):
+            ask.error(f"argument --{name}: at least {least}, not {value}")
 
     os.environ.setdefault("SYSTEM_MAIL_PROVIDER", "mock")
     os.environ.setdefault("INITIAL_ADMIN_EMAIL", "measure@example.invalid")
