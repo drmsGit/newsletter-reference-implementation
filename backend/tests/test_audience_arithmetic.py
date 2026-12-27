@@ -66,10 +66,10 @@ def world(db, default_brand, foreign_brand):
         db.add(r); db.flush()
         if consent == "foreign":
             record_consent(db, r.id, "opted_in", foreign_brand.id, channel="email", source="test",
-                           note="arith", commit=False, purpose="marketing")
+                           commit=False, purpose="marketing")
         elif consent:
             record_consent(db, r.id, consent, default_brand.id, channel="email", source="test",
-                           note="arith", commit=False, purpose="marketing")
+                           commit=False, purpose="marketing")
         if pinned:
             db.add(AudienceGroupMemberDB(group_id=group.id, recipient_id=r.id))
         people[name] = r

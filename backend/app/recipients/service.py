@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -33,6 +34,7 @@ from app.recipients.models import (
     RecipientSaved,
     RecipientSignal,
 )
+from app.recipients.reasons import provider_reason, reason_from_outside
 
 # Re-exported for callers that imported it from here before consent moved into
 # its own module. The gates now use app.recipients.consent directly.
@@ -43,7 +45,7 @@ def suppress_recipient(
     db: Session,
     recipient_id: int,
     brand_id: int,
-    reason: str,
+    event_type: str,
     *,
     channel: str = DEFAULT_CHANNEL,
     purpose: str,
@@ -94,7 +96,7 @@ def suppress_recipient(
         source="provider",
         channel=channel,
         purpose=purpose,
-        note=reason,
+        reason=provider_reason(event_type),
         commit=commit,
         delivery_execution_id=delivery_execution_id,
     )
@@ -352,7 +354,6 @@ def create_recipient(
             brand_id,
             source="import",
             channel=channel,
-            note=f"set via create_recipient for external_id={external_id}",
             commit=False, purpose=MARKETING,
         )
         _audit_consent(db, actor, recipient.id, brand_id, status=consent_status,
@@ -422,12 +423,12 @@ def sync_consent_from_crm(
     crm_consent_status: str,
     brand_id: int,
     source: str = "crm",
-    note: str | None = None,
     *,
+    reason: Any = None,
     channel: str = DEFAULT_CHANNEL,
     purpose: str,
     actor: tuple[str, int | None] | None = None,
-) -> Recipient:
+) -> RecipientSaved:
     """Apply a CRM consent assertion to the local projection and record it in
     the append-only consent-sync log. The CRM is the source of truth; this
     keeps the platform's synced copy current and leaves an audit trail so a
@@ -445,6 +446,7 @@ def sync_consent_from_crm(
         db, recipient.id, brand_id, channel=channel, purpose=purpose
     )
     changed = before != crm_consent_status
+    code, used = reason_from_outside(reason, opted_out=crm_consent_status == "opted_out")
 
     # The assertion is ALWAYS recorded, even when it matches what is already in
     # force. Two reasons, and the first is not an optimisation question:
@@ -468,7 +470,7 @@ def sync_consent_from_crm(
         source=source,
         channel=channel,
         purpose=purpose,
-        note=note,
+        reason=code,
         commit=False,
     )
     _audit_consent(db, actor, recipient.id, brand_id, status=crm_consent_status,
@@ -485,13 +487,13 @@ def sync_consent_from_crm(
             ok=True,
             changes_applied=1 if changed else 0,
             source=source,
-            note=note,
         )
     )
     db.commit()
     db.refresh(recipient)
 
-    return to_recipient(db, recipient, brand_id)
+    return RecipientSaved(**to_recipient(db, recipient, brand_id).model_dump(),
+                          ignored_fields=[] if used else ["reason"])
 
 
 def page_consent_sync_logs(db: Session, params, recipient_id: int | None = None):
@@ -505,7 +507,7 @@ def page_consent_sync_logs(db: Session, params, recipient_id: int | None = None)
                          convert=lambda r: ConsentSyncLog(
                              id=r.id, recipient_id=r.recipient_id, external_id=r.external_id,
                              ok=r.ok, changes_applied=r.changes_applied, source=r.source,
-                             note=r.note, synced_at=r.synced_at))
+                             synced_at=r.synced_at))
 
 
 def detect_consent_drift(db: Session, *, brand_id: int) -> list[ConsentDriftItem]:

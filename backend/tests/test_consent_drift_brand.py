@@ -50,7 +50,6 @@ def events(db):
     def write(recipient_id: int, brand_id: int, status: str, source: str) -> None:
         row = ConsentEventDB(recipient_id=recipient_id, brand_id=brand_id, channel="email",
                              purpose="marketing", status=status, source=source,
-                             note=f"task-307 {uuid.uuid4().hex[:6]}",
                              created_at=base + timedelta(minutes=len(made)))
         db.add(row)
         db.commit()

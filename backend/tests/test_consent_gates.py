@@ -116,7 +116,6 @@ def _make_recipient(db, consent_status, email=None, language=None):
         consent_status,
         ensure_default_brand(db).id,
         source="test",
-        note="test_consent_gates fixture",
         commit=False, purpose="marketing",
     )
     db.flush()
@@ -426,7 +425,6 @@ class TestGateB_ChannelDecidesWhoIsInTheAudience:
             ensure_default_brand(db.session).id,
             source="test",
             channel="push",
-            note="channel-scoping test",
             commit=False, purpose="marketing",
         )
         db.pin(group, recipient)
@@ -615,7 +613,7 @@ class TestConsentEventsAndDrift:
         before = _event_count(db.session, recipient.id)
 
         sync_consent_from_crm(
-            db.session, recipient.external_id, "opted_in", _brand(db.session), note="test", purpose="marketing"
+            db.session, recipient.external_id, "opted_in", _brand(db.session), purpose="marketing"
         )
 
         assert _event_count(db.session, recipient.id) == before + 1, (
@@ -629,7 +627,7 @@ class TestConsentEventsAndDrift:
         recipient = db.recipient("opted_in")
         db.session.commit()
         sync_consent_from_crm(
-            db.session, recipient.external_id, "opted_in", _brand(db.session), note="test", purpose="marketing"
+            db.session, recipient.external_id, "opted_in", _brand(db.session), purpose="marketing"
         )
 
         assert _drift_for(db.session, recipient.id) == []
@@ -638,10 +636,10 @@ class TestConsentEventsAndDrift:
         recipient = db.recipient("opted_in")
         db.session.commit()
         sync_consent_from_crm(
-            db.session, recipient.external_id, "opted_in", _brand(db.session), note="test", purpose="marketing"
+            db.session, recipient.external_id, "opted_in", _brand(db.session), purpose="marketing"
         )
 
-        assert suppress_recipient(db.session, recipient.id, _brand(db.session), reason="hard_bounce", purpose="marketing")
+        assert suppress_recipient(db.session, recipient.id, _brand(db.session), event_type="bounce", purpose="marketing")
 
         drift = _drift_for(db.session, recipient.id)
         assert len(drift) == 1, (
@@ -661,23 +659,23 @@ class TestConsentEventsAndDrift:
         recipient = db.recipient("opted_in")
         db.session.commit()
 
-        assert suppress_recipient(db.session, recipient.id, _brand(db.session), reason="hard_bounce", purpose="marketing")
+        assert suppress_recipient(db.session, recipient.id, _brand(db.session), event_type="bounce", purpose="marketing")
         assert not suppress_recipient(
-            db.session, recipient.id, _brand(db.session), reason="hard_bounce", purpose="marketing"
+            db.session, recipient.id, _brand(db.session), event_type="bounce", purpose="marketing"
         ), "a repeat bounce wrote a second opt-out event"
 
     def test_crm_reassertion_clears_drift_and_reopens_the_gate(self, db):
         recipient = db.recipient("opted_in")
         db.session.commit()
         sync_consent_from_crm(
-            db.session, recipient.external_id, "opted_in", _brand(db.session), note="test", purpose="marketing"
+            db.session, recipient.external_id, "opted_in", _brand(db.session), purpose="marketing"
         )
-        suppress_recipient(db.session, recipient.id, _brand(db.session), reason="hard_bounce", purpose="marketing")
+        suppress_recipient(db.session, recipient.id, _brand(db.session), event_type="bounce", purpose="marketing")
         assert _drift_for(db.session, recipient.id)
 
         # The CRM asserts again — the person re-subscribed, say.
         sync_consent_from_crm(
-            db.session, recipient.external_id, "opted_in", _brand(db.session), note="test", purpose="marketing"
+            db.session, recipient.external_id, "opted_in", _brand(db.session), purpose="marketing"
         )
 
         assert _drift_for(db.session, recipient.id) == []
@@ -700,7 +698,7 @@ class TestConsentEventsAndDrift:
         )
         db.session.commit()
 
-        suppress_recipient(db.session, recipient.id, _brand(db.session), reason="hard_bounce", purpose="marketing")
+        suppress_recipient(db.session, recipient.id, _brand(db.session), event_type="bounce", purpose="marketing")
 
         assert not is_consenting(db.session, recipient.id, _brand(db.session), channel="email", purpose="marketing")
         assert is_consenting(db.session, recipient.id, _brand(db.session), channel="push", purpose="marketing"), (
@@ -751,7 +749,6 @@ class TestSendTimeConsentRevocation:
             "opted_out",
             ensure_default_brand(db.session).id,
             source="test",
-            note="withdrew after the send was planned",
             commit=False, purpose="marketing",
         )
         db.session.commit()
@@ -782,7 +779,7 @@ class TestSendTimeConsentRevocation:
         recipient = db.recipient("opted_in")
         send_instance, _ = db.send_to(recipient)
         record_consent(db.session, recipient.id, "opted_out", ensure_default_brand(db.session).id,
-                       source="test", note="withdrew", commit=False, purpose="marketing")
+                       source="test", commit=False, purpose="marketing")
         db.session.commit()
         send_send_instance(db.session, send_instance.id, brand_id=send_instance.brand_id)
         assert handed == []

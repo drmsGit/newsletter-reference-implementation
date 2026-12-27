@@ -1781,13 +1781,13 @@ class TestTheRecipientPageShowsEveryChannelsConsent:
         brand = auth.ensure_default_brand(db)
         recipient = self._recipient(db)
         record_consent(db, recipient.id, "opted_in", brand.id,
-                       channel="email", source="form", note="signup form", purpose="marketing")
+                       channel="email", source="form", purpose="marketing")
         record_consent(db, recipient.id, "opted_out", brand.id,
-                       channel="email", source="provider", note="complaint reported", purpose="marketing")
+                       channel="email", source="provider", reason="complained", purpose="marketing")
         client, user = self._admin_client(db)
         try:
             page = client.get(f"/ui/recipients/{recipient.id}")
-            assert "complaint reported" in page.text and "signup form" in page.text, (
+            assert "complained" in page.text and ">form<" in page.text, (
                 "the earlier event vanished — showing only the latest turns an "
                 "append-only record into a mutable field"
             )

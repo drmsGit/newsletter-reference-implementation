@@ -70,7 +70,14 @@ class ConsentEventDB(Base):
     status = Column(String(50), nullable=False)
     # Where this came from: crm | provider | form | import | manual.
     source = Column(String(100), nullable=False)
-    note = Column(String, nullable=True)
+    # Why, on an opt-out only: a code from `reasons.OPT_OUT_REASONS`, never free
+    # text, so the row can stay as proof after an erasure (ADR-163 addendum
+    # 2026-12-25). None on older rows and where nobody said.
+    reason = Column(String(30), nullable=True)
+    # What a push visitor accepted, by the website's own version name, and when
+    # (ADR-205 point 7). Part of the proof of consent.
+    wording = Column(String(200), nullable=True)
+    wording_accepted_at = Column(DateTime(timezone=True), nullable=True)
     # The delivery this came through, when it came through one: a send's
     # unsubscribe link, or a provider's bounce or complaint (ADR-196 point 6).
     # It is what lets a send count its unsubscribes. Rows written before
@@ -180,7 +187,6 @@ class ConsentSyncLogDB(Base):
     ok = Column(Boolean, nullable=False, default=True, server_default=text("true"))
     changes_applied = Column(Integer, nullable=False, default=0, server_default=text("0"))
     source = Column(String(100), nullable=False, default="crm")
-    note = Column(String, nullable=True)
     synced_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 

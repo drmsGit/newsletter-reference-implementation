@@ -24,8 +24,8 @@ What a subscription writes:
   - a (brand, push, marketing) opt-in, source `web_push`, only when the latest
     push consent for the brand is not already a grant: a second device is a
     new address, not a new consent. The proof is the event's time, the audit
-    row's actor (the integration) and, in the note, the soft-ask wording the
-    visitor accepted and when. No IP address (ADR-203 point 10).
+    row's actor (the integration) and, in `wording` and
+    `wording_accepted_at`, the soft ask the visitor accepted and when. No IP address (ADR-203 point 10).
   - **after an opt-out, only when the visitor said yes later than it**
     (`accepted_at`; ADR-205 addendum 2026-12-26, task-447). A website repeats a
     subscription when a reply is lost or the browser's keys change, and a
@@ -205,10 +205,9 @@ def subscribe(
     record = status != CONSENTING_STATUS and _is_fresh_opt_in(db, person.id, brand_id, accepted_at)
     if record:
         status = CONSENTING_STATUS
-        when = f" at {accepted_at.astimezone(timezone.utc).isoformat()}" if accepted_at else ""
         record_consent(
             db, person.id, status, brand_id, source=SOURCE, channel=CHANNEL, purpose=PURPOSE,
-            note=f"web push subscription; soft ask accepted{when}: {consent_wording}", commit=False,
+            wording=consent_wording, wording_accepted_at=accepted_at, commit=False,
         )
         _audit_consent(db, actor, person.id, brand_id, status=status, channel=CHANNEL,
                        purpose=PURPOSE, source=SOURCE)

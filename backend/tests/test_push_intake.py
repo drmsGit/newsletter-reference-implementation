@@ -98,7 +98,8 @@ def test_a_subscription_becomes_a_push_address_with_its_opt_in(db):
     [event] = _push_events(db, person)
     assert (event.status, event.purpose, event.source) == ("opted_in", "marketing", "web_push")
     assert event.brand_id == ensure_default_brand(db).id
-    assert "2026-12-v1" in event.note, "the soft-ask wording is the consent proof"
+    assert (event.wording, event.wording_accepted_at) == ("2026-12-v1", None), "the soft-ask wording is the consent proof"
+    assert event.reason is None
     audit = db.query(AuditLogDB).filter_by(subject_type="recipient", subject_id=person.id).all()
     assert [a.actor_type for a in audit] == ["integration"], "the audit row names the integration"
 
@@ -191,8 +192,8 @@ def test_a_yes_later_than_the_unsubscribe_opts_in_again_and_keeps_its_time(db):
         response = _subscribe(headers, external_id=person.external_id, accepted_at=accepted.isoformat())
     assert (response.json()["consent_recorded"], response.json()["consent_status"]) == (True, "opted_in")
     assert _statuses(db, person) == ["opted_out", "opted_in"]
-    note = max(_push_events(db, person), key=lambda e: e.id).note
-    assert accepted.astimezone(timezone.utc).isoformat() in note and "2026-12-v1" in note
+    event = max(_push_events(db, person), key=lambda e: e.id)
+    assert (event.wording, event.wording_accepted_at) == ("2026-12-v1", accepted)
 
 
 @pytest.mark.parametrize("offset", [timedelta(0), None], ids=["the same moment", "no time sent"])

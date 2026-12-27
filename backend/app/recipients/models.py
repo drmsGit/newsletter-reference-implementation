@@ -2,7 +2,9 @@ from datetime import datetime
 from enum import Enum
 from typing import Annotated, Any
 
-from pydantic import AwareDatetime, BaseModel, Field, WithJsonSchema
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, WithJsonSchema
+
+from app.recipients.reasons import OPT_OUT_REASONS
 
 
 class Gender(str, Enum):
@@ -20,6 +22,8 @@ class Gender(str, Enum):
 # it, so `clean_personal_fields` sorts out what cannot be used (task-446).
 _AnyGender = Annotated[Any, WithJsonSchema(
     {"anyOf": [{"type": "string", "enum": [g.value for g in Gender]}, {"type": "null"}]})]
+_AnyReason = Annotated[Any, WithJsonSchema(
+    {"anyOf": [{"type": "string", "enum": list(OPT_OUT_REASONS)}, {"type": "null"}]})]
 _AnyName = Annotated[Any, WithJsonSchema({"anyOf": [{"type": "string", "maxLength": 255}, {"type": "null"}]})]
 
 
@@ -156,7 +160,13 @@ class ConsentSyncRequest(BaseModel):
     source: str = "crm"
     channel: str = "email"
     purpose: str
-    note: str | None = None
+    #: Why, on an opt-out: one of the fixed codes, no free text (ADR-163
+    #: addendum 2026-12-25). An unknown one never stops the opt-out: it is
+    #: stored as `other` and named in the answer's `ignored_fields` (task-246).
+    reason: _AnyReason = None
+
+    # A field this call does not have is not refused either, and is named.
+    model_config = ConfigDict(extra="allow")
 
 
 class ConsentSyncLog(BaseModel):
@@ -170,7 +180,6 @@ class ConsentSyncLog(BaseModel):
     ok: bool
     changes_applied: int
     source: str
-    note: str | None = None
     synced_at: datetime
 
 

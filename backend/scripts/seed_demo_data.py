@@ -252,7 +252,6 @@ def seed(extended: bool = False):
                     purpose="marketing",
                     status="opted_in",
                     source="seed",
-                    note="seed_demo_data.py",
                 )
             )
             db.add(
@@ -550,8 +549,7 @@ def _seed_extras(db, recipients, cat, slots) -> None:
                               content_record_id=push_rec.id, brand_id=BRAND_ID)
     for i, r in enumerate(recipients[:15], start=1):
         db.add(ConsentEventDB(recipient_id=r.id, brand_id=BRAND_ID, channel="push",
-                              purpose="marketing", status="opted_in", source="seed",
-                              note="seed_demo_data.py (extended)"))
+                              purpose="marketing", status="opted_in", source="seed"))
         db.add(AddressabilityDB(recipient_id=r.id, channel="push",
                                 value={"token": f"demo-token-{i:03d}", "platform": "apns"},
                                 status="active", is_primary=True))
@@ -605,8 +603,7 @@ def _seed_extras(db, recipients, cat, slots) -> None:
     ])
     for r in recipients[:20]:
         db.add(ConsentEventDB(recipient_id=r.id, brand_id=brand_b.id, channel="email",
-                              purpose="marketing", status="opted_in", source="seed",
-                              note="seed_demo_data.py (extended)"))
+                              purpose="marketing", status="opted_in", source="seed"))
     db.commit()
 
 

@@ -96,21 +96,21 @@ def create_readers(db: Session, *, outdoor_id: int, touren_id: int, category_ids
         if i % 25 != 0:
             db.add(ConsentEventDB(recipient_id=reader.id, brand_id=outdoor_id, channel="email",
                                   purpose="marketing", status="opted_in", source="demo",
-                                  note="Grathaus demo (task-71)", created_at=consented))
+                                  created_at=consented))
             if i % OPTED_OUT_EVERY == OPTED_OUT_AT:
                 db.add(ConsentEventDB(recipient_id=reader.id, brand_id=outdoor_id, channel="email",
                                       purpose="marketing", status="opted_out", source="demo",
-                                      note="Grathaus demo: opted out after joining (task-404)",
+                                      reason="unsubscribed",
                                       created_at=CONSENTED_BY + timedelta(days=1 + i % 40)))
         if i % 3 == 0:
             db.add(ConsentEventDB(recipient_id=reader.id, brand_id=touren_id, channel="email",
                                   purpose="marketing", status="opted_in", source="demo",
-                                  note="Grathaus demo (task-71)", created_at=consented))
+                                  created_at=consented))
         # The app users among them: push consent and a device.
         if i % 4 == 0:
             db.add(ConsentEventDB(recipient_id=reader.id, brand_id=outdoor_id, channel="push",
                                   purpose="marketing", status="opted_in", source="demo",
-                                  note="Grathaus demo (task-71)", created_at=consented))
+                                  created_at=consented))
             db.add(AddressabilityDB(recipient_id=reader.id, channel="push", status="active", is_primary=True,
                                     value={"token": f"grathaus-device-{i:04d}",
                                            "platform": "apns" if i % 8 == 0 else "fcm"}))

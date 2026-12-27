@@ -76,7 +76,7 @@ def world(db, default_brand, foreign_brand):
     def person(name, brand_id):
         r = RecipientDB(external_id=f"{TAG}-{name}", status="active", language=f"{TAG}-de")
         db.add(r); db.flush()
-        record_consent(db, r.id, "opted_in", brand_id, channel="email", source="test", note="eng", commit=False,
+        record_consent(db, r.id, "opted_in", brand_id, channel="email", source="test", commit=False,
                        purpose="marketing")
         made["recipients"].append(r.id)
         people[name] = r
@@ -103,7 +103,7 @@ def world(db, default_brand, foreign_brand):
     execution(person("eve", b), s2, "failed")
     execution(person("gus", b), s1, "sent", 5)
     fred = person("fred", foreign_brand.id)
-    record_consent(db, fred.id, "opted_in", b, channel="email", source="test", note="eng", commit=False,
+    record_consent(db, fred.id, "opted_in", b, channel="email", source="test", commit=False,
                    purpose="marketing")
     execution(fred, foreign, "sent", 3)
     hank = person("hank", b)

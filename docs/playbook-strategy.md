@@ -963,6 +963,8 @@ Preparing the own domain for sending may happen at any time and does not start t
 
 **For legal review before real people's data is used:** the reason codes and the consent note, the 24 months, how long unsubscribe links must keep working, and open tracking.
 
+**Update, 2026-12-27, on item 3:** if a CRM sends an opt-out with a reason that is not on the list, the opt-out still counts. The reason becomes `other`, the text is kept nowhere, and the CRM is told. [[ADR-163 — Per-Channel Consent and Addressability]], addendum 2026-12-27.
+
 **Still open:** what n8n must do (task-119). A website signup and the CRM consent sync are in. n8n may not be needed at first, because a tool of the user's own, not in this repository yet, lists a subscriber's next emails and lets them skip or move one.
 
 ### 2026-12-26 — What the round of open decisions had left over

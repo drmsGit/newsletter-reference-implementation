@@ -88,7 +88,7 @@ def _opt_out(db: Session, recipient_id: int, brand_id: int, channel: str, execut
     if latest_consent_status(db, recipient_id, brand_id, channel=channel, purpose=MARKETING) == OPTED_OUT:
         return False
     record_consent(db, recipient_id, OPTED_OUT, brand_id, source=SOURCE, channel=channel,
-                   purpose=MARKETING, commit=False, delivery_execution_id=execution_id)
+                   purpose=MARKETING, reason="unsubscribed", commit=False, delivery_execution_id=execution_id)
     return True
 
 

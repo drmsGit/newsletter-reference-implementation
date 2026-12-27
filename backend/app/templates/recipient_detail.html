@@ -106,7 +106,7 @@
         {% if consent_history %}
         <table class="table table-sm table-striped">
             <thead>
-                <tr><th>When</th><th>Brand</th><th>Channel</th><th>Purpose</th><th>State</th><th>Source</th><th>Note</th></tr>
+                <tr><th>When</th><th>Brand</th><th>Channel</th><th>Purpose</th><th>State</th><th>Source</th><th>Reason</th></tr>
             </thead>
             <tbody>
                 {% for event in consent_history %}
@@ -117,7 +117,7 @@
                     <td>{{ event.purpose }}</td>
                     <td>{{ event.status }}</td>
                     <td class="text-muted small">{{ event.source }}</td>
-                    <td class="text-muted small">{{ event.note or "" }}</td>
+                    <td class="text-muted small">{{ event.reason or "" }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

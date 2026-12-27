@@ -47,7 +47,7 @@ def world(db, default_brand, foreign_brand):
                         language=L if name != "pinned" else "xx")
         db.add(r); db.flush()
         record_consent(db, r.id, consent, default_brand.id, channel="email", source="test",
-                       note="mem", commit=False, purpose="marketing")
+                       commit=False, purpose="marketing")
         people[name] = r
     groups = {}
     for key, brand in (("A", default_brand.id), ("B", default_brand.id), ("C", default_brand.id),

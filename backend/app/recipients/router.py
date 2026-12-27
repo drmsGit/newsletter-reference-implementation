@@ -226,7 +226,7 @@ def get_vapid_public_key(brand_id: int = Depends(working_brand)):
     return VapidPublicKey(public_key=key)
 
 
-@router.post("/{external_id}/consent", response_model=Recipient)
+@router.post("/{external_id}/consent", response_model=RecipientSaved)
 def sync_recipient_consent(
     request: Request,
     external_id: str,
@@ -250,6 +250,9 @@ def sync_recipient_consent(
     reading the header would quietly overwrite what the CRM actually asserted.
     Keeping both is redundancy on purpose: it is what makes the disagreement
     visible.
+
+    An opt-out may carry a `reason`, a code from a fixed list. An unknown one
+    never stops it: it is stored as `other`, and `ignored_fields` names it.
     """
     if payload.brand_id != brand_id:
         raise HTTPException(
@@ -261,7 +264,7 @@ def sync_recipient_consent(
             ),
         )
     try:
-        return sync_consent_from_crm(
+        saved = sync_consent_from_crm(
             db=db,
             external_id=external_id,
             crm_consent_status=payload.consent_status.value,
@@ -269,9 +272,11 @@ def sync_recipient_consent(
             source=payload.source,
             channel=payload.channel,
             purpose=payload.purpose,
-            note=payload.note,
+            reason=payload.reason,
             actor=actor_of(request),     # who asserted it (task-340)
         )
+        saved.ignored_fields += [name for name, value in (payload.model_extra or {}).items() if value is not None]
+        return saved
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error))
 

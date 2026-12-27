@@ -53,7 +53,7 @@ def world(db, default_brand):
     for name, signals in (("anna", {nature: 6.0}), ("ben", {wellness: 4.0}), ("cleo", {nature: 2.0, wellness: 2.0})):
         r = RecipientDB(external_id=f"{TAG}-{name}", status="active", language=f"{TAG}-de")
         db.add(r); db.flush()
-        record_consent(db, r.id, "opted_in", b, channel="email", source="test", note="ac", commit=False,
+        record_consent(db, r.id, "opted_in", b, channel="email", source="test", commit=False,
                        purpose="marketing")
         for category, weight in signals.items():
             db.add(SignalContributionDB(recipient_id=r.id, category_id=category.id, contribution_type="manual",

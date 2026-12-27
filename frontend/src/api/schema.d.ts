@@ -1906,6 +1906,9 @@ export interface paths {
          *     reading the header would quietly overwrite what the CRM actually asserted.
          *     Keeping both is redundancy on purpose: it is what makes the disagreement
          *     visible.
+         *
+         *     An opt-out may carry a `reason`, a code from a fixed list. An unknown one
+         *     never stops it: it is stored as `other`, and `ignored_fields` names it.
          */
         post: operations["sync_recipient_consent_recipients__external_id__consent_post"];
         delete?: never;
@@ -4694,8 +4697,6 @@ export interface components {
             changes_applied: number;
             /** Source */
             source: string;
-            /** Note */
-            note?: string | null;
             /**
              * Synced At
              * Format: date-time
@@ -4740,8 +4741,10 @@ export interface components {
             channel: string;
             /** Purpose */
             purpose: string;
-            /** Note */
-            note?: string | null;
+            /** Reason */
+            reason?: ("unsubscribed" | "bounced" | "complained" | "source_block" | "fatigue" | "cycle" | "paused_by_person" | "manual" | "other") | null;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ContentAssignment
@@ -12236,7 +12239,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Recipient"];
+                    "application/json": components["schemas"]["RecipientSaved"];
                 };
             };
             /** @description Validation Error */

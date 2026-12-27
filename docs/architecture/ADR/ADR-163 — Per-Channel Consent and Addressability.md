@@ -271,6 +271,30 @@ Decided by the user on 2026-12-26 (task-127), with [[ADR-213 — Large Sends Run
 
 Nothing in the Decision section changes. This makes the code do what point 7 says.
 
+## Addendum 2026-12-27 — the reason code and the push wording are built (task-246)
+
+Point 1 of the 2026-12-25 addendum is built. The user decided point 1 below on 2026-12-27 and approved the rest with it. The rest is the final-design pass that addendum left open. The list of codes is in `backend/app/recipients/reasons.py`, and pauses will use the same list later (task-437).
+
+**1. An unknown reason never stops an opt-out.** The CRM sync stores it as `other`, keeps the text nowhere, and names `reason` in the answer's `ignored_fields`, as task-446 does for other unusable fields. Refusing the request was not chosen, because the person would stay opted in until somebody corrects the code.
+
+**2. Only an opt-out has a reason.** An opt-in sent with one is saved without it, and the answer names it. The Notes of [[ADR-208 — A Pause Is an Event on the Person, With a Reason Code]] left open which code a consent grant carries. For consent events the answer is none.
+
+**3. The platform sets its own codes.** An unsubscribe link writes `unsubscribed`. Provider feedback writes `bounced` or `complained`. A provider event the list does not know becomes `other` and still opts the person out.
+
+**4. The accepted push wording has two fields of its own on the consent event.** `wording` is the website's name for the version, and `wording_accepted_at` is when the visitor accepted it ([[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]] point 7).
+
+**5. A second copy of the free text is gone too.** The CRM sync also wrote the note into `consent_sync_logs`, and the API returned it. The 2026-12-25 addendum did not mention this. The field is removed from the table and from the API.
+
+**6. Notes already stored are converted or deleted for good.** Migration 0058 carries over the push wording and its time, turns provider notes into codes, and gives opt-outs from an unsubscribe link `unsubscribed`. It deletes every other text. `create_recipient`, the seed and the demo no longer write internal texts.
+
+**7. Still open.**
+
+- **Legal review** of the list before real people's data is used, as before.
+- **`source` in the CRM sync is free text.** A caller could send `provider`, which is read as a provider suppression ([[ADR-195 — A Transactional Send Skips the Opt-In Check, Never Provider Suppression]]). This is recorded on task-246 and not solved here.
+- **Removing `crm_ahead`** (point 2 of the 2026-12-25 addendum) belongs to task-314 or its follow-up, not to this work.
+
+Nothing in the Decision section changes.
+
 ## Related ADRs
 
 ### Depends On

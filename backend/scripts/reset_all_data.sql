@@ -124,8 +124,8 @@ INSERT INTO recipients (external_id, language, attributes, first_name, last_name
 -- send) works out of the box. source='seed' rather than 'crm': claiming a CRM
 -- asserted this would put fabricated evidence in the table whose job is to
 -- prove consent, and it would give drift detection a baseline nobody stated.
-INSERT INTO consent_events (recipient_id, channel, purpose, status, source, note)
-SELECT r.id, 'email', 'marketing', 'opted_in', 'seed', 'reset_all_data.sql'
+INSERT INTO consent_events (recipient_id, channel, purpose, status, source)
+SELECT r.id, 'email', 'marketing', 'opted_in', 'seed'
 FROM recipients r
 WHERE r.external_id IN ('r-001', 'r-002', 'r-003');
 

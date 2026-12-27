@@ -234,7 +234,7 @@ def _record_with_effects(db: Session, normalized, event_data: dict) -> ProviderE
                 db,
                 delivery_execution.recipient_id,
                 _brand_of_execution(db, delivery_execution),
-                reason=normalized.event_type,
+                event_type=normalized.event_type,
                 channel=delivery_execution.channel,
                 purpose=delivery_execution.purpose,
                 commit=False,

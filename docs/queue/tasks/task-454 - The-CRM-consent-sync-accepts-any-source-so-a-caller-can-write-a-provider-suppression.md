@@ -1,0 +1,28 @@
+---
+id: TASK-454
+title: >-
+  The CRM consent sync accepts any source, so a caller can write a provider
+  suppression
+status: To Do
+assignee: []
+created_date: '2026-12-27 15:17'
+labels:
+  - backend
+dependencies: []
+type: bug
+ordinal: 105600
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**[Bug, consent]** Found 2026-12-27 while building task-246. ConsentSyncRequest.source (backend/app/recipients/models.py) is free text with the default crm, and sync_consent_from_crm stores it as sent. The platform gives some sources a meaning: provider is read as a bounce or complaint, which also stops transactional mail and cannot be overridden (ADR-195 point 2), and crm is the baseline for drift (ADR-163 addendum 2026-09-12). A caller that sends provider by mistake blocks a person from order mails; one that sends its own name never shows up in drift. It is also a second place for free text, up to 100 characters, in a record that is kept as proof of consent. Found by reading, not reproduced.
+
+Direction, not decided: the route accepts only what a CRM can truthfully say, for example crm, form, import and manual, and treats anything else as crm and names it in ignored_fields, because an opt-out in the same call has to count (task-246). Caller needs only recipients.consent.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A consent sync can no longer write source provider, and an opt-out in the same call still counts
+- [ ] #2 What happens to an unknown source is decided and tested
+<!-- AC:END -->

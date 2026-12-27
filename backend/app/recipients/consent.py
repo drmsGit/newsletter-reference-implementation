@@ -22,10 +22,13 @@ the precise type. ADR-163 point 8 requires the exclusion *reason* to be
 recorded, which this makes possible — the recording itself lands with the
 exclusion stack.
 """
+from datetime import datetime
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.recipients.db_models import AddressabilityDB, ConsentEventDB, RecipientDB
+from app.recipients.reasons import OPT_OUT_REASONS
 
 # The system's only channel and purpose until a second one is built. Named
 # constants rather than literals so the call sites already read correctly when
@@ -89,7 +92,9 @@ def record_consent(
     source: str,
     channel: str = DEFAULT_CHANNEL,
     purpose: str,
-    note: str | None = None,
+    reason: str | None = None,
+    wording: str | None = None,
+    wording_accepted_at: datetime | None = None,
     commit: bool = True,
     delivery_execution_id: int | None = None,
 ) -> ConsentEventDB:
@@ -102,7 +107,13 @@ def record_consent(
 
     `delivery_execution_id` is the delivery it came through, when it came
     through one — so a send can count its unsubscribes (ADR-196 point 6).
+
+    `reason` is a code from the fixed list and belongs to an opt-out only.
+    Anything else is a mistake in our own code: what comes from outside goes
+    through `reasons.reason_from_outside` first, which never refuses.
     """
+    if reason is not None and (reason not in OPT_OUT_REASONS or status != "opted_out"):
+        raise ValueError("a consent reason is a code from the fixed list, on an opt-out")
     event = ConsentEventDB(
         recipient_id=recipient_id,
         brand_id=brand_id,
@@ -110,7 +121,9 @@ def record_consent(
         purpose=purpose,
         status=status,
         source=source,
-        note=note,
+        reason=reason,
+        wording=wording,
+        wording_accepted_at=wording_accepted_at,
         delivery_execution_id=delivery_execution_id,
     )
     db.add(event)
@@ -288,7 +301,7 @@ def consent_grid(
                 "consenting": bool(event and event.status == CONSENTING_STATUS),
                 "source": event.source if event else None,
                 "recorded_at": event.created_at if event else None,
-                "note": event.note if event else None,
+                "reason": event.reason if event else None,
             })
     return grid
 

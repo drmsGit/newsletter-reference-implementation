@@ -3,10 +3,11 @@ id: TASK-246
 title: >-
   A consent event's free-text note has no defined content, and one path accepts
   anything a CRM sends
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-10-03T09:47:00Z'
-updated_date: '2026-12-25T16:44:18Z'
+updated_date: '2026-12-27 15:17'
 labels:
   - backend
 milestone: m-1
@@ -36,10 +37,22 @@ Related: task-136 (retention and erasure), task-225 (override reason as a code),
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 What a consent note may contain is decided and recorded (ADR or ADR-163/154 addendum via the adr-author agent)
-- [ ] #2 The CRM sync input enforces that decision
+- [x] #2 The CRM sync input enforces that decision
 - [x] #3 Whether and how notes are minimised on erasure is stated for task-136
-- [ ] #4 The wording version a push visitor accepted is kept in a field of its own, and existing values are carried over
+- [x] #4 The wording version a push visitor accepted is kept in a field of its own, and existing values are carried over
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Proposed 2026-12-27, waiting for the user's yes.
+1. consent_events: note becomes reason (one of the ADR-208 codes, only on an opt-out), and a new wording field keeps the soft-ask version a push visitor accepted, plus the time they accepted it.
+2. Each writer sets its code: a hard bounce is bounced, a complaint is complained, the unsubscribe link is unsubscribed; an opt-in has none. create_recipient, the seed and the demo write no text any more.
+3. The CRM sync takes reason instead of note. An unknown one never blocks the consent: it is stored as other and named in the answer (open question to the user).
+4. consent_sync_logs holds a second copy of the same free text: the field goes, from the table and from the API.
+5. Migration 0058: carries the push wording and time over, turns provider notes into codes, drops all other text.
+6. Not touched: pauses (task-437), the screens. Governing: ADR-163 addendum 2026-12-25, ADR-208 point 3, ADR-205 point 7, ADR-154 point 6.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -51,4 +64,14 @@ Related: task-136 (retention and erasure), task-225 (override reason as a code),
 2026-12-25, decided by the user: the note becomes a short reason code from the fixed list in ADR-208, and no free text (ADR-163 addendum 2026-12-25). Provisional until legal review. For task-136 and erasure: a code carries nothing personal, so it can stay in the minimised consent proof (ADR-154 point 6). What is left is the build, AC #2. Open for the final-design pass: notes already stored, and the internal notes create_recipient and the seed write. Shares its list with task-437.
 
 2026-12-25, found while checking the records: backend/app/recipients/push.py stores the accepted soft-ask wording version only in this note, and ADR-205 requires keeping it. It has to move before the note is restricted, or the proof of push consent is lost.
+
+2026-12-27, final-design pass, by reading: the description misses a second copy. sync_consent_from_crm writes the same note into consent_sync_logs (backend/app/recipients/service.py), and GET /recipients/consent/sync-log returns it. Also seen and not part of this task: ConsentSyncRequest.source is free text too, and nothing stops a caller from sending source=provider, which the platform reads as a provider suppression (ADR-195).
+
+2026-12-27, built with the user's yes: an unknown reason is stored as other and never stops an opt-out. The fields are reason, wording and wording_accepted_at; note is gone from consent_events and consent_sync_logs (migration 0058, which deletes all other text for good). An old note field in a CRM call is ignored and named in the answer. The source finding is its own task now. Tried on a throwaway copy of the development database; not applied to the real one.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A consent event carries a code from ADR-208's list and no free text, only on opt-outs. The push wording and its time have fields of their own, carried over from the old notes. Recorded in ADR-163's addendum of 2026-12-27. Verified: full suite in six parts and in one database, client tests, eleven of twelve deliberate breaks caught and the twelfth without effect, migrations tried on a copy of the development database.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -194,7 +194,7 @@ def world(db, default_brand):
     people = {name: _recipient(db, name) for name in ("none", "crm_out", "bounced", "opted_in")}
     record_consent(db, people["crm_out"].id, "opted_out", brand.id, source="crm", purpose=MARKETING)
     record_consent(db, people["bounced"].id, "opted_out", brand.id, source="provider", purpose=MARKETING,
-                   note="hard_bounce")
+                   reason="bounced")
     record_consent(db, people["opted_in"].id, "opted_in", brand.id, source="crm", purpose=MARKETING)
     group = create_group(db, f"Buyers {uuid.uuid4().hex[:6]}", brand_id=brand.id)
     for person in people.values():
@@ -253,7 +253,7 @@ def test_the_send_goes_out_without_unsubscribe_and_excludes_a_later_bounce(db, w
     send = _plan(db, world)
     people = world["people"]
     # Bounced after planning: the send-time stack must still catch it.
-    suppress_recipient(db, people["none"].id, world["brand"].id, reason="hard_bounce",
+    suppress_recipient(db, people["none"].id, world["brand"].id, event_type="bounce",
                        purpose=TRANSACTIONAL)
     sent = []
     original = mock_module.MockProvider.send
@@ -316,7 +316,7 @@ def test_a_bounce_on_a_receipt_also_stops_newsletters(db, world):
     from app.recipients.service import suppress_recipient
 
     person = world["people"]["opted_in"]
-    suppress_recipient(db, person.id, world["brand"].id, reason="hard_bounce", purpose=TRANSACTIONAL)
+    suppress_recipient(db, person.id, world["brand"].id, event_type="bounce", purpose=TRANSACTIONAL)
     world["variant"].brand_profile_id = profiles.default_profile(db, world["brand"].id).id
     db.commit()
     with pytest.raises(ValueError, match="0 consenting"):
@@ -329,13 +329,13 @@ def test_a_complaint_after_an_unsubscribe_is_still_recorded(db, world):
     from app.recipients.service import suppress_recipient
 
     person = world["people"]["crm_out"]          # already opted out of marketing, by the CRM
-    suppress_recipient(db, person.id, world["brand"].id, reason="complaint", purpose=MARKETING)
+    suppress_recipient(db, person.id, world["brand"].id, event_type="complaint", purpose=MARKETING)
     provider_events = (db.query(ConsentEventDB)
                        .filter(ConsentEventDB.recipient_id == person.id, ConsentEventDB.source == "provider")
                        .count())
     assert provider_events == 1
     # And a second report for the same cell adds nothing.
-    suppress_recipient(db, person.id, world["brand"].id, reason="complaint", purpose=MARKETING)
+    suppress_recipient(db, person.id, world["brand"].id, event_type="complaint", purpose=MARKETING)
     assert (db.query(ConsentEventDB)
             .filter(ConsentEventDB.recipient_id == person.id, ConsentEventDB.source == "provider")
             .count()) == 1

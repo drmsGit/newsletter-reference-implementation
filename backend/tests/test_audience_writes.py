@@ -64,7 +64,7 @@ def world(db, default_brand):
     for name, consent in (("anna", "opted_in"), ("ben", "opted_in"), ("cleo", "opted_out")):
         r = RecipientDB(external_id=f"{TAG}-{name}", status="active", language=f"{TAG}-de")
         db.add(r); db.flush()
-        record_consent(db, r.id, consent, b, channel="email", source="test", note="aw", commit=False,
+        record_consent(db, r.id, consent, b, channel="email", source="test", commit=False,
                        purpose="marketing")
         db.add(AddressabilityDB(recipient_id=r.id, channel="email", value={"email": f"{name}.{TAG}@example.invalid"},
                                 status="active", is_primary=True))

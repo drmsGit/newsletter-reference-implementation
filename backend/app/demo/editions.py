@@ -218,7 +218,7 @@ def send_and_date(db: Session, edition: Edition, variant, *, brand_id: int, cate
             # (app/providers/service.py): the same call, scoped to this
             # delivery's brand, channel and purpose, dated at the bounce, so
             # the reader is out of every later edition (task-404).
-            suppress_recipient(db, execution.recipient_id, brand_id, reason="bounce",
+            suppress_recipient(db, execution.recipient_id, brand_id, event_type="bounce",
                                channel=execution.channel, purpose=execution.purpose,
                                delivery_execution_id=execution.id)
             db.query(ConsentEventDB).filter(ConsentEventDB.delivery_execution_id == execution.id,
@@ -253,7 +253,7 @@ def send_and_date(db: Session, edition: Edition, variant, *, brand_id: int, cate
         # One reader of the family edition leaves, through this delivery (ADR-196 point 6).
         if edition.key == "familienherbst" and unsubscribed is None and len(events) == 1:
             consent = record_consent(db, execution.recipient_id, "opted_out", brand_id, source="unsubscribe",
-                                     channel="email", purpose="marketing", note="Grathaus demo (task-71)",
+                                     channel="email", purpose="marketing", reason="unsubscribed",
                                      delivery_execution_id=execution.id)
             consent.created_at = opened_at + timedelta(minutes=2)
             db.commit()

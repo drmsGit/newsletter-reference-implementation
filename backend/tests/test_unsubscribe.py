@@ -108,6 +108,8 @@ class TestThePage:
         record_consent(db, person.id, "opted_in", foreign_brand.id, source="test", channel="email", purpose=MARKETING)
         response = api.post(f"/unsubscribe/{execution.unsubscribe_token}", data={"scope": "brand"})
         assert response.status_code == 200 and "unsubscribed" in response.text
+        [event] = db.query(ConsentEventDB).filter_by(recipient_id=person.id, status="opted_out").all()
+        assert (event.source, event.reason) == ("unsubscribe", "unsubscribed")
         assert _status(db, person.id, world["brand"].id) == "opted_out"
         assert _status(db, person.id, foreign_brand.id) == "opted_in", "another brand was opted out too"
 
