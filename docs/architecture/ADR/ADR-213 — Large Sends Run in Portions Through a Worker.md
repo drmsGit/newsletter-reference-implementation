@@ -380,6 +380,58 @@ Prompted by the build of the rest of point 1: a send shows how far it is and how
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-27 — the highest speed and the starting limit (task-127.6)
+
+Prompted by the build of the highest speed in point 9, and by a decision of the user on 2026-12-27 about the limit of 1000 people. That decision changes one sentence of the Decision.
+
+**The starting limit: this changes the Decision**
+
+- **A new installation keeps the limit of 1000 people per send.** The Decision says that this number is a working default and "not the one to ship". That no longer holds.
+- **The user's reason:** at the start a company connects its CRM and runs tests. That is the most critical moment for mailing the full database by mistake.
+- **Settings says so,** with a notice, until an administrator has saved a limit. Any size counts, 1000 too.
+- **A send over the limit carries the same explanation:** when planning is refused, on the send screen, and when the audience grew before the worker began.
+- **Each company still sets its own limit,** once it trusts its setup.
+
+**The highest speed**
+
+- **It is one setting for the whole company, in mails per hour.** It is empty by default: then only the provider's own limit applies.
+- **It is at least 60, one mail a minute.** Slower, a running send would look to the alerts like one that stands still.
+- **All sends and all workers share it,** through one row in the new table `send_pace` (migration 0056). The row says when mails were last handed over, and how many.
+- **A worker locks that row before each call.** If those mails' share of the time has passed at the speed set now, it takes its turn. Otherwise it waits. The database's clock counts.
+- **A changed setting counts at once,** for a waiting worker too.
+- **A crash holds nobody up.** At most the turn that worker had taken is lost.
+
+**While a worker waits for its turn**
+
+- **Nobody is marked "sending",** so waiting makes nobody "uncertain".
+- **A person's stop ends the waiting,** and so does a worker being asked to stop.
+
+**What the speed promises**
+
+- **In any stretch of time, at most the speed's share plus one call.**
+- **Not counted again:** a repeat of the same call after an unclear or "too fast" answer, and a batch the provider refused that is then sent one by one.
+- **Each address counts** on a channel where one person has several.
+- **Test mails and system mails do not count.**
+
+**Smaller steps at a low speed**
+
+- **Mails go out in about ten calls a minute at a low speed.** 100 mails a minute go out as 10 every six seconds. Below ten mails a minute it is one mail per call.
+- **A worker hands its portion back after a minute,** and the rest of it is taken anew. Consent is checked when a portion is taken, and sends take turns by portion, so an opt-out counts and a small send gets its turn within about a minute, also when the speed is lowered while a send runs. The last call of that minute may still wait for its turn.
+- **This is what gives a person time to stop a send to a small list,** as the addendum on stopping and continuing expected.
+
+**What the screens show**
+
+- **The send screen says before the start about how long the send takes** at that speed.
+- **The progress says about how much time is left.** This was "not built" in the addendum on progress and outcome.
+- **It takes longer when other sends run at the same time,** because they share the speed.
+
+**Not built**
+
+- **A speed for a single send,** as decided in the Notes.
+- **A speed per channel or per provider.**
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

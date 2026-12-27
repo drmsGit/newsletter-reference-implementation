@@ -803,6 +803,13 @@ export function useSaveSendCap() {
   )
 }
 
+/** The highest speed of all sends together, or null for none (task-127.6). */
+export function useSaveSendSpeed() {
+  return useSettingsWrite((mailsPerHour: number | null) =>
+    read(api.PUT('/settings/send-speed', { body: { mails_per_hour: mailsPerHour } })),
+  )
+}
+
 /** How long a sign-in lasts (task-342): within 1-72 hours and 5-480 minutes. */
 export function useSaveSessionLengths() {
   return useSettingsWrite((lengths: { absolute_hours: number; idle_minutes: number }) =>

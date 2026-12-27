@@ -6,7 +6,8 @@ many worker processes as a company wants (`app/send_worker.py`):
 1. **Resolve.** One worker works out the audience, slice by slice, and checks
    its size again: over a limit, nobody is mailed.
 2. **Portions.** The people are split into portions of `SEND_PORTION`. Workers
-   take turns between the sends that are running, a portion of each.
+   take turns between the sends that are running, a portion of each. At a low
+   highest speed a worker hands its portion back after a minute (`pace.py`).
 3. **Finish.** Whoever finds nothing left to do counts the outcome.
 
 **Who has what is a PostgreSQL advisory lock, held by the worker's connection.**
@@ -27,7 +28,7 @@ from sqlalchemy.orm import Session
 from app import group_lookups
 from app.delivery import service
 from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB, SendPortionDB
-from app.delivery.service import QUEUED, STOPPED, STOPPING, UNCERTAIN, SendStopped, Stopping
+from app.delivery.service import QUEUED, STOPPED, STOPPING, UNCERTAIN, SendStopped, Stopping, TurnOver
 from app.modules.registry import checked_once_per_group
 
 logger = logging.getLogger(__name__)
@@ -231,6 +232,8 @@ class Worker:
         except Stopping:
             self._end_portion(portion_id, OPEN)
             raise
+        except TurnOver:
+            self._end_portion(portion_id, OPEN)
         except SendStopped:
             pass        # `end_stop` closes the portion, once nobody has any
         except Exception as error:
@@ -309,7 +312,7 @@ class Worker:
     def _resolve(self, send) -> None:
         """Who is mailed, counted before the first mail, and the portions. Safe
         to begin again: a worker that died here left no portion."""
-        from app.settings.service import get_max_send_recipients
+        from app.settings.service import get_max_send_recipients, starting_limit_note
 
         db = self.db
         size = service.reconcile_executions_to_audience(db, send)
@@ -318,8 +321,9 @@ class Worker:
         if size is not None:
             cap = get_max_send_recipients(db)
             if size > cap:
+                note = starting_limit_note(db)
                 self._finish(send, "failed", nobody=f"Nobody was mailed: the audience has {size} people now, "
-                                                    f"over the limit of {cap}.")
+                                                    f"over the limit of {cap}." + (f" {note}" if note else ""))
                 return
         # What an integration may send without a person. A scheduler's call does
         # not count (task-127.5), so this is where it is asked. 0 means never,

@@ -30,6 +30,8 @@ them. Generic key → JSON value, so a new setting needs no migration.
 **Service functions** (`settings/service.py`):
 - `get_config(db, key)` / `set_config(db, key, value)` — the generic key→JSON store
 - `get_max_send_recipients(db)` — the send cap (key `max_send_recipients`, default 1000). Read by [[delivery]].
+- `starting_limit_note(db)` — what to say about the cap while nobody has set one, else None.
+- `get_send_speed(db)` — the highest speed of all sends in mails per hour (key `send_speed_per_hour`), None unless set. Read by [[delivery]].
 - `get_signal_weights(db)` — per-type contribution weights (overrides [[insight]]'s `CONTRIBUTION_WEIGHTS`)
 - `get_half_lives(db)` — per-type decay half-lives (overrides [[insight]]'s `HALF_LIFE_DAYS`)
 

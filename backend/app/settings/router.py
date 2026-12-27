@@ -24,7 +24,7 @@ from app.settings import service
 from app.settings.audited import audited_settings
 from app.settings.models import (
     AIBudget, AIBudgetPeriod, AITaskSettings, ApprovalModeChoice, ChannelSetting, DeliveryProviderSetting, ModelChoice,
-    PromptPublish, PromptVersion, ProviderUpdate, SendCapUpdate, SessionLengths, Settings,
+    PromptPublish, PromptVersion, ProviderUpdate, SendCapUpdate, SendSpeed, SessionLengths, Settings,
     SignalTuning, SpendCapUpdate, UnsubscribeOptions,
 )
 
@@ -93,6 +93,8 @@ def read_settings(request: Request, db: Session = Depends(get_db)):
         ),
         known_contribution_types=sorted(service.known_contribution_types()),
         max_send_recipients=service.get_max_send_recipients(db),
+        send_cap_is_starting_limit=service.starting_limit_note(db) is not None,
+        send_speed=service.get_send_speed(db),
         session_absolute_hours=service.get_session_lengths(db)[0],
         session_idle_minutes=service.get_session_lengths(db)[1],
         channels=[ChannelSetting(name=c.name, available=c.name in enabled) for c in list_channels()],
@@ -165,6 +167,17 @@ def put_send_cap(payload: SendCapUpdate, request: Request, db: Session = Depends
     with audited_settings(request, db, "send_cap", [service.MAX_SEND_RECIPIENTS_KEY]):
         service.save_max_send_recipients(db, payload.max_send_recipients)
     return SendCapUpdate(max_send_recipients=service.get_max_send_recipients(db))
+
+
+@router.put("/send-speed", response_model=SendSpeed, dependencies=_PERSON,
+            summary="The highest speed of all sends together, in mails per hour")
+def put_send_speed(payload: SendSpeed, request: Request, db: Session = Depends(get_db)):
+    try:
+        with audited_settings(request, db, "send_speed", [service.SEND_SPEED_KEY]):
+            service.save_send_speed(db, payload.mails_per_hour)
+    except service.SettingsInvalid as error:
+        raise _invalid(error)
+    return SendSpeed(mails_per_hour=service.get_send_speed(db))
 
 
 @router.put("/session-lengths", response_model=SessionLengths, dependencies=_PERSON,

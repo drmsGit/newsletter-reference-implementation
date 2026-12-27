@@ -3,12 +3,13 @@ import { Button, Label, ProgressBar } from 'react-aria-components'
 
 import { useContinueDelivery, useStopDelivery } from '../api/resources'
 import { HttpError } from '../api/session'
-import { howFar, isUnderWay, type Counted } from './sendStatus'
+import { duration, howFar, isUnderWay, type Counted } from './sendStatus'
 
 /** How far a send under way is, as the server counts it (task-127.5). */
 function Progress({ send }: { send: Counted }) {
   const far = howFar(send)
   if (!far || far.of === 0) return null
+  const left = far.of - far.done
   const said = `${far.done.toLocaleString()} of ${far.of.toLocaleString()}`
   return (
     <ProgressBar className="send-progress" value={far.done} maxValue={far.of} valueLabel={`${said} people`}>
@@ -19,6 +20,12 @@ function Progress({ send }: { send: Counted }) {
           <span className="send-progress-track" aria-hidden="true">
             <span className="send-progress-fill" style={{ width: `${percentage}%` }} />
           </span>
+          {send.send_speed != null && left > 0 && (
+            // Not a forecast: other sends share the speed.
+            <span className="send-progress-note muted">
+              About {duration(left, send.send_speed)} left at your highest speed.
+            </span>
+          )}
         </>
       )}
     </ProgressBar>

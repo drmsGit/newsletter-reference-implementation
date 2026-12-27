@@ -24,7 +24,7 @@ import Fact from '../components/Fact'
 import RecipientPicker, { type PickedRecipient } from '../components/RecipientPicker'
 import ScreenState from '../components/ScreenState'
 import { SendProgress } from '../components/SendProgress'
-import { sendStatus } from '../components/sendStatus'
+import { duration, sendStatus } from '../components/sendStatus'
 import { formatDate } from './Campaigns'
 
 /**
@@ -499,9 +499,16 @@ function SendStep({ sendId, campaignId, onAnother }: { sendId: number; campaignI
                 {n.status === 'scheduled' && n.scheduled_at && (
                   <p className="muted">Scheduled for {formatDate(n.scheduled_at)}; it goes out then, or now if you send it.</p>
                 )}
+                {n.send_speed != null && n.recipients > 0 && !over && (
+                  <p className="muted">
+                    Takes about {duration(n.recipients, n.send_speed)} at your highest speed of{' '}
+                    {n.send_speed.toLocaleString()} mails per hour, longer if other sends run at the same time.
+                  </p>
+                )}
                 {over && (
                   <p role="alert">
                     That is above the limit of {n.cap} recipients per send, so it will be refused.
+                    {n.cap_note ? ` ${n.cap_note}` : ''}
                   </p>
                 )}
                 {n.reaches_real_inboxes && (

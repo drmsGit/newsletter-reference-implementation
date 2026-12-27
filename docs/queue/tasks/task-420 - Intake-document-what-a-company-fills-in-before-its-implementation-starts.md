@@ -4,7 +4,7 @@ title: 'Intake document: what a company fills in before its implementation start
 status: To Do
 assignee: []
 created_date: '2026-12-02T15:48:48Z'
-updated_date: '2026-12-26 12:08'
+updated_date: '2026-12-27 12:04'
 labels:
   - docs
 milestone: m-2
@@ -38,4 +38,6 @@ Roadmap 2027, tier A, raised by the user 2026-12-01. Before an implementation st
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26: task-294 is decided ([[ADR-212 — Related Data Stays in the CRM Unless It Is Declared, Carried or Pulled]]). The document asks its four questions for every piece of data a company names: is it sensitive, are people chosen by it, does it belong to one event, is it only shown and changes often. Every "no" means it stays in the CRM. For a stored field it asks what the setup file needs (task-422): name in the CRM, label, kind, open or fixed values, usable in audiences.
+
+2026-12-27, from task-127.6: two questions for the document. How many people does your largest mailing reach (the platform starts at 1000 per send as a safety limit, and an administrator raises it once the setup is tested)? And how fast may mails go out: does your provider or your website need a highest speed, in mails per hour?
 <!-- SECTION:NOTES:END -->

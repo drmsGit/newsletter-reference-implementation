@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 import { Input, Label, TextField } from 'react-aria-components'
 import { Link } from 'react-router'
@@ -7,6 +8,7 @@ import {
   useSaveSignals,
   useSaveAiBudgetPeriod,
   useSaveSendCap,
+  useSaveSendSpeed,
   useSaveSessionLengths,
   useSaveSpendCap,
   useSettings,
@@ -18,6 +20,7 @@ import DetailSection from '../components/DetailSection'
 import Fact from '../components/Fact'
 import { Form, Outcome } from '../components/SettingsForm'
 import ScreenState from '../components/ScreenState'
+import { duration } from '../components/sendStatus'
 import { AI_PROMPTS } from './AiPrompts'
 
 /**
@@ -112,6 +115,58 @@ function SendCap({ s }: { s: SettingsView }) {
     >
       <NumberField label="Most recipients one send may reach" value={value} onChange={setValue} />
       {invalid && <p role="alert">Enter a whole number.</p>}
+      <Outcome write={save} />
+    </Form>
+  )
+}
+
+/** Until somebody has saved a limit (decided with the user 2026-12-27). */
+function StartingLimit({ cap, mayRaise }: { cap: number; mayRaise: boolean }) {
+  return (
+    <p role="note" className="notice">
+      <AlertTriangle size={16} strokeWidth={1.75} aria-hidden="true" className="notice-icon" />
+      <span>
+        You are using the safety limit a new installation starts with: {cap.toLocaleString()} people per send. It
+        protects you from mailing everyone by mistake while you connect your systems and test.{' '}
+        {mayRaise ? 'Raise it once you trust your setup' : 'An administrator raises it once the setup is tested'}; larger
+        sends are refused until then.
+      </span>
+    </p>
+  )
+}
+
+/** The highest speed of all sends together (task-127.6, ADR-213). */
+function SendSpeed({ s }: { s: SettingsView }) {
+  const save = useSaveSendSpeed()
+  const [value, setValue] = useState(s.send_speed == null ? '' : String(s.send_speed))
+  const [invalid, setInvalid] = useState(false)
+  const typed = parseWhole(value)
+  if (!s.may_manage) {
+    return (
+      <dl className="fact-list">
+        <Fact label="Highest speed">
+          {s.send_speed == null ? 'no limit of ours' : `${s.send_speed.toLocaleString()} mails per hour`}
+        </Fact>
+      </dl>
+    )
+  }
+  return (
+    <Form
+      label="Save highest speed"
+      saving={save.isPending}
+      onSave={() => {
+        const none = value.trim() === ''
+        setInvalid(!none && typed === null)
+        if (none || typed !== null) save.mutate(none ? null : typed)
+      }}
+    >
+      <NumberField label="Highest speed, in mails per hour (empty: no limit)" value={value} onChange={setValue} />
+      <p className="muted">
+        {typed ? `About ${Math.round(typed / 60).toLocaleString()} a minute: ${(1000).toLocaleString()} people take ${duration(1000, typed)}. ` : ''}
+        All sends share it. Use it to stay within your provider's limit, to spread the visits to your website, or to
+        have time to stop a send to a small list.
+      </p>
+      {invalid && <p role="alert">Enter a whole number, or leave it empty.</p>}
       <Outcome write={save} />
     </Form>
   )
@@ -324,7 +379,9 @@ function Sections({ s }: { s: SettingsView }) {
   return (
     <>
       <DetailSection id="sending" title="Sending">
+        {s.send_cap_is_starting_limit && <StartingLimit cap={s.max_send_recipients} mayRaise={s.may_manage} />}
         <SendCap s={s} />
+        <SendSpeed s={s} />
         <dl className="fact-list">
           {s.channels.map((c) => (
             <Fact key={c.name} label={`Channel: ${c.name}`}>

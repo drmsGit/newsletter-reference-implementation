@@ -157,6 +157,33 @@ describe('editing settings', () => {
     await waitFor(() => expect(reads).toBe(2))
   })
 
+  it('sets the highest speed, says what it means, and clears it', async () => {
+    const fetchMock = stubFetch({
+      'GET /settings': () => jsonResponse(MANAGER),
+      'PUT /settings/send-speed': () => jsonResponse({ mails_per_hour: 6000 }),
+    })
+    renderWithProviders(<Settings />)
+    const field = await screen.findByLabelText(/Highest speed/)
+    const button = screen.getByRole('button', { name: 'Save highest speed' })
+    fireEvent.change(field, { target: { value: 'fast' } })
+    fireEvent.click(button)
+    expect(await screen.findByText('Enter a whole number, or leave it empty.')).toBeInTheDocument()
+    fireEvent.change(field, { target: { value: '6000' } })
+    expect(screen.getByText(/About 100 a minute: 1,000 people take 10 minutes/)).toBeInTheDocument()
+    fireEvent.click(button)
+    await waitFor(async () => expect(await sentBodies(fetchMock, 'PUT')).toEqual([{ mails_per_hour: 6000 }]))
+    fireEvent.change(field, { target: { value: ' ' } })
+    fireEvent.click(button)
+    await waitFor(async () => expect((await sentBodies(fetchMock, 'PUT'))[1]).toEqual({ mails_per_hour: null }))
+  })
+
+  it.each([true, false])('says that the limit is the starting one only while it is (%s)', async (starting) => {
+    stubFetch({ 'GET /settings': () => jsonResponse({ ...MANAGER, send_cap_is_starting_limit: starting }) })
+    renderWithProviders(<Settings />)
+    await screen.findByLabelText('Most recipients one send may reach')
+    expect(screen.queryAllByText(/safety limit a new installation starts with/)).toHaveLength(starting ? 1 : 0)
+  })
+
   it('sets how often the AI budget refills, and says since when the figures count', async () => {
     const fetchMock = stubFetch({
       'GET /settings': () => jsonResponse(MANAGER),

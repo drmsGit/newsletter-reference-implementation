@@ -31,6 +31,7 @@ export type Counted = {
   failed_count?: number
   excluded_count?: number
   left_count?: number | null
+  send_speed?: number | null
 }
 
 /** How many of how many are dealt with, or null when that is not a question. */
@@ -38,4 +39,13 @@ export function howFar(send: Counted): { done: number; of: number } | null {
   if (!isUnderWay(send.status) || send.left_count == null) return null
   const done = (send.sent_count ?? 0) + (send.failed_count ?? 0) + (send.excluded_count ?? 0)
   return { done, of: done + send.left_count }
+}
+
+/** How long this many mails take at this speed, in words: "10 minutes". */
+export function duration(mails: number, perHour: number): string {
+  const minutes = (mails * 60) / perHour
+  if (minutes < 1) return 'less than a minute'
+  if (minutes < 90) return Math.ceil(minutes) === 1 ? '1 minute' : `${Math.ceil(minutes)} minutes`
+  const hours = Math.ceil(minutes / 6) / 10
+  return `${hours.toLocaleString()} hours`
 }

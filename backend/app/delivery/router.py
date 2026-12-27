@@ -394,7 +394,7 @@ def get_recipients_now(
 ):
     from app.delivery.providers.factory import PROVIDER_LABELS, get_provider
     from app.delivery.service import get_send_instance, recipients_now
-    from app.settings.service import get_max_send_recipients
+    from app.settings.service import get_max_send_recipients, get_send_speed, starting_limit_note
 
     send = get_send_instance(db, send_instance_id, brand_id=brand_id)
     if send is None:
@@ -402,7 +402,7 @@ def get_recipients_now(
     name = send.provider or "mock"
     return RecipientsNow(
         send_instance_id=send.id, status=send.status, recipients=recipients_now(db, send),
-        cap=get_max_send_recipients(db), provider=name, provider_label=PROVIDER_LABELS.get(name, name),
+        cap=get_max_send_recipients(db), cap_note=starting_limit_note(db), send_speed=get_send_speed(db), provider=name, provider_label=PROVIDER_LABELS.get(name, name),
         reaches_real_inboxes=get_provider(name, from_address=send.from_address).reaches_real_inboxes,
         from_address=send.from_address, scheduled_at=send.scheduled_at,
     )

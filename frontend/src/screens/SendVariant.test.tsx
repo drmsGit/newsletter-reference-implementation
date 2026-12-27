@@ -200,4 +200,16 @@ describe('sending a variant (task-67; ADR-183 addendum 2026-10-13)', () => {
     open(server({ now: { recipients: 300 } }).handlers, '?send=9')
     expect(await screen.findByText(/above the limit of 200/)).toBeInTheDocument()
   })
+
+  it('says what the limit is while it is the starting one', async () => {
+    open(server({ now: { recipients: 300, cap_note: 'This is the starting limit.', send_speed: 60 } }).handlers, '?send=9')
+    expect(await screen.findByText(/above the limit of 200.*This is the starting limit\./)).toBeInTheDocument()
+    expect(screen.queryByText(/Takes about/)).not.toBeInTheDocument()
+  })
+
+  it.each([[60, 1], [null, 0]])('says how long it takes at a highest speed of %s', async (send_speed, times) => {
+    open(server({ now: { send_speed } }).handlers, '?send=9')
+    await screen.findByRole('button', { name: 'Send to 3' })
+    expect(screen.queryAllByText(/Takes about 3 minutes at your highest speed of 60 mails per hour/)).toHaveLength(times)
+  })
 })

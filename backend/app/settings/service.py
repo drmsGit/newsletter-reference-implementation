@@ -15,6 +15,10 @@ from app.insight.signals import CONTRIBUTION_WEIGHTS, HALF_LIFE_DAYS
 SIGNAL_WEIGHTS = "signal_weights"
 HALF_LIFE_DAYS_KEY = "half_life_days"
 MAX_SEND_RECIPIENTS_KEY = "max_send_recipients"
+#: The highest speed of all sends together, in mails per hour (task-127.6).
+SEND_SPEED_KEY = "send_speed_per_hour"
+#: One mail a minute. Slower, a running send would look like one that stands still.
+LOWEST_SEND_SPEED = 60
 # The AI budget period (task-345; ADR-144 addenda 2026-10-09 and 2026-10-11):
 # the cap refills at midnight UTC on the 1st of each period.
 AI_BUDGET_PERIOD_KEY = "ai_budget_period"
@@ -51,9 +55,10 @@ DEFAULT_AI_HARD_STOP_TOKENS = 100_000
 DEFAULT_AI_BUDGET_USD = 0.0
 
 # Safety cap on how many recipients one send may target — a guardrail against an
-# accidental mass blast. Lives in settings (retunable) here in the POC; in a real
-# deployment this belongs in ops/dev config. Generous default so it never blocks
-# normal use, only catches obvious mistakes.
+# accidental mass blast. A new installation starts with it on purpose (decided
+# with the user 2026-12-27): while a company connects its CRM and tests, mailing
+# everyone by mistake is most likely. `starting_limit_note` says so until an
+# administrator has saved a limit.
 DEFAULT_MAX_SEND_RECIPIENTS = 1000
 
 
@@ -146,6 +151,21 @@ def get_max_send_recipients(db: Session) -> int:
         return int(value) if value is not None else DEFAULT_MAX_SEND_RECIPIENTS
     except (TypeError, ValueError):
         return DEFAULT_MAX_SEND_RECIPIENTS
+
+
+def starting_limit_note(db: Session) -> str | None:
+    """What to say about the limit while nobody has set one, else None."""
+    if get_config(db, MAX_SEND_RECIPIENTS_KEY, None) is not None:
+        return None
+    return (f"This is the safety limit a new installation starts with ({DEFAULT_MAX_SEND_RECIPIENTS} people). "
+            "Once your setup is tested, an administrator raises it in Settings.")
+
+
+def get_send_speed(db: Session) -> int | None:
+    """The highest speed in mails per hour, or None: as fast as it goes."""
+    value = get_config(db, SEND_SPEED_KEY, None)
+    usable = isinstance(value, int) and not isinstance(value, bool) and value >= LOWEST_SEND_SPEED
+    return value if usable else None
 
 
 def get_unsubscribe_offer_everything(db: Session) -> bool:
@@ -405,6 +425,12 @@ def save_max_send_recipients(db: Session, cap: int) -> None:
     if cap <= 0:
         raise SettingsInvalid("The send cap must be at least 1 recipient.")
     set_config(db, MAX_SEND_RECIPIENTS_KEY, int(cap))
+
+
+def save_send_speed(db: Session, per_hour: int | None) -> None:
+    if per_hour is not None and per_hour < LOWEST_SEND_SPEED:
+        raise SettingsInvalid(f"The highest speed is at least {LOWEST_SEND_SPEED} mails per hour, or empty for none.")
+    set_config(db, SEND_SPEED_KEY, per_hour)
 
 
 def save_ai_spend_cap(

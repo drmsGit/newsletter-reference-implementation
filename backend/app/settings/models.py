@@ -85,6 +85,11 @@ class Settings(BaseModel):
     signal_defaults: SignalTuning
     known_contribution_types: list[str]
     max_send_recipients: int
+    #: Nobody has set the limit: it is the one a new installation starts with.
+    send_cap_is_starting_limit: bool = False
+    #: The highest speed of all sends together, in mails per hour. None: no limit
+    #: but the provider's own.
+    send_speed: int | None = None
     session_absolute_hours: int = 12
     session_idle_minutes: int = 60
     channels: list[ChannelSetting]
@@ -107,6 +112,13 @@ class Settings(BaseModel):
 
 class SendCapUpdate(BaseModel):
     max_send_recipients: int = Field(gt=0)
+
+
+class SendSpeed(BaseModel):
+    """The highest speed of all sends together: at least 60 mails per hour, or
+    null for no limit but the provider's own. A running send follows it at once."""
+
+    mails_per_hour: int | None
 
 
 class SessionLengths(BaseModel):

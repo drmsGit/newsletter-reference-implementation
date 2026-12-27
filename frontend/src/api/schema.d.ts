@@ -2897,6 +2897,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/send-speed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The highest speed of all sends together, in mails per hour */
+        put: operations["put_send_speed_settings_send_speed_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/session-lengths": {
         parameters: {
             query?: never;
@@ -7331,6 +7348,10 @@ export interface components {
             recipients: number;
             /** Cap */
             cap: number;
+            /** Cap Note */
+            cap_note?: string | null;
+            /** Send Speed */
+            send_speed?: number | null;
             /** Provider */
             provider: string;
             /** Provider Label */
@@ -7610,6 +7631,8 @@ export interface components {
              * @default false
              */
             skip_without_resolution: boolean;
+            /** Send Speed */
+            send_speed?: number | null;
             /** Execution Count */
             execution_count: number;
             /** Exclusions By Stage */
@@ -7733,6 +7756,15 @@ export interface components {
              */
             skip_without_resolution: boolean;
         };
+        /**
+         * SendSpeed
+         * @description The highest speed of all sends together: at least 60 mails per hour, or
+         *     null for no limit but the provider's own. A running send follows it at once.
+         */
+        SendSpeed: {
+            /** Mails Per Hour */
+            mails_per_hour: number | null;
+        };
         /** SessionBrand */
         SessionBrand: {
             /** Id */
@@ -7825,6 +7857,13 @@ export interface components {
             known_contribution_types: string[];
             /** Max Send Recipients */
             max_send_recipients: number;
+            /**
+             * Send Cap Is Starting Limit
+             * @default false
+             */
+            send_cap_is_starting_limit: boolean;
+            /** Send Speed */
+            send_speed?: number | null;
             /**
              * Session Absolute Hours
              * @default 12
@@ -14075,6 +14114,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SendCapUpdate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_send_speed_settings_send_speed_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendSpeed"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendSpeed"];
                 };
             };
             /** @description Validation Error */

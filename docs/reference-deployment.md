@@ -294,6 +294,9 @@ stacks. Two networks join them: `own-install-edge` (Caddy, the app, Twenty) and
    `SCHEDULER_API_KEY` and run `docker compose restart scheduler`.
 6. Create the Twenty workspace in the browser.
 7. Set up the backup (below).
+8. Once the CRM is connected and test sends went to the right people, raise the
+   largest audience of one send in Settings. It starts at 1,000 people, to protect
+   you from mailing everyone by mistake until then.
 
 **Tried on a laptop, 2026-12-13.** These checks used Caddy's own local
 certificates (`CADDY_GLOBAL_OPTIONS=local_certs`), ports 8080/8443, and the

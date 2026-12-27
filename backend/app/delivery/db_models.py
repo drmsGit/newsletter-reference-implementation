@@ -180,6 +180,17 @@ class SendPortionDB(Base):
     finished_at = Column(DateTime(timezone=True), nullable=True)
 
 
+class SendPaceDB(Base):
+    """One row: when mails were last handed over and how many, for the highest
+    speed all workers share (`app/delivery/pace.py`)."""
+
+    __tablename__ = "send_pace"
+
+    id = Column(Integer, primary_key=True, autoincrement=False)
+    handed_over_at = Column(DateTime(timezone=True), nullable=True)
+    mails = Column(Integer, nullable=False)
+
+
 class SendNoticeDB(Base):
     """A send that needs a person, until people were told (task-127.10).
     Written with what happened; the app mails it (`app/delivery/notices.py`)."""

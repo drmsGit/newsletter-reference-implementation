@@ -29,6 +29,7 @@ stores the results.
 - `backend/app/delivery/service.py` — plan, accept, reconcile, schedule, and sending one portion
 - `backend/app/delivery/queue.py` — the queue: portions, the worker, its locks ([[ADR-213 — Large Sends Run in Portions Through a Worker]])
 - `backend/app/delivery/handover.py` — one call to the provider, and what follows from its answer: repeat, wait, one by one, or uncertain
+- `backend/app/delivery/pace.py` — the highest speed all workers share: whose turn it is, and how small the steps are at a low speed
 - `backend/app/delivery/notices.py` — tells people by system mail when a send needs them; the app runs its check every minute
 - `backend/app/send_worker.py` — the worker program, `python -m app.send_worker`
 - `backend/app/delivery/db_models.py` — the tables: `SendInstanceDB`, `SendPortionDB`, `DeliveryExecutionDB`

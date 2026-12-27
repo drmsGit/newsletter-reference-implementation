@@ -317,6 +317,7 @@ class TestEverySettingsWriteIsAudited:
         return {
             ("PUT", "/settings/signals"): ("signals", {"json": {"weights": weights, "half_lives": half}}),
             ("PUT", "/settings/send-cap"): ("send_cap", {"json": {"max_send_recipients": cap}}),
+            ("PUT", "/settings/send-speed"): ("send_speed", {"json": {"mails_per_hour": settings.get_send_speed(db)}}),
             ("PUT", "/settings/session-lengths"): ("session_lengths", {"json": dict(
                 zip(("absolute_hours", "idle_minutes"), settings.get_session_lengths(db)))}),
             ("PUT", "/settings/unsubscribe"): ("unsubscribe", {"json": {"offer_everything": offer_everything}}),

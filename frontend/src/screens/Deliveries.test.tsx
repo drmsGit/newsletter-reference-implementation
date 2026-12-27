@@ -215,6 +215,23 @@ describe('a send in detail', () => {
     } else expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
+  it('says how long is left at the highest speed', async () => {
+    stubFetch({
+      'GET /delivery/send-instances/4': () => jsonResponse({
+        ...A_SEND, status: 'sending', sent_count: 400, excluded_count: 0, left_count: 600, send_speed: 6000,
+        execution_count: 1000, exclusions_by_stage: {},
+      }),
+      'GET /delivery/send-instances/4/executions': () => jsonResponse(page([])),
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/deliveries/:id" element={<DeliveryDetail />} />
+      </Routes>,
+      { route: '/deliveries/4' },
+    )
+    expect(await screen.findByText('About 6 minutes left at your highest speed.')).toBeInTheDocument()
+  })
+
   it("reads the people again when the send has ended", async () => {
     let ended = false
     stubFetch({

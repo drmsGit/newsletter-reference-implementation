@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
 import logging
+import time
 from copy import copy
 
 from sqlalchemy import func, insert, update
@@ -388,6 +389,8 @@ def send_instance_detail(
     record = get_send_instance(db, send_instance_id, brand_id=brand_id)
     if record is None:
         return None
+    from app.settings.service import get_send_speed
+
     # Counted by the database: a screen asks every three seconds while the send
     # runs, and it may have a million people.
     stage = func.trim(func.split_part(DeliveryExecutionDB.exclusion_reason, ":", 1))
@@ -412,6 +415,7 @@ def send_instance_detail(
     return _as_it_stands(SendInstanceDetail(
         **to_send_instance(record).model_dump(),
         execution_count=0,
+        send_speed=get_send_speed(db),
         exclusions_by_stage=by_stage,
         audience_group_name=group_name,
         campaign_id=origin[0] if origin else None,
@@ -548,7 +552,7 @@ def prepare_send_from_audience(
     # Imported here rather than at module load to keep the delivery→audience
     # dependency local (audience never imports delivery).
     from app.audience.service import audience_slices
-    from app.settings.service import get_max_send_recipients
+    from app.settings.service import get_max_send_recipients, starting_limit_note
 
     if audience_resolution_mode == "freeze":
         raise ValueError(
@@ -641,7 +645,7 @@ def prepare_send_from_audience(
         if total > cap:
             raise ValueError(
                 f"The selected audience has {total} recipients, over the send cap of {cap}. "
-                "Raise the cap in Settings or narrow the audience."
+                + (starting_limit_note(db) or "Raise the cap in Settings or narrow the audience.")
             )
 
     db.commit()
@@ -1383,6 +1387,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
 
     send_purpose = _frame_purpose(snapshot.render_context)
 
+    began = time.monotonic()
     gate = run_exclusion_stack(
         db,
         {execution.recipient_id for execution in executions},
@@ -1577,10 +1582,10 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
             key=f"delivery-execution-{execution.id}-{execution.created_at:%Y%m%dT%H%M%S%f}",
         ))
         if len(prepared) >= size:
-            _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping)
+            _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, began)
             prepared = []
     if prepared:
-        _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping)
+        _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, began)
 
 
 @dataclass
@@ -1605,11 +1610,44 @@ class SendStopped(Exception):
     """A person stopped the send: this worker does no more of it."""
 
 
+class TurnOver(Exception):
+    """This worker had the portion for long enough: the rest of it is taken anew."""
+
+
 def _stop_asked(db: Session, send_instance_id: int) -> bool:
     return db.query(SendInstanceDB.status).filter(SendInstanceDB.id == send_instance_id).scalar() == STOPPING
 
 
-def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping) -> None:
+def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping,
+                     began: float) -> None:
+    """Hand these people over: in one call, or in several when the company's
+    highest speed is a low one (task-127.6). `began`: when their consent was
+    checked. After a minute at a set speed it is checked again before more go."""
+    from app.delivery import pace
+    from app.settings.service import get_send_speed
+
+    send_id = prepared[0].send_instance_id
+
+    def given_up() -> bool:
+        asked = (stopping is not None and stopping()) or _stop_asked(db, send_id)
+        db.commit()
+        return asked
+
+    while prepared:
+        speed = get_send_speed(db)
+        size = min(len(prepared), pace.step(speed)) if speed else len(prepared)
+        now, prepared = prepared[:size], prepared[size:]
+        # Before anybody is marked as being handed over, so that nobody becomes
+        # uncertain by waiting.
+        if not pace.wait_for_turn(db, sum(len(p.addresses) for p in now), given_up):
+            raise Stopping if stopping is not None and stopping() else SendStopped
+        _hand_over_now(db, provider, now, snapshot, fan_out, stopping)
+        # After a call, never before the first: every turn mails somebody.
+        if speed and time.monotonic() - began > pace.LONGEST_TURN:
+            raise TurnOver
+
+
+def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping) -> None:
     """One call to the provider for these people, and what came of it for each."""
     from app.delivery import handover
     from app.delivery.providers.base import BatchMail

@@ -261,7 +261,7 @@ def test_grown_over_the_limit_nobody_is_mailed_and_the_send_says_why(db, world, 
     queue.work_off(send.id)
     db.expire_all()
     assert (send.status, send.sent_count) == ("failed", 0) and world["delivered"] == []
-    assert send.outcome_reason == "Nobody was mailed: the audience has 3 people now, over the limit of 2."
+    assert send.outcome_reason.startswith("Nobody was mailed: the audience has 3 people now, over the limit of 2.")
     monkeypatch.undo()
     # Corrected, it can be started again.
     assert _accept(db, send) == "queued"

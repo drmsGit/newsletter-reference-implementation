@@ -110,6 +110,8 @@ class SendInstanceDetail(SendInstance):
     ADR-163 point 7 stack — addressability, consent, suppression.
     """
 
+    #: The company's highest speed in mails per hour, shared by all sends.
+    send_speed: int | None = None
     execution_count: int
     exclusions_by_stage: dict[str, int]
     audience_group_name: str | None = None
@@ -170,6 +172,10 @@ class RecipientsNow(BaseModel):
     status: str
     recipients: int
     cap: int
+    #: Said with a refusal while the cap is the one an installation starts with.
+    cap_note: str | None = None
+    #: The company's highest speed in mails per hour, shared by all sends.
+    send_speed: int | None = None
     provider: str
     provider_label: str
     reaches_real_inboxes: bool

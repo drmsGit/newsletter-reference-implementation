@@ -435,6 +435,8 @@ async def settings_save(request: Request, db: Session = Depends(get_db)):
     raw_cap = (form.get("max_send_recipients") or "").strip()
     # Blank or non-numeric leaves the current cap in place.
     cap = int(raw_cap) if raw_cap.lstrip("-").isdigit() else None
+    if cap == get_max_send_recipients(db):
+        cap = None      # sent along unchanged; saving it would count as having set it
     try:
         # The cap is checked before anything is written, so a refused cap
         # does not leave the signal tuning half-saved.

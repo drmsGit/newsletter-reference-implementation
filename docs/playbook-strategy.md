@@ -1005,6 +1005,8 @@ Sales and product data are not on the list until task-294 is decided.
 
 The architecture is in [[ADR-213 — Large Sends Run in Portions Through a Worker]].
 
+**Update, 2026-12-27: item 5 is reversed by the user. A new installation keeps the limit of 1,000 people per send.** While a company connects its CRM and tests, mailing its full database by mistake is most likely, so this is the most critical moment. The platform says that it is a safety limit, and an administrator raises it once they trust the setup (task-127.6).
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*

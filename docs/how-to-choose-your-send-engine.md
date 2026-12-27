@@ -3,10 +3,9 @@
 *How to get a newsletter to 10,000, 500,000 or over a million people in the time you
 need: what limits the speed, how the standard engine works, and what you can change.*
 
-> **Partly built** (as of 2026-12-27). The queue, the workers and handing mails over
-> in batches run, and a send can be stopped and continued. A highest speed is still being
-> built under task-127. The times below are estimates; see "Where the figures come
-> from". Batches have not been tried with a real provider yet.
+> **Built, and not yet measured on a server** (as of 2026-12-27). The times below are
+> estimates; see "Where the figures come from". Batches have not been tried with a real
+> provider yet.
 
 ## In short
 
@@ -146,8 +145,9 @@ hand-over, nobody is mailed twice, and what each person received is recorded.
 A send to 1,000 people is over within seconds, before anyone finds a mistake and
 presses Stop. Two things help, both by making the send slower on purpose:
 
-- **A highest speed** (being built, task-127.6). At 100 mails a minute, 1,000 people take
-  ten minutes, and a stop after one minute saves 900 of them.
+- **A highest speed,** in Settings. At 6,000 mails per hour, which is 100 a minute, 1,000
+  people take ten minutes, and a stop after one minute saves about 900 of them. At a low
+  speed the engine also takes smaller steps: here 10 mails every six seconds.
 - **Fewer mails per call:** `MAILS_PER_CALL` in `backend/app/delivery/handover.py`. After a
   stop, each worker still finishes its call, so with 10 instead of 100, at most 10 more
   mails go out per worker. Without a highest speed this alone changes little.
@@ -175,8 +175,16 @@ between (PgBouncer, or a hosted database's "pooled" address) must be in session
 mode, not transaction mode. The lock that stops two workers from mailing the same
 people belongs to one connection.
 
-**Set the largest allowed audience yourself.** It protects you from mailing everyone
-by mistake. The 1,000 in this repository is a value for development.
+**The highest speed** is one number for all sends and workers together, so more workers
+do not go past it. Empty means that only your provider's own limit applies. You can change
+it while a send runs. A call can go out right at the start, so to stay within a provider's
+hourly limit, set it a little below. Test mails and system mails are not counted.
+
+**Raise the largest allowed audience once your setup is tested.** A new installation
+starts at 1,000 people per send, on purpose: while you connect your CRM and try things
+out, mailing your whole database by mistake is most likely. Settings shows a notice until
+an administrator has saved a limit of your own, and a larger send is refused with the
+same explanation. An integration can never get a higher limit than this one.
 
 **Level 4 changes the core of the platform.** An update replaces the core, so you
 maintain such a change yourself.
