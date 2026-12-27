@@ -30,6 +30,8 @@ def test_a_concurrent_global_refresh_does_not_repeat_an_earlier_slot(db, world, 
         return [StrategyResult(earlier_pick, None, 1.0, "test")]
 
     monkeypatch.setattr(type(get_strategy("recipient_top_score")), "rank", personal_rank)
+    # Send the first mail before preparing the second, even with batching available.
+    monkeypatch.setattr(MockProvider, "batch_size", 1, raising=False)
     original_send = MockProvider.send
     sent = []
 
