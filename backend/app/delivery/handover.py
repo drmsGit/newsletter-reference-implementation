@@ -70,6 +70,8 @@ def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None,
                 continue
         elif answer.outcome == BatchAnswer.INVALID and not repeats:
             # Nobody was accepted because of one mail. Alone, only that one fails.
+            if either():
+                return [None] * len(mails)      # stopped during the call: no first mail either
             logger.warning("a batch of %d was refused (%s), sending it one by one", len(mails), answer.message)
             return one_by_one(provider, mails, either)
         # After a lost answer a refusal proves nothing: the first call may have
