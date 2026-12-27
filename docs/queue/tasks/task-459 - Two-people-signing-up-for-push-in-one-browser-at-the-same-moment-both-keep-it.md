@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-27T18:22:55Z'
+updated_date: '2026-12-27T18:29:04Z'
 labels:
   - backend
 dependencies: []
@@ -30,9 +31,9 @@ Found by Codex (commit 8a33cbf, a follow-up to task-448) and confirmed on 2026-1
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Two overlapping sign-ups for one browser leave it with the person whose yes is later, and the other address invalid
-- [ ] #2 A browser turned off while another person's sign-up for it is being saved ends with no active holder
-- [ ] #3 Sign-ups for different browsers do not wait for each other
+- [x] #1 Two overlapping sign-ups for one browser leave it with the person whose yes is later, and the other address invalid
+- [x] #2 A browser turned off while another person's sign-up for it is being saved ends with no active holder
+- [x] #3 Sign-ups for different browsers do not wait for each other
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -44,3 +45,9 @@ Found by Codex (commit 8a33cbf, a follow-up to task-448) and confirmed on 2026-1
 4. docs/implementation/WebPush.md: one sentence. ADR-205's rule does not change, so no addendum.
 5. Full backend suite.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-27: built on branch codex-intake/8a33cbf, waiting for the user's review; not on main. Codex's test and the unsubscribe test fail on the old code and pass with the fix, five runs in a row. The third test (another browser does not wait) also passes on the old code: it guards against a lock that is too wide. Full backend suite, run in three parts: 2778 passed, 10 skipped. Not covered: an address set to expired by a push service's 404 or 410 during a send does not take this lock.
+<!-- SECTION:NOTES:END -->
