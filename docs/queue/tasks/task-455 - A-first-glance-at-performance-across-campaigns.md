@@ -4,10 +4,12 @@ title: A first glance at performance across campaigns
 status: To Do
 assignee: []
 created_date: '2026-12-27 17:05'
+updated_date: '2026-12-27 17:05'
 labels:
   - frontend
   - backend
   - needs-adr
+  - after-golive
 dependencies: []
 type: feature
 ordinal: 404200
