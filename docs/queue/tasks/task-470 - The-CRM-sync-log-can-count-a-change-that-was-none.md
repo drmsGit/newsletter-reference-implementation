@@ -1,9 +1,11 @@
 ---
 id: TASK-470
 title: The CRM sync log can count a change that was none
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-27T18:33:32Z'
+updated_date: '2026-12-27T18:36:43Z'
 labels:
   - backend
 dependencies: []
@@ -29,6 +31,21 @@ Found by Codex (c90df06, source 19a3c0a5, task-457). **Reproduced** on 2026-12-2
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A CRM call that waited for another change and then only confirms it is logged with 0 changes
-- [ ] #2 Codex's test test_consent_sync_changes_applied.py passes
+- [x] #1 A CRM call that waited for another change and then only confirms it is logged with 0 changes
+- [x] #2 Codex's test test_consent_sync_changes_applied.py passes
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Bring in Codex's test unchanged and commit it failing.
+2. backend/app/recipients/service.py, sync_consent_from_crm: call one_at_a_time directly before the consent in force is read.
+3. ADR-163, fourth addendum of 2026-12-27, point 2: add the CRM consent sync to the list of places.
+4. Codex's test repeatedly, then the full backend suite.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-27: built on branch codex-intake/c90df06, waiting for the user's review; not on main. Codex's test failed on the old code ([1, 1] instead of [1, 0]) and passes with the fix, five runs in a row. Full backend suite, run in four parts: 2779 passed, 10 skipped. Not tested: the opposite error, a real change logged as none.
+<!-- SECTION:NOTES:END -->
