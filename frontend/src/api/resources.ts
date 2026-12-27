@@ -483,7 +483,9 @@ export const SAMPLE_SIZE = 20
 export function useDeliveryExecutions(id: number, q = '', sendStatus = '') {
   return useQuery({
     queryKey: [...keys.deliveryExecutions(id), 'search', q, sendStatus],
-    placeholderData: (before, query) => (query?.queryKey.at(-2) === q ? before : undefined),
+    // Kept on screen while the same list is read anew, never for another send or search.
+    placeholderData: (before, query) =>
+      query?.queryKey[1] === id && query.queryKey.at(-2) === q ? before : undefined,
     queryFn: () =>
       read(
         api.GET('/delivery/send-instances/{send_instance_id}/executions', {
