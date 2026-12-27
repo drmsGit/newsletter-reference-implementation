@@ -110,11 +110,14 @@ def _run_scheduler(tmp_path: Path, key: str, brands: str) -> tuple[str, str]:
 def test_the_scheduler_calls_process_due_once_per_brand_with_the_key_on_stdin(tmp_path):
     calls, output = _run_scheduler(tmp_path, "kid.s3cret", "1 2")
     args = [line for line in calls.splitlines() if line.startswith("ARGS ")]
-    assert len(args) == 2
+    assert len(args) == 3
     assert "X-Brand: 1" in args[0] and "X-Brand: 2" in args[1]
-    assert all("http://app:8000/delivery/process-due" in a and "-H @-" in a for a in args)
+    assert all("http://app:8000/delivery/process-due" in a for a in args[:2])
+    # Once for all brands: expired approvals are closed platform-wide.
+    assert "http://app:8000/approvals/process-expired" in args[2]
+    assert all("-H @-" in a for a in args)
     assert "s3cret" not in "\n".join(args) and "s3cret" not in output
-    assert calls.count("STDIN Authorization: Bearer kid.s3cret") == 2
+    assert calls.count("STDIN Authorization: Bearer kid.s3cret") == 3
 
 
 def test_the_scheduler_waits_without_a_key(tmp_path):

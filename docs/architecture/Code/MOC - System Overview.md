@@ -160,10 +160,10 @@ module pages to understand *structure*.
 
 ## The special case: `frontend/router.py`
 
-One file holds the entire Jinja admin UI, frozen since task-50 (no new routes;
+One file holds what is left of the Jinja admin UI ([[ADR-210 — The Jinja UI Is Retired Screen by Screen]]), frozen since task-50 (no new routes;
 `backend/tests/test_jinja_freeze.py`). Documenting it per-route would be a page
 per route, and those rot. Instead [[frontend]] carries a **route
-index table grouped by feature** (Content, Campaigns, Audience, Deliveries, …),
+index table grouped by feature** (Campaigns, Audience, Deliveries, …),
 each row: method, path, what it does. The Jinja templates it renders live in
 `backend/app/templates/`.
 

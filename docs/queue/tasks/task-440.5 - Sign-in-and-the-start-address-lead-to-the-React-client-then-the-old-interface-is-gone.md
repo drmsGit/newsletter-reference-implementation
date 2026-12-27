@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27 17:05'
+updated_date: '2026-12-27 17:27'
 labels:
   - frontend
   - backend
@@ -23,6 +24,12 @@ Last step of task-440: the redirect to /ui/login, the old sign-in, the forbidden
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 / opens the React client
+- [x] #1 / opens the React client
 - [ ] #2 app/frontend and its templates are gone
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-27: / already leads to the React client. The dashboard and adding by criteria no longer hold this up (released by the user); what does is 440.3, 440.4 and task-408.
+<!-- SECTION:NOTES:END -->

@@ -19,21 +19,21 @@ from app.auth.policy import UNMAPPED, required_permission
 class TestReads:
 
     def test_reads_need_only_view(self):
-        assert required_permission("GET", "/ui/settings") == VIEW
+        assert required_permission("GET", "/settings") == VIEW
         assert required_permission("GET", "/ui/campaigns/{campaign_id}") == VIEW
-        assert required_permission("HEAD", "/ui/content") == VIEW
+        assert required_permission("HEAD", "/content/") == VIEW
 
 
 class TestWrites:
 
     def test_editorial_and_audience_writes(self):
-        assert required_permission("POST", "/ui/content") == CONTENT_MANAGE
-        assert required_permission("POST", "/ui/categories/relations") == CONTENT_MANAGE
+        assert required_permission("POST", "/content/") == CONTENT_MANAGE
+        assert required_permission("POST", "/content/category-relations") == CONTENT_MANAGE
         assert required_permission("POST", "/ui/audience-groups") == AUDIENCES_MANAGE
         assert required_permission("POST", "/ui/campaigns") == CAMPAIGNS_MANAGE
 
     def test_administration_writes(self):
-        assert required_permission("POST", "/ui/settings/ai") == SETTINGS_MANAGE
+        assert required_permission("PUT", "/settings/ai/spend-cap") == SETTINGS_MANAGE
         assert required_permission("POST", "/ui/users") == USERS_MANAGE
 
     def test_anything_that_reaches_real_people_needs_sends_execute(self):
@@ -45,7 +45,7 @@ class TestWrites:
         what it says.
         """
         for route in (
-            "/ui/send-test",
+            "/delivery/send-test",
             "/ui/deliveries/process-due",
             "/ui/send-instances/{send_instance_id}/send",
             # The JSON siblings. `/delivery/process-due` landed BELOW the broad

@@ -1,10 +1,9 @@
 """The Jinja UI is frozen: it gets no new routes (task-50).
 
 The React SPA ([[ADR-170 — The Manager Client Is a Plain React SPA, Not Next.js]])
-is meant to replace the server-rendered UI, and task-50 asked for that UI to
-be frozen for new features the day the migration audit was done. **No ADR
-records the retirement or a date** — ADR-170 decides the SPA, not the end of
-the Jinja UI; the retirement is task-50's premise. Nothing enforced that, so
+replaces the server-rendered UI, which is retired screen by screen (ADR-210,
+task-440), and task-50 asked for that UI to be frozen for new features the day
+the migration audit was done. Nothing enforced that, so
 the freeze held only as long as everyone remembered it — and every route added
 here is one more rule the SPA migration has to find and move.
 
@@ -24,12 +23,15 @@ If a new Jinja route is genuinely needed — a fix that cannot wait for the SPA 
 add it here in the same commit and say why in the message. The edit is meant
 to be visible, not impossible.
 """
+import re
+from pathlib import Path
+
 from fastapi.routing import APIRoute
+from fastapi.testclient import TestClient
 
 from main import app
 
 FROZEN = {
-    ("GET", "/"),
     ("GET", "/ui/approvals"),
     ("GET", "/ui/approvals/{pending_id}"),
     ("GET", "/ui/audience-groups"),
@@ -39,23 +41,13 @@ FROZEN = {
     ("GET", "/ui/campaigns/{campaign_id}"),
     ("GET", "/ui/campaigns/{campaign_id}/duplicate"),
     ("GET", "/ui/campaigns/{campaign_id}/variants/{variant_id}/suggestions"),
-    ("GET", "/ui/categories"),
-    ("GET", "/ui/categories/{category_id}"),
-    ("GET", "/ui/content"),
-    ("GET", "/ui/content/{content_record_id}"),
-    ("GET", "/ui/decisions"),
-    ("GET", "/ui/decisions/slots/{decision_slot_id}"),
     ("GET", "/ui/deliveries"),
     ("GET", "/ui/deliveries/send-instances/{send_instance_id}"),
-    ("GET", "/ui/graph"),
-    ("GET", "/ui/integrations"),
     ("GET", "/ui/login"),
     ("GET", "/ui/login/verify"),
     ("GET", "/ui/recipients"),
     ("GET", "/ui/recipients/{recipient_id}"),
     ("GET", "/ui/roles"),
-    ("GET", "/ui/send-test"),
-    ("GET", "/ui/settings"),
     ("GET", "/ui/users"),
     ("POST", "/ui/approvals/process-expired"),
     ("POST", "/ui/approvals/{pending_id}/approve"),
@@ -90,27 +82,7 @@ FROZEN = {
     ("POST", "/ui/campaigns/{campaign_id}/variants/{variant_id}/overrides"),
     ("POST", "/ui/campaigns/{campaign_id}/variants/{variant_id}/snapshots"),
     ("POST", "/ui/campaigns/{campaign_id}/variants/{variant_id}/suggest-subject"),
-    ("POST", "/ui/categories"),
-    ("POST", "/ui/categories/relations"),
-    ("POST", "/ui/categories/{category_id}/delete"),
-    ("POST", "/ui/categories/{category_id}/relations/{relation_id}/delete"),
-    ("POST", "/ui/content"),
-    ("POST", "/ui/content/{content_record_id}/assign-category"),
-    ("POST", "/ui/content/{content_record_id}/categories/{assignment_id}/delete"),
-    ("POST", "/ui/content/{content_record_id}/delete"),
-    ("POST", "/ui/content/{content_record_id}/duplicate"),
-    ("POST", "/ui/content/{content_record_id}/edit"),
-    ("POST", "/ui/content/{content_record_id}/publish-version"),
-    ("POST", "/ui/content/{content_record_id}/set-status"),
-    ("POST", "/ui/decisions/slots/{slot_id}/edit"),
     ("POST", "/ui/deliveries/process-due"),
-    ("POST", "/ui/integrations"),
-    ("POST", "/ui/integrations/{integration_id}/deactivate"),
-    ("POST", "/ui/integrations/{integration_id}/grants"),
-    ("POST", "/ui/integrations/{integration_id}/grants/remove"),
-    ("POST", "/ui/integrations/{integration_id}/keys"),
-    ("POST", "/ui/integrations/{integration_id}/keys/{credential_id}/revoke"),
-    ("POST", "/ui/integrations/{integration_id}/unattended"),
     ("POST", "/ui/login"),
     ("POST", "/ui/login/verify"),
     ("POST", "/ui/logout"),
@@ -118,13 +90,6 @@ FROZEN = {
     ("POST", "/ui/roles/{role_id}/delete"),
     ("POST", "/ui/roles/{role_id}/permissions"),
     ("POST", "/ui/send-instances/{send_instance_id}/send"),
-    ("POST", "/ui/send-test"),
-    ("POST", "/ui/settings"),
-    ("POST", "/ui/settings/ai"),
-    ("POST", "/ui/settings/ai-prompt"),
-    ("POST", "/ui/settings/ai-provider"),
-    ("POST", "/ui/settings/ai-task-approval"),
-    ("POST", "/ui/settings/ai-task-model"),
     ("POST", "/ui/users"),
     ("POST", "/ui/users/assignments/{assignment_id}/remove"),
     ("POST", "/ui/users/enforcement"),
@@ -171,3 +136,18 @@ def test_the_guard_sees_both_routers():
         if isinstance(route, APIRoute) and (route.path.startswith("/ui"))
     }
     assert {"app.frontend.router", "app.auth.router"} <= modules, modules
+
+
+def test_the_start_address_leads_to_the_manager_client():
+    """The Jinja dashboard owned `/` until 2026-12-27 (task-440)."""
+    response = TestClient(app, follow_redirects=False).get("/")
+    assert (response.status_code, response.headers["location"]) == (303, "/manager/")
+
+
+def test_no_kept_page_links_to_a_removed_one():
+    """A form or link of a page still here must not lead to one that is gone."""
+    left = {path.split("/")[2] for _method, path in FROZEN}
+    for template in sorted(Path("app/templates").glob("*.html")):
+        text = template.read_text(encoding="utf-8")
+        named = set(re.findall(r"""(?:href|action)=["']/ui/([a-z-]+)""", text))
+        assert named <= left, f"{template.name}: {sorted(named - left)}"

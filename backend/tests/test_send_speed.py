@@ -271,12 +271,3 @@ def test_a_send_over_the_starting_limit_says_what_it_is(db, world, planned, monk
     assert send.status == "failed" and world["delivered"] == []
     for said in (str(refused.value), send.outcome_reason, note or ""):
         assert ("safety limit" in said) is not own, said
-
-
-def test_the_old_settings_page_does_not_take_the_note_away(db):
-    """It sends the limit along with everything else it saves."""
-    with signed_in(db) as (client, _token, csrf):
-        client.post("/ui/settings", data={"csrf_token": csrf, "max_send_recipients": "1000"})
-        assert settings.starting_limit_note(db)
-        client.post("/ui/settings", data={"csrf_token": csrf, "max_send_recipients": "1500"})
-        assert settings.starting_limit_note(db) is None and settings.get_max_send_recipients(db) == 1500

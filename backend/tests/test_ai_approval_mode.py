@@ -190,6 +190,7 @@ class TestTheActionIsPickOneNotYesNo:
         row = self._held(db, run)
 
         description = ai_subject_apply.describe(db, {"ai_run_id": run.id}, brand_id=ensure_default_brand(db).id)
+        assert description.link and description.link.startswith("/manager/campaigns/"), description.link
 
         assert len(description.options) == 3
         assert row.subject_type == "ai_run", (

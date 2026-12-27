@@ -13,12 +13,10 @@ from pathlib import Path
 import psycopg2
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from app.audit import service as audit
 from app.audit.db_models import AuditEventDB
-from app.auth import service as auth
 from app.auth.permissions import CONTENT_MANAGE
 from app.content.db_models import CategoryDB, ContentCategoryAssignmentDB, ContentRecordDB
 from main import app
@@ -79,28 +77,6 @@ class TestAssigning:
 
         with pytest.raises(ValueError, match="from 1 to 10"):
             assign_category_to_content(db, world["record"], world["free"], 11, brand_id=default_brand.id)
-
-    def test_the_jinja_form_refuses_and_stores_nothing(self, db, world, default_brand):
-        user = auth.create_user(db, email=f"{TAG}-{uuid.uuid4().hex[:6]}@example.invalid",
-                                role_key="admin", brand_id=default_brand.id)
-        token = auth.create_session(db, user)
-        page = TestClient(app, follow_redirects=False, raise_server_exceptions=False)
-        page.cookies.set(auth.SESSION_COOKIE, token)
-        try:
-            response = page.post(f"/ui/content/{world['record']}/assign-category",
-                                 data={"csrf_token": auth.csrf_token_for(token),
-                                       "category_id": world["free"], "score": 15})
-            assert response.status_code == 303 and "error=" in response.headers["location"]
-            assert db.query(ContentCategoryAssignmentDB).filter_by(
-                content_id=world["record"], category_id=world["free"]).count() == 0
-        finally:
-            db.rollback()
-            db.query(AuditEventDB).filter(AuditEventDB.actor_id == user.id).delete()
-            for table in ("login_codes", "auth_sessions", "role_assignments"):
-                db.execute(text(f"DELETE FROM {table} WHERE user_id = :u"), {"u": user.id})
-            db.execute(text("DELETE FROM users WHERE id = :u"), {"u": user.id})
-            db.commit()
-
 
 class TestChangingAScoreInPlace:
     def _patch(self, world, score, headers, assignment=None):

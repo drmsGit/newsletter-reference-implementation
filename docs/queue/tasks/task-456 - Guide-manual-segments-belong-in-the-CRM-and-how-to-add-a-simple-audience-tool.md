@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27 17:05'
-updated_date: '2026-12-27 17:05'
+updated_date: '2026-12-27 17:20'
 labels:
   - docs
   - after-golive
@@ -26,3 +26,9 @@ Asked for by the user on 2026-12-27, for a later stage. Companies with a CRM or 
 - [ ] #1 The guide says when to use the CRM and when the platform
 - [ ] #2 It shows step by step how to add a simple selection tool
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-27: the old page no longer waits for this guide; the user finds the audience rules sufficient. The guide stays as an idea for after go-live.
+<!-- SECTION:NOTES:END -->

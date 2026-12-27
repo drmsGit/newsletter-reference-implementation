@@ -122,29 +122,6 @@ class TestB21B22DecisionSlotStats:
             db.query(DecisionSlotDB).filter(DecisionSlotDB.id == foreign.id).delete()
             db.commit()
 
-    def test_the_jinja_pages_still_render_from_the_service(self, db, slot):
-        from app.auth import service as auth
-
-        s, _, _ = slot
-        user = auth.create_user(db, email=f"rm-{uuid.uuid4().hex[:8]}@example.invalid", role_key="viewer")
-        token = auth.create_session(db, user)
-        page_client = TestClient(app, raise_server_exceptions=False)
-        page_client.cookies.set(auth.SESSION_COOKIE, token)
-        try:
-            listing = page_client.get("/ui/decisions")
-            detail = page_client.get(f"/ui/decisions/slots/{s.id}")
-            assert listing.status_code == 200 and detail.status_code == 200, detail.text[:300]
-            assert "75.0" in detail.text, "the share no longer reaches the page"
-        finally:
-            from sqlalchemy import text
-
-            db.rollback()
-            for table in ("auth_sessions", "role_assignments"):
-                db.execute(text(f"DELETE FROM {table} WHERE user_id = :u"), {"u": user.id})
-            db.execute(text("DELETE FROM users WHERE id = :u"), {"u": user.id})
-            db.commit()
-
-
 class TestB11CampaignComposition:
     @pytest.fixture
     def composed(self, db, default_brand):
@@ -340,28 +317,6 @@ class TestB17ContentDetailAndC5:
         with machine([VIEW]) as headers:
             assert client.get(f"/content/{rec.id}/assignments", headers=headers).status_code == 404
             assert client.get(f"/content/{rec.id}/usage", headers=headers).status_code == 404
-
-    def test_the_jinja_page_renders_from_the_services(self, db, record):
-        from sqlalchemy import text
-
-        from app.auth import service as auth
-
-        rec, cat, _ = record
-        user = auth.create_user(db, email=f"rm-{uuid.uuid4().hex[:8]}@example.invalid", role_key="viewer")
-        token = auth.create_session(db, user)
-        page_client = TestClient(app, raise_server_exceptions=False)
-        page_client.cookies.set(auth.SESSION_COOKIE, token)
-        try:
-            page = page_client.get(f"/ui/content/{rec.id}")
-            assert page.status_code == 200, page.text[:300]
-            assert cat.name in page.text
-        finally:
-            db.rollback()
-            for table in ("auth_sessions", "role_assignments"):
-                db.execute(text(f"DELETE FROM {table} WHERE user_id = :u"), {"u": user.id})
-            db.execute(text("DELETE FROM users WHERE id = :u"), {"u": user.id})
-            db.commit()
-
 
 class TestB23B24Deliveries:
     """Against the seed's "Demo send": 32 executions with clicks and the
@@ -741,16 +696,6 @@ class TestB20CategoryDetailAndC10:
             first = client.delete(f"/content/category-relations/{rid}", headers=headers)
             second = client.delete(f"/content/category-relations/{rid}", headers=headers)
         assert (first.status_code, second.status_code) == (204, 404)
-
-    def test_the_jinja_page_shows_only_this_brands_content(self, db, category):
-        cat, _, own, theirs, _ = category
-        page, user = _page_client(db)
-        try:
-            html = page.get(f"/ui/categories/{cat.id}").text
-            assert own.title in html and theirs.title not in html
-        finally:
-            _drop_user(db, user)
-
 
 class TestSlotCandidateCount:
     """task-205: what a slot would choose between, asked without choosing.

@@ -55,8 +55,8 @@ Campaign → Variant → Snapshot → SendInstance ──(provider="resend")─�
   loops over the portion's `DeliveryExecution` rows, renders each recipient's HTML, hands
   a batch of them to the provider ([`handover.py`](../backend/app/delivery/handover.py)), and writes `sent`/`failed` + the provider's message id back
   to each execution.
-- The UI live-send ([`/ui/send-test`](../backend/app/frontend/router.py)) calls the
-  same `get_provider(name).send(...)` directly, defaulting to `"resend"`.
+- A test send without a campaign (`POST /delivery/send-test`,
+  [`delivery/service.py`](../backend/app/delivery/service.py)) calls the same `get_provider(name).send(...)` directly, defaulting to `"resend"`.
 
 Because selection is by string and the contract is fixed, **nothing above the
 factory changes when you swap ESPs.**

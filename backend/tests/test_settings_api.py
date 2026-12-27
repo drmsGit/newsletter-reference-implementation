@@ -165,27 +165,6 @@ class TestPromptsAndModelsNeedAIRun:
         assert second.json()["version"] == first.json()["version"] + 1
         assert second.json()["is_published"] is True
 
-    def test_the_jinja_page_needs_ai_run_too(self, db, task_key):
-        with person_with(db, [SETTINGS_MANAGE]) as (c, _h, token):
-            c.follow_redirects = False
-            response = c.post("/ui/settings/ai-prompt", data={
-                "task_key": task_key, "body": "jinja prompt",
-                "csrf_token": auth.csrf_token_for(token)})
-        assert response.status_code == 303 and "error=" in response.headers["location"]
-        assert db.query(AIPromptDB).filter(AIPromptDB.body == "jinja prompt").count() == 0
-
-
-    def test_the_jinja_model_choice_needs_ai_run_too(self, db, task_key):
-        before = settings.get_task_model(db, task_key)
-        with person_with(db, [SETTINGS_MANAGE]) as (c, _h, token):
-            c.follow_redirects = False
-            response = c.post("/ui/settings/ai-task-model", data={
-                "task_key": task_key, "model": settings.governed_models()[0],
-                "csrf_token": auth.csrf_token_for(token)})
-        assert response.status_code == 303 and "error=" in response.headers["location"]
-        db.expire_all()
-        assert settings.get_task_model(db, task_key) == before
-
 class TestTheValueRules:
     def test_a_zero_half_life_is_refused_and_nothing_is_stored(self, db):
         before = settings.get_half_lives(db)
@@ -241,17 +220,6 @@ class TestTheValueRules:
             response = c.put(f"/settings/ai/tasks/{task_key}/approval",
                              json={"mode": "require_approval"}, headers=h)
         assert response.json()["mode"] == "require_approval"
-
-    def test_the_jinja_page_refuses_a_zero_half_life_too(self, db):
-        before = settings.get_half_lives(db)
-        with signed_in(db) as (c, token, _csrf):
-            c.follow_redirects = False
-            response = c.post("/ui/settings", data={
-                "halflife__click": "0", "csrf_token": auth.csrf_token_for(token)})
-        assert response.status_code == 303 and "error=" in response.headers["location"]
-        db.expire_all()
-        assert settings.get_half_lives(db) == before
-
 
 class TestEverySettingsWriteIsAudited:
     """task-245: ADR-153 point 4 makes writes the audit floor, and until
@@ -316,9 +284,6 @@ class TestEverySettingsWriteIsAudited:
         enforced = bool(settings.get_config(db, AUTH_ENFORCED_KEY, True))
         spend_json = {k: spend[k] for k in ("warn_tokens", "hard_stop_tokens", "budget_usd")}
         form = {"csrf_token": csrf}
-        tuning_form = {**form, "max_send_recipients": str(cap),
-                       **{f"weight__{t}": str(w) for t, w in weights.items()},
-                       **{f"halflife__{t}": str(d) for t, d in half.items()}}
         return {
             ("PUT", "/settings/signals"): ("signals", {"json": {"weights": weights, "half_lives": half}}),
             ("PUT", "/settings/send-cap"): ("send_cap", {"json": {"max_send_recipients": cap}}),
@@ -336,18 +301,6 @@ class TestEverySettingsWriteIsAudited:
                 ("ai_task_prompt", {"json": {"body": body}}),
             ("PUT", "/settings/ai/tasks/{task_key}/model"):
                 ("ai_task_model", {"json": {"model": model}}),
-            ("POST", "/ui/settings"): ("signals_and_send_cap", {"data": tuning_form}),
-            ("POST", "/ui/settings/ai"): ("ai_spend_cap", {"data": {
-                **form, "ai_warn_tokens": str(spend["warn_tokens"]),
-                "ai_hard_stop_tokens": str(spend["hard_stop_tokens"]),
-                "ai_budget_usd": str(spend["budget_usd"])}}),
-            ("POST", "/ui/settings/ai-provider"): ("ai_provider", {"data": {**form, "ai_provider": provider}}),
-            ("POST", "/ui/settings/ai-prompt"):
-                ("ai_task_prompt", {"data": {**form, "task_key": task_key, "body": body}}),
-            ("POST", "/ui/settings/ai-task-approval"):
-                ("ai_task_approval", {"data": {**form, "task_key": task_key, "mode": mode}}),
-            ("POST", "/ui/settings/ai-task-model"):
-                ("ai_task_model", {"data": {**form, "task_key": task_key, "model": model or ""}}),
             # Posted as it already is: this suite must never switch access control off.
             ("POST", "/ui/users/enforcement"):
                 ("access_control", {"data": {**form, "enforced": "1" if enforced else ""}}),
@@ -357,8 +310,7 @@ class TestEverySettingsWriteIsAudited:
         found = set()
         for route in app.routes:
             path = getattr(route, "path", "")
-            if not (path.startswith("/settings") or path.startswith("/ui/settings")
-                    or path == "/ui/users/enforcement"):
+            if not (path.startswith("/settings") or path == "/ui/users/enforcement"):
                 continue
             for method in getattr(route, "methods", set()) - {"GET", "HEAD", "OPTIONS"}:
                 found.add((method, path))

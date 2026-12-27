@@ -5,7 +5,7 @@ topic:
   - architecture
   - frontend
 created: 2026-07-27
-modified: 2026-10-04
+modified: 2026-12-27
 ---
 
 # frontend
@@ -14,19 +14,21 @@ modified: 2026-10-04
 
 > [!note] Which frontend this is
 > **The server-rendered Jinja UI in `backend/app/frontend/`** — the older of the
-> two manager UIs. It still owns `/`, which is why the React client is served
-> under `/manager`; `frontend/vite.config.ts` records that the base path becomes
-> `/` once `backend/app/frontend/router.py` is deleted. The React client
+> two manager UIs, retired screen by screen
+> ([[ADR-210 — The Jinja UI Is Retired Screen by Screen]]). Since 2026-12-27 the
+> dashboard, settings, test mail, content, categories, graph, decision slots and
+> integrations are gone, and `/` leads to the React client under `/manager`. What
+> is left waits for the steps of task-440. The React client
 > ([[ADR-170 — The Manager Client Is a Plain React SPA, Not Next.js]]) lives in
 > the top-level `frontend/` directory and is documented in [[manager-client]].
 > The two share a name and nothing else (task-30, 2026-10-04).
 
 ## Purpose
 
-The frontend module owns **the server-rendered admin UI** — the Jinja/Bootstrap
-pages a manager uses to drive everything: author content, compose campaigns, run
-decisions, build audiences, plan and fire sends. It is **one file of
-routes** (`frontend/router.py`), frozen since task-50,, each a thin handler that calls a service
+The frontend module owns **what is left of the server-rendered admin UI** — the
+Jinja/Bootstrap pages for campaigns, sends, audiences, recipients and approvals.
+It is **one file of
+routes** (`frontend/router.py`), frozen since task-50, each a thin handler that calls a service
 function and renders (or redirects to) a template. It holds **no business logic
 and no database** of its own — it's the presentation layer over every other
 module, using the **post/redirect/get** pattern throughout.
@@ -54,41 +56,11 @@ table grouped by feature** instead. The source of truth is the decorators in
 
 `GET` routes render a page; `POST` routes mutate then redirect (post/redirect/get). `{x}` = path param.
 
-### Home & platform
-| Method | Path | Does |
-|---|---|---|
-| GET | `/` | Dashboard / landing |
-| GET · POST | `/ui/settings` | View / update runtime config ([[settings]]) |
-| GET · POST | `/ui/send-test` | Single-recipient live send test (pick provider, optionally render a real variant) → [[delivery]] |
-
 ### Recipients
 | Method | Path | Does |
 |---|---|---|
 | GET | `/ui/recipients` | List recipients (with consent badge) |
 | GET | `/ui/recipients/{recipient_id}` | Recipient detail + live per-category signals |
-
-### Content
-| Method | Path | Does |
-|---|---|---|
-| GET | `/ui/content` | List content records |
-| GET | `/ui/content/{id}` | Content detail |
-| POST | `/ui/content` | Create record |
-| POST | `/ui/content/{id}/edit` | Edit record |
-| POST | `/ui/content/{id}/delete` | Delete (tiered guard) |
-| POST | `/ui/content/{id}/publish-version` | Freeze a content version |
-| POST | `/ui/content/{id}/assign-category` | Assign a category (with score) |
-| POST | `/ui/content/{id}/categories/{assignment_id}/delete` | Remove a category assignment |
-
-### Categories & graph
-| Method | Path | Does |
-|---|---|---|
-| GET | `/ui/categories` | List categories |
-| GET | `/ui/categories/{id}` | Category detail |
-| POST | `/ui/categories` | Create category |
-| POST | `/ui/categories/{id}/delete` | Delete category |
-| POST | `/ui/categories/relations` | Add a parent/child relation (cycle-guarded) |
-| POST | `/ui/categories/{id}/relations/{relation_id}/delete` | Remove a relation |
-| GET | `/ui/graph` | The category graph visualization |
 
 ### Campaigns & composition
 | Method | Path | Does |
@@ -103,16 +75,9 @@ table grouped by feature** instead. The source of truth is the decorators in
 | POST | `/ui/campaigns/{id}/variants/{vid}/modules/{mid}/delete` | Remove module |
 | POST | `/ui/campaigns/{id}/variants/{vid}/modules/{mid}/move` | Reorder module |
 | POST | `/ui/campaigns/{id}/variants/{vid}/decision-slots` | Add a decision slot |
-| POST | `/ui/decisions/slots/{slot_id}/edit` | Edit a slot's strategy/config (validated) |
 | POST | `/ui/campaigns/{id}/variants/{vid}/overrides` | Add a field override → [[overrides]] |
 | POST | `/ui/campaigns/{id}/overrides/{oid}/reset` | Reset an override |
 | POST | `/ui/campaigns/{id}/variants/{vid}/snapshots` | Create a snapshot → [[snapshots]] |
-
-### Decisions
-| Method | Path | Does |
-|---|---|---|
-| GET | `/ui/decisions` | List decision slots / strategies |
-| GET | `/ui/decisions/slots/{id}` | Slot detail + resolutions |
 
 ### Deliveries (plan & fire)
 | Method | Path | Does |

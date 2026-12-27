@@ -711,7 +711,7 @@ class TestAHeldSendIsQueuedNotRefused:
                 assert response.status_code == 202, response.text
                 body = response.json()
                 assert body["status"] == "pending_approval"
-                assert body["review"].startswith("/ui/approvals/")
+                assert body["review"].startswith("/manager/approvals/")
                 # ADR-142 §4: pending actions expire.
                 assert body["expires_at"]
 
@@ -960,7 +960,6 @@ class TestRoutesThatMailAPersonAreNotDowngradedByAPrefix:
     MAILS_A_PERSON = {
         "/ui/send-instances/{send_instance_id}/send",
         "/ui/deliveries/process-due",
-        "/ui/send-test",
         "/delivery/send-instances/{send_instance_id}/send",
         "/delivery/process-due",
         "/delivery/send-test",

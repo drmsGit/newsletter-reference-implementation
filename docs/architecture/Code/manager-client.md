@@ -119,10 +119,9 @@ Testing Library; a contract script instead of CI).
   another language.
 - **`schema.d.ts` is generated.** An API change without the regenerated file is
   a contract break that `check:contract` exists to catch.
-- **Served under `/manager` while the Jinja UI owns `/`.** When
-  `backend/app/frontend/router.py` is deleted, the base path becomes `/` in
-  three places: `vite.config.ts`, `main.tsx`'s basename and `SPA_MOUNT` in
-  `backend/main.py`.
+- **Served under `/manager`; `/` leads there** since the Jinja dashboard went
+  (2026-12-27). The path stands in three places: `vite.config.ts`, `main.tsx`'s
+  basename and `SPA_MOUNT` in `backend/main.py`.
 
 ## ⚠️ Change-impact — if you touch this, also check…
 - **A new backend route prefix** → add it to `API_PREFIXES` in `vite.config.ts`

@@ -24,10 +24,17 @@ Every route in `backend/tests/test_jinja_freeze.py` against the React client, fo
 [[ADR-210 — The Jinja UI Is Retired Screen by Screen]]. The sections below are
 the sweep of 2026-09-19 and stay as they were written. Read in the code, not
 tried in a browser. What happens to each gap was decided by the user the same day
-and is on task-440 and its steps. **Two old pages stay until something replaces
-them:** the dashboard (task-455) and adding people by criteria (task-456). Fixed
+and is on task-440 and its steps. The dashboard and adding people
+by criteria go too: the user finds what the client has sufficient. Fixed
 since: the brand switch, the missing subject, audiences after the first 50,
 expired keys and the prompt's placeholder (task-440.1).
+
+**Removed 2026-12-27 (task-440.2):** the dashboard, settings, integrations, test
+mail, content, categories, graph and decision slots. `/` leads to the React
+client. The scheduler of the own install now closes expired approvals.
+**Still here:** campaigns, planning and sending, deliveries, audiences, recipients
+and approvals until their part of task-440.3 is built; users, brands and roles
+until task-440.4; sign-in last (task-440.5).
 
 | Old screen | Its routes under `/ui` | In React | What React does not have |
 |---|---|---|---|
@@ -47,7 +54,7 @@ expired keys and the prompt's placeholder (task-440.1).
 | Content | `GET /content`, `POST /content`, `GET /content/{content_record_id}`, `POST /content/{content_record_id}/edit`, `POST /content/{content_record_id}/set-status`, `POST /content/{content_record_id}/publish-version`, `POST /content/{content_record_id}/duplicate`, `POST /content/{content_record_id}/assign-category`, `POST /content/{content_record_id}/categories/{assignment_id}/delete`, `POST /content/{content_record_id}/delete` | `/content/records`, `/content/:id` | deleting, which goes everywhere (ADR-209, task-439); the tables of single decisions and signals |
 | Categories | `GET /categories`, `POST /categories`, `GET /categories/{category_id}`, `POST /categories/{category_id}/delete`, `POST /categories/relations`, `POST /categories/{category_id}/relations/{relation_id}/delete` | `/content/categories`, `/content/categories/:id` | the 50 people with the strongest interest |
 | Graph | `GET /graph` | `/content/graph` | totals and two ranking tables |
-| Audiences | `GET /audience-groups`, `POST /audience-groups`, `GET /audience-groups/{group_id}`, `GET /audience-groups/{group_id}/criteria-preview`, `POST /audience-groups/{group_id}/edit`, `POST /audience-groups/{group_id}/delete`, `POST /audience-groups/{group_id}/blocks`, `POST /audience-groups/{group_id}/blocks/{block_id}/edit`, `POST /audience-groups/{group_id}/blocks/{block_id}/delete`, `POST /audience-groups/{group_id}/members`, `POST /audience-groups/{group_id}/members/{recipient_id}/remove`, `POST /audience-groups/{group_id}/bulk-add`, `POST /audience-groups/{group_id}/recalculate` | `/audiences`, `/audiences/:id` | people per group in the list; matches per rule; the campaign a suggested group came from. Adding by criteria is not in the editor (task-293); the old page stays for now (task-456) |
+| Audiences | `GET /audience-groups`, `POST /audience-groups`, `GET /audience-groups/{group_id}`, `GET /audience-groups/{group_id}/criteria-preview`, `POST /audience-groups/{group_id}/edit`, `POST /audience-groups/{group_id}/delete`, `POST /audience-groups/{group_id}/blocks`, `POST /audience-groups/{group_id}/blocks/{block_id}/edit`, `POST /audience-groups/{group_id}/blocks/{block_id}/delete`, `POST /audience-groups/{group_id}/members`, `POST /audience-groups/{group_id}/members/{recipient_id}/remove`, `POST /audience-groups/{group_id}/bulk-add`, `POST /audience-groups/{group_id}/recalculate` | `/audiences`, `/audiences/:id` | people per group in the list; matches per rule; the campaign a suggested group came from. Adding by criteria is not in the editor (task-293) |
 | Recipients | `GET /recipients`, `GET /recipients/{recipient_id}` | `/recipients`, `/recipients/:id` | address, language and status; what a person opened and clicked; the reason of an opt-out (no API) |
 | Settings | `GET /settings`, `POST /settings`, `POST /settings/ai`, `POST /settings/ai-prompt`, `POST /settings/ai-provider`, `POST /settings/ai-task-approval`, `POST /settings/ai-task-model` | `/settings` and its AI prompts | the hint to keep `{content}` in a prompt; the warning about a missing API key; the text of older prompts |
 | Integrations | `GET /integrations`, `POST /integrations`, `POST /integrations/{integration_id}/keys`, `POST /integrations/{integration_id}/keys/{credential_id}/revoke`, `POST /integrations/{integration_id}/grants`, `POST /integrations/{integration_id}/grants/remove`, `POST /integrations/{integration_id}/unattended`, `POST /integrations/{integration_id}/deactivate` | Settings, Integrations | an expired key is listed as live; revoked keys |
@@ -55,10 +62,10 @@ expired keys and the prompt's placeholder (task-440.1).
 | Brands | `POST /brands`, `POST /brands/{brand_id}/rename`, `POST /brands/{brand_id}/delete` | Settings, Brands | nothing |
 | Roles | `GET /roles`, `POST /roles`, `POST /roles/{role_id}/permissions`, `POST /roles/{role_id}/delete` | Settings, Roles | the role's description |
 
-**Still pointing at the old pages:** the links in `send_fire.py` and
-`ai_subject_apply.py` (`backend/app/approvals/actions/`), the `review` address in
-the "pending approval" answer and the redirect to `/ui/login` in
-`backend/main.py`, and `forbidden.html`, which the permission and CSRF answers use.
+**Still pointing at the old pages:** the redirect to `/ui/login` in
+`backend/main.py`, and `forbidden.html`, which the permission and CSRF answers
+use. The approval links and the `review` address lead to the React client since
+2026-12-27.
 
 ---
 

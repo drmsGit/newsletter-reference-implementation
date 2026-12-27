@@ -7,7 +7,6 @@ Two rules carry the weight and each has a test that fails without it:
   - NO ESCALATION — a person grants only what they hold, on that brand.
 And the secret appears once: in the issue-key response, `no-store`, never again.
 """
-import re
 import uuid
 from contextlib import contextmanager
 
@@ -241,21 +240,6 @@ class TestNoEscalation:
                 IntegrationGrantDB.integration_id == integration["id"],
                 IntegrationGrantDB.brand_id == other.id).count() == 0
 
-    def test_the_jinja_page_is_held_to_the_same_rule(self, db, made, default_brand):
-        with signed_in_admin(db) as (admin, _t, admin_csrf), self._person_holding(
-            db, [VIEW, INTEGRATIONS_MANAGE], default_brand
-        ) as (c, _csrf, token):
-            integration = _create(admin, admin_csrf)
-            c.follow_redirects = False
-            response = c.post(
-                f"/ui/integrations/{integration['id']}/grants",
-                data={"permission": SENDS_EXECUTE, "brand_id": str(default_brand.id),
-                      "csrf_token": auth.csrf_token_for(token)},
-            )
-            assert response.status_code == 303 and "error=" in response.headers["location"], response.text
-            assert db.query(IntegrationGrantDB).filter(
-                IntegrationGrantDB.integration_id == integration["id"]).count() == 0
-
     def test_an_unknown_permission_is_422_and_removal_works(self, db, made, default_brand):
         with signed_in_admin(db) as (admin, _t, csrf):
             h = {"X-CSRF-Token": csrf}
@@ -330,15 +314,6 @@ class TestNoEscalationThroughUse:
             assert response.status_code == 201, response.text
             assert self._keys(db, integration.id) == 1
 
-    def test_the_jinja_page_refuses_the_key_too(self, db, foreign_powered):
-        integration, _other = foreign_powered
-        with signed_in_admin(db) as (admin, token, _csrf):
-            admin.follow_redirects = False
-            response = admin.post(f"/ui/integrations/{integration.id}/keys",
-                                  data={"label": "x", "csrf_token": auth.csrf_token_for(token)})
-            assert response.status_code == 303 and "error=" in response.headers["location"]
-            assert self._keys(db, integration.id) == 0
-
     def test_unattended_sending_cannot_be_switched_on_but_can_be_off(self, db, foreign_powered):
         integration, _other = foreign_powered
         with signed_in_admin(db) as (admin, _t, csrf):
@@ -403,13 +378,3 @@ class TestEveryChangeIsAudited:
             secret = issued["secret_key"].split(".", 1)[1]
             assert all(secret not in str(e.detail) for e in entries)
             assert entries[1].brand_id == default_brand.id
-
-    def test_the_jinja_grant_is_recorded_too(self, db, made, default_brand):
-        with signed_in_admin(db) as (admin, token, csrf):
-            integration = _create(admin, csrf)
-            admin.follow_redirects = False
-            admin.post(f"/ui/integrations/{integration['id']}/grants",
-                       data={"permission": VIEW, "brand_id": str(default_brand.id),
-                             "csrf_token": auth.csrf_token_for(token)})
-            actions = [e.action for e in self._entries(db, integration["id"])]
-            assert "integration.grant_added" in actions, actions

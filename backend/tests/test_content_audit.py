@@ -8,6 +8,7 @@ the record, and the actor the plane resolves. The detail tests pin what an
 entry has to say to be worth having.
 """
 import uuid
+from contextlib import contextmanager
 
 import pytest
 from fastapi.testclient import TestClient
@@ -85,53 +86,37 @@ def person(db, default_brand):
     db.commit()
 
 
-# --- each write, once per plane ---------------------------------------------
+# --- each write, by a machine and by a person ---------------------------------------------
 # A case makes the write through `call` and returns (action, record id).
 
-def created(w, plane, call):
+def created(w, call):
     title = f"{TAG} new {uuid.uuid4().hex[:4]}"
-    if plane == "json":
-        rid = call("post", "/content/", json={"title": title, "content": {}}).json()["id"]
-    else:
-        location = call("post", "/ui/content", data={"title": title, "headline_medium": "H"}).headers["location"]
-        rid = int(location.rsplit("/", 1)[1])
+    rid = call("post", "/content/", json={"title": title, "content": {}}).json()["id"]
     w["created"].append(rid)
     return audit.CONTENT_CREATED, rid
 
 
-def status_changed(w, plane, call):
+def status_changed(w, call):
     rid = w["record_id"]
-    if plane == "json":
-        call("put", f"/content/{rid}/status", json={"status": "inactive"})
-    else:
-        call("post", f"/ui/content/{rid}/set-status", data={"status": "inactive"})
+    call("put", f"/content/{rid}/status", json={"status": "inactive"})
     return audit.CONTENT_STATUS_CHANGED, rid
 
 
-def deleted(w, plane, call):
+def deleted(w, call):
     rid = w["record_id"]
-    if plane == "json":
-        call("delete", f"/content/{rid}?force=true")
-    else:
-        call("post", f"/ui/content/{rid}/delete", data={"force": "true"})
+    call("delete", f"/content/{rid}?force=true")
     return audit.CONTENT_DELETED, rid
 
 
-def category_assigned(w, plane, call):
+def category_assigned(w, call):
     rid = w["record_id"]
-    if plane == "json":
-        call("post", f"/content/{rid}/categories", json={"category_id": w["free_id"], "score": 4})
-    else:
-        call("post", f"/ui/content/{rid}/assign-category", data={"category_id": w["free_id"], "score": 4})
+    call("post", f"/content/{rid}/categories", json={"category_id": w["free_id"], "score": 4})
     return audit.CONTENT_CATEGORY_ASSIGNED, rid
 
 
-def category_unassigned(w, plane, call):
+def category_unassigned(w, call):
     rid, aid = w["record_id"], w["assignment_id"]
-    if plane == "json":
-        call("delete", f"/content/{rid}/assignments/{aid}")
-    else:
-        call("post", f"/ui/content/{rid}/categories/{aid}/delete")
+    call("delete", f"/content/{rid}/assignments/{aid}")
     return audit.CONTENT_CATEGORY_UNASSIGNED, rid
 
 
@@ -147,43 +132,40 @@ def _entries(db, action, subject_id, actor_type, actor_id=None):
     return query.all()
 
 
-def _json_call(headers):
+def _json_call(headers, client=api):
     def call(method, url, **kw):
-        response = getattr(api, method)(url, headers=headers, **kw)
+        response = getattr(client, method)(url, headers=headers, **kw)
         assert response.status_code < 300, response.text
         return response
     return call
 
 
-def _jinja_call(page, csrf):
-    def call(method, url, data=None):
-        response = page.post(url, data={"csrf_token": csrf, **(data or {})})
-        assert response.status_code == 303, response.text[:300]
-        assert "error=" not in response.headers["location"], response.headers["location"]
-        return response
-    return call
+@contextmanager
+def acting(who, person):
+    """`(call, actor type, actor id)` for a machine or for the signed-in person."""
+    if who == "machine":
+        with machine([CONTENT_MANAGE]) as headers:
+            yield _json_call(headers), audit.ACTOR_INTEGRATION, None
+    else:
+        page, csrf, user = person
+        yield _json_call({"X-CSRF-Token": csrf}, page), audit.ACTOR_USER, user.id
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c.__name__)
-@pytest.mark.parametrize("plane", ["json", "jinja"])
-def test_the_write_is_audited_with_its_actor(db, world, person, case, plane):
-    page, csrf, user = person
-    if plane == "json":
-        with machine([CONTENT_MANAGE]) as headers:
-            action, rid = case(world, plane, _json_call(headers))
-            entries = _entries(db, action, rid, audit.ACTOR_INTEGRATION)
-    else:
-        action, rid = case(world, plane, _jinja_call(page, csrf))
-        entries = _entries(db, action, rid, audit.ACTOR_USER, user.id)
+@pytest.mark.parametrize("who", ["machine", "person"])
+def test_the_write_is_audited_with_its_actor(db, world, person, case, who):
+    with acting(who, person) as (call, actor_type, actor_id):
+        action, rid = case(world, call)
+        entries = _entries(db, action, rid, actor_type, actor_id)
     assert len(entries) == 1, f"{action} for content {rid}: {len(entries)} entries"
 
 
 # --- what an entry says ------------------------------------------------------
 
 def test_a_forced_delete_names_what_it_took_with_it(db, world, person):
-    page, csrf, _ = person
     w = world
-    _jinja_call(page, csrf)("post", f"/ui/content/{w['record_id']}/delete", data={"force": "true"})
+    with acting("person", person) as (call, _type, _id):
+        call("delete", f"/content/{w['record_id']}?force=true")
     [entry] = db.query(AuditEventDB).filter(AuditEventDB.action == audit.CONTENT_DELETED,
                                             AuditEventDB.subject_id == w["record_id"]).all()
     assert entry.detail == {
@@ -210,19 +192,12 @@ def test_an_unassign_records_the_category_and_the_score_it_had(db, world):
     assert entry.detail == {"category_id": w["assigned_id"], "category": f"{TAG} assigned", "score": 7}
 
 
-@pytest.mark.parametrize("plane", ["json", "jinja"])
-def test_an_edit_records_only_the_fields_it_changed(db, world, person, plane):
-    """The API listed every key sent, unchanged ones too; the Jinja form listed
-    every key on the record. Both record what changed (task-275)."""
-    page, csrf, user = person
+@pytest.mark.parametrize("who", ["machine", "person"])
+def test_an_edit_records_only_the_fields_it_changed(db, world, person, who):
+    """Not every key sent, unchanged ones too (task-275)."""
     rid = world["record_id"]
-    if plane == "json":
-        with machine([CONTENT_MANAGE]) as headers:
-            _json_call(headers)("patch", f"/content/{rid}", json={
-                "content": {"headline_medium": "H", "body_medium": "New body"}, "groups": ["email"]})
-            [entry] = _entries(db, audit.CONTENT_UPDATED, rid, audit.ACTOR_INTEGRATION)
-    else:
-        _jinja_call(page, csrf)("post", f"/ui/content/{rid}/edit", data={
-            "title": f"{TAG} record", "headline_medium": "H", "body_medium": "New body"})
-        [entry] = _entries(db, audit.CONTENT_UPDATED, rid, audit.ACTOR_USER, user.id)
+    with acting(who, person) as (call, actor_type, actor_id):
+        call("patch", f"/content/{rid}", json={
+            "content": {"headline_medium": "H", "body_medium": "New body"}, "groups": ["email"]})
+        [entry] = _entries(db, audit.CONTENT_UPDATED, rid, actor_type, actor_id)
     assert entry.detail["fields"] == ["body_medium"]

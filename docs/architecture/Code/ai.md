@@ -48,7 +48,7 @@ applies it.
 
 **Adapters**: `get_ai_provider(provider_name, model)` — `adapters/factory.py:23`; `AVAILABLE_AI_PROVIDERS = ("mock", "claude")` — `:20`; `DEFAULT_AI_PROVIDER = "mock"` — `:15`.
 
-**Routes:** *none of its own.* The module ships no router — the surfaces live in [[frontend]]: suggest/apply at `frontend/router.py:1465`, `:1503`, and four settings POSTs at `:286`, `:318`, `:336`, `:349`.
+**Routes:** *none of its own.* The module ships no router — the surfaces live in [[frontend]]: suggest and apply, in `frontend/router.py`. The JSON twins are in `app/campaigns/router.py`; the AI settings are in `app/settings/router.py`.
 
 ## Data model
 *Two tables.*

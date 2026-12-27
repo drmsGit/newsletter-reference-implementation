@@ -102,19 +102,19 @@ class TestAudit:
         # The author is the caller, whatever the body says (task-243's rule).
         assert published.json()["created_by"].startswith("integration:apitest-")
 
-    def test_the_jinja_forms_audit_and_name_the_signed_in_person(self, db, record, default_brand):
+    def test_a_person_is_the_actor_and_the_author_of_the_version(self, db, record, default_brand):
         user = auth.create_user(db, email=f"ce-{uuid.uuid4().hex[:8]}@example.invalid",
                                 role_key="admin", brand_id=default_brand.id)
         token = auth.create_session(db, user)
         page = TestClient(app, follow_redirects=False, raise_server_exceptions=False)
         page.cookies.set(auth.SESSION_COOKIE, token)
-        csrf = auth.csrf_token_for(token)
+        headers = {"X-CSRF-Token": auth.csrf_token_for(token)}
         try:
-            edited = page.post(f"/ui/content/{record.id}/edit",
-                               data={"csrf_token": csrf, "title": record.title, "headline_medium": "Jinja"})
-            published = page.post(f"/ui/content/{record.id}/publish-version",
-                                  data={"csrf_token": csrf, "created_by": "Somebody Else"})
-            assert edited.status_code == 303 and published.status_code == 303
+            edited = page.patch(f"/content/{record.id}", headers=headers,
+                                json={"content": {"headline_medium": "By hand"}, "groups": ["email"]})
+            published = page.post("/content/versions", headers=headers,
+                                  json={"content_record_id": record.id, "created_by": "Somebody Else"})
+            assert edited.status_code == published.status_code == 200, (edited.text, published.text)
             actions = [(e.action, e.actor_id) for e in db.query(AuditEventDB).filter(
                 AuditEventDB.subject_type == "content", AuditEventDB.subject_id == record.id)
                 .order_by(AuditEventDB.id)]

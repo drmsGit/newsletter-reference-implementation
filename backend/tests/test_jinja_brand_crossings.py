@@ -78,38 +78,6 @@ def test_s2_suggest_audience_cannot_build_a_group_in_another_brand(db, person, f
     assert after == before, "a group was created in a brand this person holds nothing on"
 
 
-def test_s3_a_category_assignment_in_another_brand_cannot_be_deleted(db, person, foreign_brand):
-    client, csrf = person
-    record = ContentRecordDB(title="foreign", content={}, status="active", brand_id=foreign_brand.id)
-    category = CategoryDB(name=f"cross-{uuid.uuid4().hex[:6]}", type="main")
-    db.add_all([record, category]); db.flush()
-    assignment = ContentCategoryAssignmentDB(content_id=record.id, category_id=category.id, score=5)
-    db.add(assignment); db.commit()
-    assignment_id, category_id = assignment.id, category.id
-    try:
-        client.post(f"/ui/content/{record.id}/categories/{assignment_id}/delete",
-                    data={"csrf_token": csrf})
-        db.expire_all()
-        assert db.get(ContentCategoryAssignmentDB, assignment_id) is not None, (
-            "another brand's category assignment was deleted"
-        )
-    finally:
-        db.rollback()
-        db.query(ContentCategoryAssignmentDB).filter(
-            ContentCategoryAssignmentDB.category_id == category_id).delete()
-        db.query(CategoryDB).filter(CategoryDB.id == category_id).delete()
-        db.commit()
-
-
-def test_s4_the_send_test_picker_lists_only_this_brands_variants(db, person, foreign_brand):
-    client, _csrf = person
-    marker = f"foreign-campaign-{uuid.uuid4().hex[:6]}"
-    _campaign(db, foreign_brand, marker)
-    page = client.get("/ui/send-test")
-    assert page.status_code == 200, page.text[:300]
-    assert marker not in page.text, "the send-test picker listed another brand's campaign"
-
-
 # --- the same rules, at the service, where a JSON route will call them --------
 
 def test_an_ai_run_is_found_only_through_its_own_campaign(db, default_brand, foreign_brand):

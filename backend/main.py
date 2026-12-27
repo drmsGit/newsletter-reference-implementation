@@ -616,7 +616,7 @@ def _approval_required(request: Request, exc: ApprovalRequired):
                 "status": "pending_approval",
                 "pending_action_id": held.id,
                 "expires_at": held.expires_at.isoformat() if held.expires_at else None,
-                "review": f"/ui/approvals/{held.id}",
+                "review": f"{SPA_MOUNT}/approvals/{held.id}",
                 # Named by the action, not by sending: since task-206 a held
                 # request may be a readiness mark as well as a send.
                 "detail": (
@@ -824,14 +824,10 @@ def health():
 # Vite proxies to this app in development; here the app serves Vite's output, so
 # the browser sees one origin in both cases.
 #
-# **Mounted under `/manager`, not `/`, because the Jinja UI still owns the front
-# door.** `frontend/router.py` registers a `dashboard` route at `/` and is
-# registered first, so it wins whatever is written here -- taking `/` would mean
-# moving the existing product's home page before the SPA has screens to replace
-# it with. `/app` lets both run untouched, and the day `frontend/router.py` is
-# deleted this prefix goes with it.
+# **Mounted under `/manager`, and `/` leads there** (task-440: the Jinja
+# dashboard that owned `/` is gone).
 #
-# Scoping under one prefix also removes a problem the root-level version had:
+# Scoping under one prefix removes a problem the root-level version had:
 # a catch-all at `/` has to refuse every path the API owns, or an unknown API
 # route quietly answers with HTML to a caller parsing JSON. Under one prefix
 # that collision cannot arise.
@@ -870,6 +866,12 @@ def _spa_index() -> FileResponse:
             detail="The manager client is not built. Run `npm install && npm run build` in frontend/.",
         )
     return FileResponse(SPA_INDEX)
+
+
+@app.get("/", include_in_schema=False)
+def front_door():
+    """The start address leads to the manager client, which asks for a sign-in itself."""
+    return RedirectResponse(url=f"{SPA_MOUNT}/", status_code=303)
 
 
 @app.get(SPA_MOUNT, include_in_schema=False)
@@ -921,12 +923,8 @@ if API_DOCS == "signed_in":
 # from this schema: on 2026-10-02 88 of its 198 paths were `/ui` routes the
 # React client never calls. Hidden by what the route IS rather than by which
 # router declared it, because the auth router serves `/ui/login`, `/ui/users`
-# and `/ui/roles` itself — and the frontend router's dashboard is `GET /`.
-# Done after every include, so a router added later is covered too.
-#
-# A JSON `GET /` that returned an API banner used to sit here. The frontend
-# router's dashboard is registered first and always won, so it was never
-# reachable — and the schema documented a response nobody could get.
+# and `/ui/roles` itself. Done after every include, so a router added later is
+# covered too.
 _JINJA_ENDPOINTS = {route.endpoint for route in frontend_router.routes}
 for _route in app.routes:
     if getattr(_route, "path", "").startswith("/ui") or getattr(_route, "endpoint", None) in _JINJA_ENDPOINTS:

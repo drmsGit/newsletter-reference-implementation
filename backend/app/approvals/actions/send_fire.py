@@ -227,7 +227,7 @@ def describe(db: Session, payload: dict, *, brand_id: int) -> ActionDescription:
         rows=rows,
         warnings=warnings,
         blocked_reason=blocked_reason,
-        link=f"/ui/deliveries/send-instances/{send_instance.id}",
+        link=f"/manager/deliveries/{send_instance.id}",
     )
 
 

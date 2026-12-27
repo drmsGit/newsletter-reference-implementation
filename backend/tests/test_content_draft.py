@@ -267,11 +267,3 @@ def test_the_registry_finds_a_task_whose_file_sorts_before_its_own():
 
     for _ in range(2):  # the first load, and a reload of what is loaded
         assert {"content_draft", "subject_preheader"} <= set(registry._discover())
-
-
-def test_the_jinja_settings_card_shows_no_switch_for_it(db, world):
-    with signed_in(db) as (client, _token, _csrf):
-        page = client.get("/ui/settings").text
-    card = page[page.index("AI task — Content draft"):page.index("AI task — Subject")]
-    assert "No approval step" in card and 'name="mode"' not in card
-    assert 'name="mode"' in page[page.index("AI task — Subject"):]

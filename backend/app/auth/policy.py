@@ -139,7 +139,6 @@ WRITE_POLICY: tuple[tuple[str, str], ...] = (
     ("/ui/send-instances/{send_instance_id}/send", SENDS_EXECUTE),
     ("/ui/send-instances/", SENDS_PLAN),
     ("/ui/deliveries/process-due", SENDS_EXECUTE),
-    ("/ui/send-test", SENDS_EXECUTE),
     # The JSON twin, and it needs its own line **above** the broad `/delivery`
     # entry, which would price it as `sends.plan` — "may prepare a send" rather
     # than "may put mail in front of a person". A test send reaches a real
@@ -161,10 +160,7 @@ WRITE_POLICY: tuple[tuple[str, str], ...] = (
     # to restructure the audience it pins into.
     ("/ui/audience-groups/{group_id}/members", AUDIENCES_PIN),
     ("/ui/audience-groups", AUDIENCES_MANAGE),
-    ("/ui/content", CONTENT_MANAGE),
-    ("/ui/categories", CONTENT_MANAGE),
     ("/ui/campaigns", CAMPAIGNS_MANAGE),
-    ("/ui/decisions/", CAMPAIGNS_MANAGE),
 
     # --- administration ------------------------------------------------------
     # /ui/users and /ui/roles live in auth_router and carry their own explicit
@@ -202,9 +198,7 @@ WRITE_POLICY: tuple[tuple[str, str], ...] = (
     # Issuing a machine credential is its own grant, not a fold into
     # `credentials.manage` — ADR-152 scopes that key to credentials the
     # platform HOLDS, and these are ones it ISSUES (ADR-166 point 4).
-    ("/ui/integrations", INTEGRATIONS_MANAGE),
     ("/integrations", INTEGRATIONS_MANAGE),
-    ("/ui/settings", SETTINGS_MANAGE),
     ("/settings", SETTINGS_MANAGE),
     # A brand's profiles (ADR-194). Every write is also people-only, on the
     # router, for the reason settings are: the table cannot say "no machine".

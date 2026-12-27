@@ -125,15 +125,11 @@ class TestTasksAreDiscovered:
             task_registry._registry_mtime = None
             assert "aitask_planted" in [t.key for t in task_registry.list_tasks()]
 
-            page = client.get("/ui/settings").text
-            assert "Planted task" in page, (
-                "a task file dropped into app/ai/tasks/ did not produce a card "
-                "— the settings page is still bound to one task by name"
+            listed = {t["key"]: t["label"] for t in client.get("/settings").json()["ai_tasks"]}
+            assert listed.get("aitask_planted") == "Planted task", (
+                "a task file dropped into app/ai/tasks/ is not on the settings screen"
             )
-            assert "Subject &amp; preheader" in page, "the real task must still render"
-            assert page.count('name="task_key"') >= 4, (
-                "each task needs its own prompt form and model form"
-            )
+            assert "subject_preheader" in listed, "the real task must still be there"
         finally:
             planted.unlink(missing_ok=True)
             task_registry._registry_mtime = None
@@ -264,19 +260,17 @@ class TestPerTaskModelSelection:
             "an unpinned adapter stopped using its own default"
         )
 
-    def test_setting_and_clearing_through_the_page(self, db, admin_client, monkeypatch):
+    def test_setting_and_clearing_through_the_api(self, db, admin_client, monkeypatch):
         monkeypatch.setenv("SYSTEM_MAIL_PROVIDER", "mock")
         client, token = admin_client
 
-        response = client.post("/ui/settings/ai-task-model", data={
-            "task_key": "subject_preheader", "model": "claude-sonnet-5",
-            "csrf_token": auth.csrf_token_for(token)})
-        assert response.status_code == 303
+        url, headers = "/settings/ai/tasks/subject_preheader/model", {"X-CSRF-Token": auth.csrf_token_for(token)}
+        assert client.put(url, json={"model": "claude-sonnet-5"}, headers=headers).status_code == 200
+        db.expire_all()
         assert get_task_model(db, "subject_preheader") == "claude-sonnet-5"
 
-        client.post("/ui/settings/ai-task-model", data={
-            "task_key": "subject_preheader", "model": "",
-            "csrf_token": auth.csrf_token_for(token)})
+        assert client.put(url, json={"model": None}, headers=headers).status_code == 200
+        db.expire_all()
         assert get_task_model(db, "subject_preheader") is None, (
             "clearing the selection must return the task to the deployment "
             "default rather than leaving the last choice pinned"

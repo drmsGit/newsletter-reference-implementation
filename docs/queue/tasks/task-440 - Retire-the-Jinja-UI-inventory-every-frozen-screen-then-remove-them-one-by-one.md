@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-25T16:39:38Z'
-updated_date: '2026-12-27 17:05'
+updated_date: '2026-12-27 17:20'
 labels:
   - backend
   - frontend
@@ -48,4 +48,6 @@ E. The access-control switch becomes a command on the server. This needs an ADR-
 Order: A, the screens without gaps, B with its screens, C, then sign-in and the redirects last, when / leads to the new client.
 
 2026-12-27, the user's answer: A and B yes, C yes, E yes with the command written down so that a person can use it without an AI. From D, two things are NOT deleted yet: the dashboard numbers (task-455: companies without an analytics platform want a first glance, not for the first stage) and adding people by criteria (task-456: companies without a CRM or CDP build segments by hand; perhaps only a guide). What replaces the tables of single signals and decisions is still to be discussed with the user. The steps are 440.1 to 440.5; the two kept pages hold up only the last one.
+
+2026-12-27, later the same day: the user looked at the campaign Results and the audience rules in the React client and decided both are sufficient, so the old dashboard and the old page for adding by criteria go too. The tables of single signals and decisions are replaced by one view on the person page (440.3): what they got, what they opened and clicked, and which interest that raised.
 <!-- SECTION:NOTES:END -->

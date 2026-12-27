@@ -277,7 +277,7 @@
                     <td><code>{{ module.module_type }}</code> <span class="text-muted small">#{{ module.id }}</span></td>
                     <td>
                         {% if module.content_record_id %}
-                        <a href="/ui/content/{{ module.content_record_id }}">{{ module.content_record_id }}</a>
+                        <a href="/manager/content/{{ module.content_record_id }}">{{ module.content_record_id }}</a>
                         {% else %}—{% endif %}
                     </td>
                     <td>{{ module.decision_slot_id or "—" }}</td>
@@ -501,7 +501,7 @@
         {% for slot in variant.decision_slots %}
         <div class="border rounded p-3 mb-3">
             <div class="d-flex justify-content-between">
-                <strong><a href="/ui/decisions/slots/{{ slot.id }}">{{ slot.name }}</a></strong>
+                <strong><a href="/manager/decision-slots/{{ slot.id }}">{{ slot.name }}</a></strong>
                 <span class="badge bg-light text-dark">{{ slot.decision_strategy }}</span>
             </div>
             <div class="row mt-2 text-muted small">

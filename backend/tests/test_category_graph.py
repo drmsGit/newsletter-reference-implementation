@@ -14,12 +14,10 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth import service as auth
 from app.campaigns.db_models import DecisionResolutionDB, DecisionSlotDB
 from app.content.db_models import (
     CategoryDB, ContentCategoryAssignmentDB, ContentRecordDB,
 )
-from app.database import SessionLocal
 from app.insight.graph import category_graph
 from app.recipients.consent import record_consent
 from app.recipients.db_models import ConsentEventDB, RecipientDB, SignalContributionDB
@@ -112,28 +110,6 @@ def test_every_category_appears_because_the_taxonomy_is_shared(db, world):
     """ADR-150: one vocabulary. An empty brand sees the category, at zero."""
     graph = category_graph(db, brand_id=world["theirs"].id)
     assert world["category"].id in {c.id for c in graph["categories"]}
-
-
-def test_the_page_renders_for_the_working_brand(db, world, default_brand):
-    user = auth.create_user(db, email=f"graph-{uuid.uuid4().hex[:8]}@example.invalid",
-                            role_key="viewer")
-    token = auth.create_session(db, user)
-    from main import app
-
-    client = TestClient(app, raise_server_exceptions=False)
-    client.cookies.set(auth.SESSION_COOKIE, token)
-    try:
-        page = client.get("/ui/graph")
-        assert page.status_code == 200, page.text[:300]
-        assert world["category"].name in page.text
-    finally:
-        from sqlalchemy import text
-
-        db.rollback()
-        for table in ("auth_sessions", "role_assignments"):
-            db.execute(text(f"DELETE FROM {table} WHERE user_id = :u"), {"u": user.id})
-        db.execute(text("DELETE FROM users WHERE id = :u"), {"u": user.id})
-        db.commit()
 
 
 def test_edges_count_this_brands_content_and_audience(db, world):

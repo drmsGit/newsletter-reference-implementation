@@ -114,7 +114,7 @@ Also: anything calling `has_permission` **must pass a scope** — a brand id, or
 ## Known gaps
 1. **The twelve JSON routers create rows in the default brand regardless of `X-Brand`.** `content/router.py:151`, `campaigns/router.py:57`, `audience/router.py:27` call `ensure_default_brand(db).id` under a comment marked PROVISIONAL. Since `enforce_api_policy` now guards all twelve, the permission is checked against the **declared** brand while the row lands in the **default** brand. The comment's premise ("this router is unauthenticated") is stale as of 2026-09-18. `recipients/router.py:73,124` already takes `payload.brand_id` — the pattern the other three have not adopted. **This is the sharpest live inconsistency in the boundary.**
 2. **[[audit]]'s read paths are not brand-filtered** though the rows carry `brand_id`. No ADR decides whether they should.
-3. **`/ui/graph` has no brand filter at all.** ADR-150's addendum says it is blocked on the consent work and must not be half-shipped. **Consent has now shipped, so the stated blocker is cleared and the work is not done.**
+3. ~~`/ui/graph` has no brand filter at all.~~ Closed 2026-10-02 (task-57): `insight.graph.category_graph` filters by brand. The page itself went on 2026-12-27; the React client shows the graph.
 4. **No unsubscribe page exists**, so ADR-163's opt-out-scope decision governs a surface with nowhere to live.
 5. **Per-brand affinity is an open question** (ADR-150 `:188`) — the later addendum argues it needs no column but records the tension rather than closing point 8.
 6. **Per-brand AI budgets are direction, not a build commitment**; **point 10's configurable brand filter on decision strategies is demonstrated, not built**.

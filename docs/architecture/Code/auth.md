@@ -53,7 +53,7 @@ point 1 refuses a parallel authorization system, and `permissions_for`
 
 **Machine principals** (`auth/integrations.py`): `create_integration` (`:53`), `issue_credential` (`:148` — **the secret is the second tuple element and exists nowhere else**), `revoke_credential` (`:180`), `grant`/`revoke_grant` (`:112`/`:136`), `authenticate` (`:235`), `record_auth_failure` (`:201`).
 
-**Routes**: 18, all server-rendered (`router.py`). Sign-in/verify/logout are open; everything else is `USERS_MANAGE`. Two auth-owned surfaces live **outside** this router on purpose — `POST /ui/brand` (the switcher) and the `/ui/integrations` family, both in [[frontend]], so they inherit `enforce_csrf` + `enforce_policy` from `main.py:445`, which `auth_router` does not get.
+**Routes**: 18, all server-rendered (`router.py`). Sign-in/verify/logout are open; everything else is `USERS_MANAGE`. One auth-owned surface lives **outside** this router on purpose — `POST /ui/brand` (the switcher), in [[frontend]], so it inherits `enforce_csrf` + `enforce_policy` from `main.py:445`, which `auth_router` does not get.
 
 ## Data model
 *Twelve tables*, all via `create_all` at `main.py:213` — **there is no Alembic in this repo.**
@@ -117,7 +117,7 @@ The omissions are reasoned, not accidental (`permissions.py:101-107`): `ai.run` 
 - **Adding any write route anywhere → add a `WRITE_POLICY` entry**, or it is refused at runtime with a log line naming `policy.py`. Intentional and loud, but it means every new endpoint in every module is a change to this file.
 - **`WRITE_POLICY` order is load-bearing.** First match wins on a plain `startswith`; inserting a broad prefix above a narrow one silently downgrades the narrow route. Six live specificity pairs depend on this.
 - **Prefix collision:** `("/ui/brand", VIEW)` at `policy.py:57` is a prefix of `/ui/brands`. Today the brand CRUD routes live in `auth_router`, which is not wrapped in `enforce_policy` and relies on explicit `require_permission(USERS_MANAGE)`. **Move them into the frontend router and they would match `/ui/brand` and silently drop from `users.manage` to `view`.**
-- **GET routes on admin surfaces need an explicit guard** — `required_permission` answers `VIEW` for every read, so a `/ui/x` table entry covers only the writes. Applies to `/ui/users`, `/ui/roles`, `/ui/integrations`. This was caught by a test asserting a Manager is refused, not by reading the table.
+- **GET routes on admin surfaces need an explicit guard** — `required_permission` answers `VIEW` for every read, so a `/ui/x` table entry covers only the writes. Applies to `/ui/users` and `/ui/roles` (and did to `/ui/integrations`, removed 2026-12-27). This was caught by a test asserting a Manager is refused, not by reading the table.
 - **`auth_router` has permission guards but no `enforce_policy`** — its entries in the policy table are **documentation, not enforcement**. Removing a `require_permission` there removes the only guard.
 - **Adding a permission key** is five steps: constant, `ALL_PERMISSIONS`, brand-scope decision, role membership decision, `WRITE_POLICY`. The re-sync reaches non-customised roles automatically; **customised ones will not get it.**
 - **Removing or renaming a key** orphans rows in `role_permissions` and `integration_grants`. Nothing sweeps them, and there is no migration tooling.

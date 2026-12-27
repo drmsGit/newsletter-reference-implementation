@@ -5,8 +5,9 @@
 # POST /delivery/process-due every SCHEDULER_INTERVAL_SECONDS, once per brand
 # in SCHEDULER_BRANDS (brand ids, space-separated), with an integration key
 # allowed to send unattended. Each send it fires is audited with that
-# integration as actor. A run where every call succeeded is reported to
-# UPTIME_PING_SCHEDULER, so a scheduler that stopped is noticed.
+# integration as actor. It then closes approvals past their deadline. A run where
+# every send call succeeded is reported to UPTIME_PING_SCHEDULER, so a scheduler
+# that stopped is noticed.
 #
 # The key never appears on a command line: it is handed to curl on stdin.
 set -u
@@ -29,6 +30,13 @@ while true; do
         all_ok=0
       fi
     done
+    # Closes approvals past their deadline, for every brand at once. Approving
+    # refuses an expired one anyway, so a failure here is said and nothing more:
+    # it must not read as a scheduler that stopped sending.
+    set -- $SCHEDULER_BRANDS
+    printf 'Authorization: Bearer %s\n' "$key" | curl -fsS -m 60 -o /dev/null \
+        -X POST -H @- -H "X-Brand: ${1:-}" http://app:8000/approvals/process-expired \
+      || echo "scheduler: process-expired failed; does the key hold view?" >&2
     if [ "$all_ok" = 1 ] && [ -n "${UPTIME_PING_SCHEDULER:-}" ]; then
       curl -fsS -m 10 -o /dev/null "$UPTIME_PING_SCHEDULER" || echo "scheduler: uptime ping failed" >&2
     fi

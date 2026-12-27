@@ -148,9 +148,9 @@ class TestTheSingleBrandCompanyPaysNothing:
 
         client = TestClient(app, follow_redirects=False)
         client.cookies.set(auth.SESSION_COOKIE, token)
-        page = client.get("/ui/content")
+        page = client.get("/ui/campaigns")
 
-        assert page.status_code == 200, f"expected the content page, got {page.status_code}"
+        assert page.status_code == 200, f"expected the campaigns page, got {page.status_code}"
         assert 'name="brand_id"' not in page.text, (
             "a brand switcher rendered for a single-brand company"
         )
@@ -1264,8 +1264,6 @@ class TestSwitchingBrandFromADetailPage:
         try:
             for origin, expected in (
                 ("/ui/campaigns/12345", "/ui/campaigns"),
-                ("/ui/content/12345", "/ui/content"),
-                ("/ui/decisions/slots/12345", "/ui/decisions"),
                 ("/ui/deliveries/send-instances/12345", "/ui/deliveries"),
                 ("/ui/audience-groups/12345", "/ui/audience-groups"),
             ):

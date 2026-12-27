@@ -294,6 +294,7 @@ def test_the_approver_is_told_it_skips_the_opt_in(db, world):
     send = _plan(db, world)
     described = describe(db, {"send_instance_id": send.id}, brand_id=world["brand"].id)
     assert any("opt-in" in w for w in described.warnings), described.warnings
+    assert described.link == f"/manager/deliveries/{send.id}"
 
 
 @pytest.mark.parametrize("subject, told", [("", True), (None, True), ("Your receipt", False)])

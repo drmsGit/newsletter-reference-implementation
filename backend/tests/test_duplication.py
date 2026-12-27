@@ -1415,24 +1415,6 @@ class TestTheJinjaPagesStillOfferTheSameChoices:
             _purge_brand(db, readable.id)
             self.helper._cleanup_user(db, user)
 
-    def test_the_content_page_offers_only_writable_brands(
-        self, db, source, default_brand, temp_brand
-    ):
-        writable, readable = temp_brand("cp-w"), temp_brand("cp-r")
-        user = self.helper._user_on(
-            db, {default_brand: MANAGER, writable: MANAGER, readable: VIEWER})
-        client, _token = self.helper._client(db, user, default_brand)
-        try:
-            page = client.get(f"/ui/content/{source['record'].id}")
-            assert page.status_code == 200, page.text[:300]
-            offered = self._offered(page.text)
-            assert writable.id in offered and readable.id not in offered
-        finally:
-            _purge_brand(db, writable.id)
-            _purge_brand(db, readable.id)
-            self.helper._cleanup_user(db, user)
-
-
 class TestDuplicatingAVariant:
     """Variant duplication — the primary way a variant comes into being (task-229).
 

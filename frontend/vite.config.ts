@@ -68,15 +68,15 @@ const API_PREFIXES = [
 /**
  * The path the client is served from.
  *
- * FastAPI mounts the built client under `/manager` because the Jinja UI still
- * owns `/` (see `backend/main.py`). Vite has to know, or the built index would
+ * FastAPI mounts the built client under `/manager`, so its paths and the API's
+ * cannot collide, and `/` leads there (see `backend/main.py`). Vite has to know, or the built index would
  * ask for `/assets/...` when the files are at `/manager/assets/...`.
  *
  * The dev server honours it too, so development and production have the same
  * shape of URL: http://localhost:5173/manager/ rather than http://localhost:5173/.
  *
- * **When `backend/app/frontend/router.py` is deleted, this becomes '/'** -- here,
- * in `main.tsx`'s router basename, and in `SPA_MOUNT` in `backend/main.py`.
+ * The same path stands in `main.tsx`'s router basename and in `SPA_MOUNT` in
+ * `backend/main.py`.
  */
 const BASE = '/manager/'
 

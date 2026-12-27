@@ -173,15 +173,12 @@ def slot_created(w, plane, call, db):
 
 def slot_updated(w, plane, call):
     sid = w["slot"].id
-    if plane == "json":
-        call("patch", f"/campaigns/decision-slots/{sid}", json={"candidate_filter": {"category_ids": [1]}})
-    else:
-        call("post", f"/ui/decisions/slots/{sid}/edit", data={"decision_strategy": "top_score"})
+    call("patch", f"/campaigns/decision-slots/{sid}", json={"candidate_filter": {"category_ids": [1]}})
     return audit.DECISION_SLOT_UPDATED, sid
 
 
 def slot_replaced(w, plane, call):
-    """PUT, the JSON plane's second slot write (the Jinja edit is the case above)."""
+    """PUT, the JSON plane's second slot write (the patch is the case above)."""
     sid = w["slot"].id
     call("put", f"/campaigns/decision-slots/{sid}", json={"decision_strategy": "top_score"})
     return audit.DECISION_SLOT_UPDATED, sid
@@ -221,9 +218,9 @@ def apply_subject(w, plane, call):
 NEEDS_DB = {variant_created, module_created, slot_created, override_created}
 CASES = [
     campaign_created, variant_created, variant_updated, module_created, module_updated,
-    module_deleted, module_moved, slot_created, slot_updated, override_reset, override_created,
+    module_deleted, module_moved, slot_created, override_reset, override_created,
 ]
-PARAMS = ([pytest.param(c, "json", id=f"json-{c.__name__}") for c in [*CASES, slot_replaced]]
+PARAMS = ([pytest.param(c, "json", id=f"json-{c.__name__}") for c in [*CASES, slot_updated, slot_replaced]]
           + [pytest.param(c, "jinja", id=f"jinja-{c.__name__}") for c in [*CASES, apply_subject]])
 
 

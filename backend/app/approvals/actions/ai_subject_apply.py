@@ -134,7 +134,7 @@ def describe(db: Session, payload: dict, *, brand_id: int) -> ActionDescription:
             for o in options
         ] or None,
         link=(
-            f"/ui/campaigns/{variant.campaign_id}" if variant else None
+            f"/manager/campaigns/{variant.campaign_id}/variants/{variant.id}" if variant else None
         ),
     )
 

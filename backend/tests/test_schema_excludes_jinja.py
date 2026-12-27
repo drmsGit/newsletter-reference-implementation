@@ -26,10 +26,10 @@ def test_no_ui_path_is_documented_whichever_router_declares_it():
 
 
 def test_no_jinja_page_is_documented_even_outside_ui():
-    """The dashboard is the frontend router's `GET /`."""
+    """And `/`, which only leads to the manager client."""
     jinja_paths = {r.path for r in frontend_router.routes}
-    assert "/" in jinja_paths
-    assert not (jinja_paths & _schema_paths())
+    assert jinja_paths, "no Jinja route left: delete this file with the router"
+    assert not ((jinja_paths | {"/"}) & _schema_paths())
 
 
 def test_the_json_plane_is_still_documented():

@@ -64,7 +64,11 @@ brands calls it once per brand, with an integration key allowed to send
 unattended. Each send it fires is audited with that integration as actor
 (task-340).
 
-The call only starts what is due and answers at once, whatever the size of the
+The same scheduler should call `POST /approvals/process-expired`, once for all brands,
+with a key that holds `view`. It closes approvals past their deadline in the list.
+Nothing depends on it: an expired request can't be approved either way.
+
+The call that sends only starts what is due and answers at once, whatever the size of the
 audience, so a short time limit is enough. Its answer does not say yet that a
 send is too large for the integration to send alone: a worker counts the audience
 before the first mail, and a send over the limit then waits for approval, with an
@@ -256,8 +260,9 @@ stacks. Two networks join them: `own-install-edge` (Caddy, the app, Twenty) and
   (`TRUST_PROXY_HEADERS`) for its sign-in limits.
 - `scheduler/run.sh`: every `SCHEDULER_INTERVAL_SECONDS`, it calls
   `POST /delivery/process-due` once per brand in `SCHEDULER_BRANDS`, with an
-  integration key that holds `sends.execute` on those brands. The key is handed
-  to curl on stdin, never on a command line. A round where every call
+  integration key that holds `sends.execute` and `view` on those brands, then
+  `POST /approvals/process-expired` once. The key is handed
+  to curl on stdin, never on a command line. A round where every send call
   succeeded is reported to `UPTIME_PING_SCHEDULER`, if set.
 - `twenty/compose.yml`: Twenty's own four services, adapted from Twenty's
   compose file. It is pinned to v2.70.0, the version checked on 2026-12-13,
@@ -351,7 +356,7 @@ system mail, the backup and the outside monitor, and open port 443.
    The order matters: the first stack creates the shared network.
 4. Sign in as `INITIAL_ADMIN_EMAIL`. Until system mail is set up (task-123), the
    code is in `docker compose logs app`.
-5. Create an integration for the scheduler, grant it `sends.execute` on each
+5. Create an integration for the scheduler, grant it `sends.execute` and `view` on each
    brand, and set its unattended ceiling. Then write its key into
    `SCHEDULER_API_KEY` and run `docker compose restart scheduler`.
 6. Create the Twenty workspace in the browser.

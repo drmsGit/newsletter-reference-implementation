@@ -4,7 +4,7 @@ title: A first glance at performance across campaigns
 status: To Do
 assignee: []
 created_date: '2026-12-27 17:05'
-updated_date: '2026-12-27 17:05'
+updated_date: '2026-12-27 17:20'
 labels:
   - frontend
   - backend
@@ -25,3 +25,9 @@ Asked for by the user on 2026-12-27, not for the first stage. In the long run co
 <!-- AC:BEGIN -->
 - [ ] #1 Which figures, and where, is decided with the user and recorded
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-27: dropped by the user after seeing the Results section of a campaign: what the platform has is sufficient.
+<!-- SECTION:NOTES:END -->
