@@ -268,6 +268,8 @@ WRITE_POLICY: tuple[tuple[str, str], ...] = (
 
     # Sending: preparing is not firing, the same split as the UI half.
     ("/delivery/send-instances/{send_instance_id}/send", SENDS_EXECUTE),
+    # Whoever may start a send may stop it (ADR-213 point 8), and nobody else.
+    ("/delivery/send-instances/{send_instance_id}/stop", SENDS_EXECUTE),
     # A test of a variant mails a real inbox too (task-67).
     ("/delivery/variants/{variant_id}/test", SENDS_EXECUTE),
     # Fires every scheduled send that is due, so people receive mail because

@@ -145,6 +145,9 @@ APPROVAL_FAILED = "approval.failed"
 APPROVAL_WITHDRAWN = "approval.withdrawn"
 # What a granted held action did, written by the action through ActionResult.
 SEND_FIRED = "send.fired"
+#: A person stopped a running send, and one that was stopped goes on (ADR-213 point 8).
+SEND_STOPPED = "send.stopped"
+SEND_CONTINUED = "send.continued"
 #: A send the workers ended, and how (ADR-213). Who started it is `send.fired`.
 SEND_FINISHED = "send.finished"
 #: A consent change made by a person or an integration (task-340): who changed

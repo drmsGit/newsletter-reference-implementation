@@ -968,6 +968,10 @@ class TestRoutesThatMailAPersonAreNotDowngradedByAPrefix:
         "/delivery/variants/{variant_id}/test",
     }
 
+    #: Mails nobody, and is priced the same on purpose: whoever may start a send
+    #: may stop it, and nobody else (ADR-213 point 8).
+    STOPS_A_SEND = {"/delivery/send-instances/{send_instance_id}/stop"}
+
     def test_every_route_that_mails_a_person_is_priced_as_such(self):
         from app.auth.permissions import SENDS_EXECUTE
 
@@ -996,9 +1000,10 @@ class TestRoutesThatMailAPersonAreNotDowngradedByAPrefix:
 
         in_table = {route for route, permission in WRITE_POLICY
                     if permission == SENDS_EXECUTE}
-        assert in_table == self.MAILS_A_PERSON, (
+        expected = self.MAILS_A_PERSON | self.STOPS_A_SEND
+        assert in_table == expected, (
             f"the policy table and this list disagree: "
-            f"{in_table ^ self.MAILS_A_PERSON}. If a new route genuinely sends "
+            f"{in_table ^ expected}. If a new route genuinely sends "
             "mail, add it here. If it does not, it should not be "
             "`sends.execute`."
         )

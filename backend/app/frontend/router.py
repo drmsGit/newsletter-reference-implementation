@@ -41,7 +41,7 @@ from app.campaigns.db_models import CampaignDB, DecisionResolutionDB, VariantDB,
 from app.campaigns.service import ChannelUnavailable, create_campaign, create_variant_for_campaign, create_module_for_variant, create_decision_slot_for_variant, update_decision_slot, update_variant, update_module, delete_module, move_module, module_audit_detail, slot_audit_detail
 from app.rendering.service import UnpublishedContentError, envelope_fields_for_variant, render_variant_html
 from app.snapshots.service import create_snapshot_for_variant, get_snapshot_artifact
-from app.delivery.service import create_send_instance, prepare_send_from_audience, process_due_scheduled_sends, accept_send
+from app.delivery.service import create_send_instance, prepare_send_from_audience, process_due_scheduled_sends, accept_send, start_action
 from app.delivery.providers.factory import get_provider
 from app.recipients.db_models import RecipientDB, SignalContributionDB
 from app.insight.signals import operational_signals_for_recipient, operational_signals_for_category
@@ -1932,7 +1932,7 @@ def send_instance_trigger(
         )
     # Who fired it (task-340), as on the JSON route.
     audit.record_from_request(
-        request, db, audit.SEND_FIRED, subject_type="send_instance", subject_id=send_instance_id,
+        request, db, start_action(db, send_instance_id), subject_type="send_instance", subject_id=send_instance_id,
         brand_id=brand_id, detail={"send_instance_id": send_instance_id, "via": "direct"},
     )
     notice = "Accepted. The send goes out now; reload this page to see how far it is."

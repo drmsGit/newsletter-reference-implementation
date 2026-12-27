@@ -1373,9 +1373,31 @@ export interface paths {
         put?: never;
         /**
          * Start a send
-         * @description Checks everything that can refuse the send, then queues it for the worker processes and answers at once (ADR-213). The outcome is on the send: read `GET /delivery/send-instances/{id}` until its `status` is `sent`, `partial_failed`, `failed` or `no_recipients`; `outcome_reason` says why a send went to nobody. A send already queued, sending or sent is refused with 409.
+         * @description Checks everything that can refuse the send, then queues it for the worker processes and answers at once (ADR-213). The outcome is on the send: read `GET /delivery/send-instances/{id}` until its `status` is `sent`, `partial_failed`, `failed`, `no_recipients` or `stopped`; `outcome_reason` says why a send went to nobody or ended early. A send already queued, sending, stopping or sent is refused with 409.
+         *
+         *     **A stopped send is continued the same way:** the audience and consent are checked again, and whoever was mailed, or may have been (`uncertain`), is left out. Only a person continues one; an integration is refused with 409.
          */
         post: operations["send_instance_delivery_send_instances__send_instance_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/delivery/send-instances/{send_instance_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a send that waits or runs
+         * @description ADR-213 point 8. Workers finish the mails they are handing over, then nothing more goes out. `status` is `stopping` until then, and `stopped` once it has ended, or at once when no worker has it. Asking again while it is `stopping` does no harm. `outcome_reason` says how many were mailed; a send whose last mails were already going out ends as usual. People only, and only those who may start sends.
+         */
+        post: operations["stop_send_instance_delivery_send_instances__send_instance_id__stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11149,6 +11171,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string | null;
+                /** @description Only sends that mailed somebody, however they ended: also partly failed and stopped ones. */
+                reached?: boolean;
                 /** @description Only this variant's sends (the send screen's continue). */
                 variant_id?: number | null;
                 /** @description Rows per page (1-200). */
@@ -11390,6 +11414,51 @@ export interface operations {
                      */
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_send_instance_delivery_send_instances__send_instance_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                send_instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FireResult"];
+                };
+            };
+            /** @description No such send in this brand. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It neither waits nor runs, so there is nothing to stop. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

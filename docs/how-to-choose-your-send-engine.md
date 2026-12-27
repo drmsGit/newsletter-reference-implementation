@@ -4,7 +4,7 @@
 need: what limits the speed, how the standard engine works, and what you can change.*
 
 > **Partly built** (as of 2026-12-27). The queue, the workers and handing mails over
-> in batches run. Stopping and continuing a send and a highest speed are still being
+> in batches run, and a send can be stopped and continued. A highest speed is still being
 > built under task-127. The times below are estimates; see "Where the figures come
 > from". Batches have not been tried with a real provider yet.
 
@@ -138,6 +138,19 @@ says so.
 Three rules hold whatever you change: consent is checked right before the
 hand-over, nobody is mailed twice, and what each person received is recorded.
 
+### Small lists: time to stop
+
+A send to 1,000 people is over within seconds, before anyone finds a mistake and
+presses Stop. Two things help, both by making the send slower on purpose:
+
+- **A highest speed** (being built, task-127.6). At 100 mails a minute, 1,000 people take
+  ten minutes, and a stop after one minute saves 900 of them.
+- **Fewer mails per call:** `MAILS_PER_CALL` in `backend/app/delivery/handover.py`. After a
+  stop, each worker still finishes its call, so with 10 instead of 100, at most 10 more
+  mails go out per worker. Without a highest speed this alone changes little.
+
+A test mail to yourself before the send prevents more than any stop.
+
 ## Step 4: what can you change?
 
 Cheapest first. Stop as soon as it is fast enough.
@@ -196,7 +209,7 @@ You do not have to prepare for every case, but you should know them.
 | **The provider says "too fast"** | The batch waits as long as the provider asks, up to five minutes. After that it counts as failed | Start the send again: only those missing are mailed. If it happens often, use fewer workers or ask for a higher limit |
 | **The provider's allowance is used up** | The remaining mails fail right away, and an email says the send finished with errors | See step 2. Then start the send again: only those missing are mailed |
 | **The website cannot hold the visitors** | Slow or failing pages, right after the send | Set a lower speed, or stop the send and continue later |
-| **A mistake is found during the send** | Everyone reached so far has the wrong mail | Stop it. The content of a running send cannot be changed; a corrected mail is a new send that leaves out those already reached |
+| **A mistake is found during the send** | Everyone reached so far has the wrong mail | Stop it on its delivery page. Each worker still finishes the call it is in: up to 100 mails with Resend. The content of a running send cannot be changed; a corrected mail is a new send that leaves out those already reached |
 | **A new domain sends too much at once** | Mails land in spam or are turned away | Build up the volume over weeks |
 
 ## When a send needs a person

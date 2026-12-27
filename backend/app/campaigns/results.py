@@ -36,7 +36,7 @@ from app.snapshots.db_models import SnapshotDB
 
 #: Send statuses of a send that has gone out (or is going out). A draft or a
 #: scheduled send has results of nobody yet.
-WENT_OUT = ("sending", "sent", "partial_failed", "failed", "no_recipients")
+WENT_OUT = ("sending", "stopping", "stopped", "sent", "partial_failed", "failed", "no_recipients")
 
 #: From this moment a consent event records the delivery it came through
 #: (migrate_0048). Unsubscribes made before it cannot be placed on a send, so a

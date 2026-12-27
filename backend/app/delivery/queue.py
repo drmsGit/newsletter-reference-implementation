@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from app import group_lookups
 from app.delivery import service
 from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB, SendPortionDB
-from app.delivery.service import QUEUED, UNCERTAIN, Stopping
+from app.delivery.service import QUEUED, STOPPED, STOPPING, UNCERTAIN, SendStopped, Stopping
 from app.modules.registry import checked_once_per_group
 
 logger = logging.getLogger(__name__)
@@ -38,6 +38,9 @@ SEND_PORTION = 500
 
 OPEN, WORKING, DONE, FAILED, DROPPED = "open", "working", "done", "failed", "dropped"
 UNFINISHED = (OPEN, WORKING)
+
+#: Statuses in which a send still needs a worker.
+WITH_WORKERS = (QUEUED, "sending", STOPPING)
 
 #: The two kinds of lock, as the first of an advisory lock's two numbers. The
 #: second is the row's id. Any pair works, as long as nothing else here uses it.
@@ -147,7 +150,7 @@ class Worker:
         that has waited longest for a worker comes first, so sends alternate."""
         db = self.db
         waiting = db.query(SendInstanceDB.id).filter(
-            SendInstanceDB.status.in_((QUEUED, "sending")), SendInstanceDB.queued_at.isnot(None))
+            SendInstanceDB.status.in_(WITH_WORKERS), SendInstanceDB.queued_at.isnot(None))
         if only is not None:
             waiting = waiting.filter(SendInstanceDB.id == only)
         ids = [row.id for row in waiting.order_by(
@@ -196,8 +199,11 @@ class Worker:
                 send.last_served_at = func.clock_timestamp()
                 db.commit()
                 return portion.id, portion.first_execution_id, portion.last_execution_id
+            gone_on = send is not None and send.status == "sending"
             db.commit()
             _unlock(db, PORTION_LOCK, portion_id)
+            if not gone_on:
+                break       # stopped: none of the others is begun either
         db.commit()
         return None
 
@@ -225,6 +231,8 @@ class Worker:
         except Stopping:
             self._end_portion(portion_id, OPEN)
             raise
+        except SendStopped:
+            pass        # `end_stop` closes the portion, once nobody has any
         except Exception as error:
             if not _alive(db):
                 raise ConnectionLost(str(error)) from error
@@ -265,12 +273,21 @@ class Worker:
     def _resolve_or_finish(self, send_id: int) -> bool:
         """With the send's own lock, and no portion free to take."""
         db = self.db
-        send = self._send(send_id)
-        if send is None or send.status not in (QUEUED, "sending"):
+        send = self._send(send_id, lock=True)
+        if send is None or send.status not in WITH_WORKERS:
             db.commit()
             return False
+        if send.status == STOPPING:
+            if held_by_a_worker(db, send_id):
+                db.commit()
+                return False        # others finish what they are handing over
+            end_stop(db, send_id)
+            return True
         portions = dict(db.query(SendPortionDB.status, func.count())
                         .filter(SendPortionDB.send_instance_id == send_id).group_by(SendPortionDB.status).all())
+        if not portions:
+            # Under the lock, so that a stop in this moment is not overwritten.
+            send.status = "sending"
         db.commit()
         if any(portions.get(status) for status in UNFINISHED):
             return False        # others are working on the last ones
@@ -295,17 +312,14 @@ class Worker:
         from app.settings.service import get_max_send_recipients
 
         db = self.db
-        send.status = "sending"
-        db.commit()
         size = service.reconcile_executions_to_audience(db, send)
         # The audience may have grown since the send was accepted. Decided with
         # the user 2026-12-26: over a limit, nobody is mailed.
         if size is not None:
             cap = get_max_send_recipients(db)
             if size > cap:
-                send.outcome_reason = (f"Nobody was mailed: the audience has {size} people now, "
-                                       f"over the limit of {cap}.")
-                self._finish(send, "failed", nobody=send.outcome_reason)
+                self._finish(send, "failed", nobody=f"Nobody was mailed: the audience has {size} people now, "
+                                                    f"over the limit of {cap}.")
                 return
             ceiling = send.fired_ceiling
             if ceiling is not None and (ceiling == 0 or size > ceiling):
@@ -339,6 +353,10 @@ class Worker:
 
         send_id, integration_id, ceiling, brand_id = (
             send.id, send.fired_by_integration_id, send.fired_ceiling, send.brand_id)
+        send = self._send(send_id, lock=True)
+        if send.status != "sending":
+            self.db.commit()
+            return          # a person stopped it meanwhile; the next look ends it
         # Saved together with the request (task-450): a worker that dies before
         # that leaves the send under way, and another one comes here again.
         self._back(send)
@@ -355,49 +373,81 @@ class Worker:
         send.queued_at = None
 
     def _finish(self, send, status: str | None = None, nobody: str | None = None) -> None:
-        """The send's outcome, from its people rather than declared: 100 failed
-        deliveries of 100 are not a sent campaign. `nobody` says why a send
-        was not begun at all."""
-        from app.audit import service as audit
-        from app.delivery import notices
+        self._mails.pop(send.id, None)
+        finish(self.db, send.id, status, nobody)
 
-        db = self.db
-        # "excluded" is counted apart from "failed": an excluded person is the
-        # exclusion stack working, not a delivery problem.
-        counts = dict(db.query(DeliveryExecutionDB.status, func.count())
-                      .filter(DeliveryExecutionDB.send_instance_id == send.id)
-                      .group_by(DeliveryExecutionDB.status).all())
-        sent, excluded = counts.get("sent", 0), counts.get("excluded", 0)
-        # An uncertain delivery is not a delivery (task-318): it counts with the
-        # failures, so the send never reads "sent" over people who may not have
-        # had it. Its own status keeps it findable in the executions list.
-        failed = counts.get("failed", 0) + counts.get(UNCERTAIN, 0)
-        send.sent_count, send.failed_count, send.excluded_count = sent, failed, excluded
+
+def end_stop(db: Session, send_instance_id: int) -> str:
+    """End a send a person stopped, once no worker has it. Its row is locked."""
+    close_portions(db, send_instance_id)
+    # Left by a worker that died in the middle of handing them over.
+    db.query(DeliveryExecutionDB).filter(
+        DeliveryExecutionDB.send_instance_id == send_instance_id, DeliveryExecutionDB.status == "sending",
+    ).update({"status": UNCERTAIN, "exclusion_reason": service.NO_ANSWER}, synchronize_session=False)
+    return finish(db, send_instance_id)
+
+
+def finish(db: Session, send_instance_id: int, status: str | None = None, nobody: str | None = None) -> str:
+    """The send's outcome, from its people rather than declared: 100 failed
+    deliveries of 100 are not a sent campaign. `nobody` says why a send
+    was not begun at all. A stop that came in the meantime is kept."""
+    from app.audit import service as audit
+    from app.delivery import notices
+
+    send = db.query(SendInstanceDB).populate_existing().filter(
+        SendInstanceDB.id == send_instance_id).with_for_update().one()
+    # "excluded" is counted apart from "failed": an excluded person is the
+    # exclusion stack working, not a delivery problem.
+    counts = dict(db.query(DeliveryExecutionDB.status, func.count())
+                  .filter(DeliveryExecutionDB.send_instance_id == send.id)
+                  .group_by(DeliveryExecutionDB.status).all())
+    sent, excluded = counts.get("sent", 0), counts.get("excluded", 0)
+    # An uncertain delivery is not a delivery (task-318): it counts with the
+    # failures, so the send never reads "sent" over people who may not have
+    # had it. Its own status keeps it findable in the executions list.
+    failed = counts.get("failed", 0) + counts.get(UNCERTAIN, 0)
+    left, everyone = counts.get("created", 0), sum(counts.values())
+    begun = db.query(SendPortionDB.id).filter(SendPortionDB.send_instance_id == send.id).first() is not None
+    send.sent_count, send.failed_count, send.excluded_count = sent, failed, excluded
+    if nobody:
+        send.outcome_reason = nobody
+    if not begun:
+        left += counts.get("failed", 0)     # from an earlier run, and tried again when it goes on
+    if send.status == STOPPING and (left or not begun):
+        # An error or a limit that came with it is still said.
+        reached = f"Stopped by a person: {sent} of {everyone} people were mailed, {left} are left."
+        send.outcome_reason = " ".join(part for part in (reached, send.outcome_reason) if part)[:500]
+        send.status = STOPPED
+    else:
         send.status = status or (
             "partial_failed" if sent and failed else "sent" if sent else "failed" if failed
             # Nobody to mail: neither a success to report green nor a failure to
             # retry, so it has its own name.
             else "no_recipients"
         )
-        self._mails.pop(send.id, None)
-        # What needs a person is noted in the same transaction (task-127.10).
-        if send.status == "no_recipients":
-            nobody = ("Nobody could be mailed: everybody in the audience is excluded." if excluded
-                      else "Nobody matches the audience any more.")
-        if nobody:
-            notices.note(db, notices.NOT_SENT, send.id, nobody)
-        elif send.status != "sent":
-            stopped = f" {send.outcome_reason}" if send.outcome_reason else ""
-            notices.note(db, notices.ERRORS, send.id,
-                         f"{failed} of {sum(counts.values())} mails failed or may not have arrived, "
-                         f"{sent} went out.{stopped}")
-        audit.record(
-            db, audit.SEND_FINISHED, actor_type=audit.ACTOR_SYSTEM, subject_type="send_instance",
-            subject_id=send.id, brand_id=send.brand_id,
-            detail={"send_instance_id": send.id, "outcome": send.status, "sent": sent, "failed": failed,
-                    "excluded": excluded},
-        )
-        logger.info("send %s finished: %s", send.id, send.status)
+    # What needs a person is noted in the same transaction (task-127.10). A stop
+    # was a person's own doing.
+    if send.status == "no_recipients":
+        nobody = ("Nobody could be mailed: everybody in the audience is excluded." if excluded
+                  else "Nobody matches the audience any more.")
+    if send.status == STOPPED:
+        pass
+    elif nobody:
+        notices.note(db, notices.NOT_SENT, send.id, nobody)
+    elif send.status != "sent":
+        stopped = f" {send.outcome_reason}" if send.outcome_reason else ""
+        notices.note(db, notices.ERRORS, send.id,
+                     f"{failed} of {everyone} mails failed or may not have arrived, "
+                     f"{sent} went out.{stopped}")
+    outcome = send.status
+    audit.record(
+        db, audit.SEND_FINISHED, actor_type=audit.ACTOR_SYSTEM, subject_type="send_instance",
+        subject_id=send.id, brand_id=send.brand_id,
+        detail={"send_instance_id": send.id, "outcome": outcome, "sent": sent, "failed": failed,
+                "excluded": excluded} | ({"left": left} if outcome == STOPPED else {}),
+    )
+    logger.info("send %s finished: %s", send_instance_id, outcome)
+    return outcome
 
 
 def work_off(send_instance_id: int) -> None:
@@ -409,7 +459,7 @@ def work_off(send_instance_id: int) -> None:
         while True:
             status = db.query(SendInstanceDB.status).filter(SendInstanceDB.id == send_instance_id).scalar()
             db.commit()
-            if status not in (QUEUED, "sending"):
+            if status not in WITH_WORKERS:
                 break
             try:
                 if not worker.work_once(only=send_instance_id):

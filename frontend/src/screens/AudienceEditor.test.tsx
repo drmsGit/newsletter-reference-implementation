@@ -536,7 +536,7 @@ describe('engagement in a rule (task-298)', () => {
     await waitFor(() => expect(last(s)).toMatchObject({ method: 'POST', body: {
       kind: 'include', label: 'Clickers', criteria: { engagement: { event: 'clicked', send_instance_id: 11, within_days: 30 } } } }))
     expect(await within(await line('Clickers')).findByText(/Clicked in Spring send in the last 30 days/)).toBeInTheDocument()
-    expect(s.asked.find((a) => a.path === 'sends')?.params.get('status')).toBe('sent')
+    expect(s.asked.find((a) => a.path === 'sends')?.params.get('reached')).toBe('true')
   })
 
   it('says who received any send of a campaign between two dates', async () => {

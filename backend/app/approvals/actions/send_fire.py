@@ -164,7 +164,7 @@ def describe(db: Session, payload: dict, *, brand_id: int) -> ActionDescription:
         if is_frame(snapshot.render_context) and (refusal := profile_refusal(snapshot.render_context)):
             blocked_reason = refusal
 
-    from app.delivery.service import UNDER_WAY
+    from app.delivery.service import STOPPED, UNDER_WAY
 
     if send_instance.status in UNDER_WAY:
         # Not a warning: `send_send_instance` refuses this outright, so
@@ -173,6 +173,10 @@ def describe(db: Session, payload: dict, *, brand_id: int) -> ActionDescription:
         blocked_reason = (
             f"This send is already {send_instance.status}, so it cannot be sent "
             "again. Rejecting it is the only outcome left."
+        )
+    if send_instance.status == STOPPED:
+        warnings.append(
+            "This send was stopped by a person. Approving continues it: whoever was mailed already is left out."
         )
     # Unconditional since ADR-176 point 4: every send re-resolves, so the count
     # a reviewer approves is always an "as of now" figure. That record's own
@@ -234,6 +238,8 @@ def said(status: str, send_instance: SendInstanceDB | None) -> str:
         return "Accepted: the send is waiting for its turn."
     if status == "sending":
         return "Sending: it is going out now."
+    if status == "stopping":
+        return "Stopping: the mails in hand still go out."
     return (f"{head}: {send_instance.sent_count} delivered, {send_instance.failed_count} failed, "
             f"{send_instance.excluded_count} excluded.")
 
@@ -261,7 +267,7 @@ def execute(
     the next action to be written may well have no such protection, and a lock
     that only works because of what it happens to call is not a lock.
     """
-    from app.delivery.service import accept_send
+    from app.delivery.service import accept_send, start_action
 
     send_instance_id = payload.get("send_instance_id")
     if not send_instance_id:
@@ -282,7 +288,7 @@ def execute(
         ok=True,
         # Never an assumed "Sent" (task-323): nobody has been mailed yet.
         message=said(accepted, send_instance),
-        audit_action=audit.SEND_FIRED,
+        audit_action=start_action(db, send_instance_id),
         audit_detail={"send_instance_id": send_instance_id},
     )
 

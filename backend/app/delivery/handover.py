@@ -13,6 +13,12 @@ from app.delivery.providers.base import BatchAnswer, BatchMail, BatchSending, De
 
 logger = logging.getLogger(__name__)
 
+#: **The most mails one call may take, for a company to change.** None: as many
+#: as the provider accepts. After a person stops a send, each worker still
+#: finishes the call it is in, and a crash leaves at most one call's people
+#: uncertain; a smaller number makes both smaller and a large send slower.
+MAILS_PER_CALL: int | None = None
+
 #: Seconds before each repeat of a call that got no clear answer.
 REPEAT_AFTER = (2, 5, 15)
 #: Seconds one call waits in all while the provider says "too fast".
@@ -22,14 +28,21 @@ SHORT_WAIT = 1
 
 
 def batch_size(provider: DeliveryProvider) -> int:
-    return provider.batch_size if isinstance(provider, BatchSending) else 1
-
-
-def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None) -> list[SendResult | None]:
-    """An outcome for each mail, in order. None: not handed over, because the
-    worker was asked to stop (`stopping`)."""
     if not isinstance(provider, BatchSending):
-        return one_by_one(provider, mails, stopping)
+        return 1
+    return min(provider.batch_size, MAILS_PER_CALL or provider.batch_size)
+
+
+def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None, halted=None) -> list[SendResult | None]:
+    """An outcome for each mail, in order. None: not handed over, because the
+    worker was asked to stop (`stopping`) or a person stopped the send
+    (`halted`). The second still clears up a lost answer: otherwise a whole
+    batch would be uncertain for nothing."""
+    def either() -> bool:
+        return bool((stopping is not None and stopping()) or (halted is not None and halted()))
+
+    if not isinstance(provider, BatchSending):
+        return one_by_one(provider, mails, either)
 
     # A new key for every hand-over: it only has to connect a call with its own
     # repeats. People in a later run are certainly not mailed yet.
@@ -45,7 +58,7 @@ def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None)
         if answer.outcome == BatchAnswer.SLOW_DOWN:
             wait = _wait_for(answer.wait_seconds)
             if waited + wait <= LONGEST_WAIT:
-                if _paused(wait, stopping):
+                if _paused(wait, stopping if repeats else either):
                     waited += wait
                     continue
                 if not repeats:
@@ -58,7 +71,7 @@ def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None)
         elif answer.outcome == BatchAnswer.INVALID and not repeats:
             # Nobody was accepted because of one mail. Alone, only that one fails.
             logger.warning("a batch of %d was refused (%s), sending it one by one", len(mails), answer.message)
-            return one_by_one(provider, mails, stopping)
+            return one_by_one(provider, mails, either)
         # After a lost answer a refusal proves nothing: the first call may have
         # been accepted.
         return [SendResult(success=False, uncertain=repeats > 0, message=answer.message) for _ in mails]

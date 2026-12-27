@@ -1,8 +1,16 @@
 import { AlertTriangle } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from 'react-aria-components'
 import { Link, useParams } from 'react-router'
 
-import { useDelivery, useDeliveryExecutions, useReleaseDelivery, type DeliveryExecution } from '../api/resources'
+import {
+  useContinueDelivery,
+  useDelivery,
+  useDeliveryExecutions,
+  useReleaseDelivery,
+  useStopDelivery,
+  type DeliveryExecution,
+} from '../api/resources'
 import { HttpError } from '../api/session'
 import DataTable, { type DataColumn } from '../components/DataTable'
 import DetailSection from '../components/DetailSection'
@@ -41,6 +49,52 @@ function executionColumns(sendId: number): DataColumn<DeliveryExecution>[] {
         ),
     },
   ]
+}
+
+/** Stop a send that waits or runs; continue a stopped one (ADR-213 point 8). */
+function StopOrContinue({ id, status }: { id: number; status: string }) {
+  const stop = useStopDelivery(id)
+  const goOn = useContinueDelivery(id)
+  // Continue appears where Stop was, so a double click on Stop must not start
+  // the send again: continuing asks once.
+  const [asking, setAsking] = useState(false)
+  const stopped = status === 'stopped'
+  if (!stopped && !['queued', 'sending', 'stopping'].includes(status)) return null
+  const action = stopped ? goOn : stop
+  return (
+    <section aria-label="Stop or continue" className="group group-body">
+      <p>
+        {stopped
+          ? 'Continuing checks the audience and consent again, and leaves out everyone already mailed. The content stays as it was; for a corrected email, plan a new send.'
+          : status === 'stopping'
+            ? 'Stopping: the emails being handed over right now still go out. If this takes more than a few minutes, stop it again.'
+            : 'Stopping lets the emails being handed over right now go out, then nothing more. You can continue later.'}
+      </p>
+      {stopped && asking ? (
+        <p className="btnrow">
+          <Button onPress={() => setAsking(false)}>Not now</Button>
+          <Button
+            onPress={() => {
+              setAsking(false)
+              action.mutate()
+            }}
+          >
+            Yes, mail everyone who is left
+          </Button>
+        </p>
+      ) : (
+        <Button onPress={() => (stopped ? setAsking(true) : action.mutate())} isDisabled={action.isPending}>
+          {stopped ? 'Continue this send' : status === 'stopping' ? 'Stop again' : 'Stop this send'}
+        </Button>
+      )}
+      {action.isError && (
+        <p role="alert">
+          {stopped ? 'Not continued' : 'Not stopped'}:{' '}
+          {action.error instanceof HttpError ? action.error.detail : 'the request failed.'}
+        </p>
+      )}
+    </section>
+  )
 }
 
 /**
@@ -88,6 +142,8 @@ export default function DeliveryDetail() {
               {delivery.data.outcome_reason && (
                 <p className="group group-body">{delivery.data.outcome_reason}</p>
               )}
+
+              <StopOrContinue id={id} status={delivery.data.status} />
 
               {delivery.data.stranded && (
                 <section aria-labelledby="stranded-heading" className="detail-section">

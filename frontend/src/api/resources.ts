@@ -207,24 +207,31 @@ export function useApproval(id: number) {
 }
 
 /** One ADR-185 page of sends, newest first. */
+/** A send under way changes by itself (ADR-213), so its screens look again. */
+function whileUnderWay(sends: ({ status: string } | undefined)[]): number | false {
+  return sends.some((s) => ['queued', 'sending', 'stopping'].includes(s?.status ?? '')) ? 3000 : false
+}
+
 export function useDeliveries(offset = 0) {
   return useQuery({
     queryKey: [...keys.deliveries, 'page', offset],
     queryFn: () =>
       read(api.GET('/delivery/send-instances', { params: { query: { limit: PAGE_SIZE, offset } } })),
+    refetchInterval: (query) => whileUnderWay(query.state.data?.items ?? []),
   })
 }
 
 /**
- * The brand's sent sends, newest first, for an audience rule to name one
- * (task-298). One page: the route has no search, so an older send is reached
+ * The brand's sends that reached somebody, newest first, for an audience rule
+ * to name one (task-298): a stopped one too, so that a corrected email can
+ * leave out who has the wrong one (task-127.4). One page: the route has no search, so an older send is reached
  * through its campaign instead.
  */
 export function useSentSends() {
   return useQuery({
     queryKey: [...keys.deliveries, 'sent'],
     queryFn: () =>
-      read(api.GET('/delivery/send-instances', { params: { query: { status: 'sent', limit: PAGE_SIZE, offset: 0 } } })),
+      read(api.GET('/delivery/send-instances', { params: { query: { reached: true, limit: PAGE_SIZE, offset: 0 } } })),
   })
 }
 
@@ -237,6 +244,7 @@ export function useDelivery(id: number) {
           params: { path: { send_instance_id: id } },
         }),
       ),
+    refetchInterval: (query) => whileUnderWay([query.state.data]),
   })
 }
 
@@ -432,6 +440,23 @@ export function useFireSend(sendId: number, campaignId: number) {
       ]),
   })
 }
+
+/** Stop a send that waits or runs, and let a stopped one go on (ADR-213 point 8). */
+function useDeliveryAction(id: number, action: '/stop' | '/send') {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      read(api.POST(`/delivery/send-instances/{send_instance_id}${action}`, { params: { path: { send_instance_id: id } } })),
+    // Refused means that it stands differently from what the screen shows.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['deliveries'] }),
+        queryClient.invalidateQueries({ queryKey: keys.monitoring }),
+      ]),
+  })
+}
+export const useStopDelivery = (id: number) => useDeliveryAction(id, '/stop')
+export const useContinueDelivery = (id: number) => useDeliveryAction(id, '/send')
 
 export function useReleaseDelivery(id: number) {
   const queryClient = useQueryClient()

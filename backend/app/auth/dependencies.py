@@ -675,17 +675,19 @@ def _held_by_ceiling(db: Session, request: Request, template: str, integration, 
         return False, None
     if template == "/delivery/send-test":
         return ceiling < 1, None
-    if ceiling == 0:
-        return True, None
-    send_id = (request.scope.get("path_params") or {}).get("send_instance_id")
-    if send_id is None:
-        return False, None
     from app.delivery.db_models import SendInstanceDB
-    from app.delivery.service import recipients_now
+    from app.delivery.service import STOPPED, STOPPING, recipients_now
 
-    send = db.query(SendInstanceDB).filter(
+    send_id = (request.scope.get("path_params") or {}).get("send_instance_id")
+    send = None if send_id is None else db.query(SendInstanceDB).filter(
         SendInstanceDB.id == int(send_id), SendInstanceDB.brand_id == brand_id,
     ).first()
+    if send is not None and send.status in (STOPPING, STOPPED):
+        # Only a person continues what a person stopped (ADR-213 point 8), so
+        # the route refuses it, and nobody is asked to approve it.
+        return False, None
+    if ceiling == 0:
+        return True, None
     if send is None:
         # Not this brand's, or gone: the route refuses it as it always has.
         return False, None

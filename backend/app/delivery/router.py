@@ -30,6 +30,8 @@ from app.delivery.service import (
     list_send_instances,
     list_send_instances_for_snapshot,
     release_send_instance,
+    start_action,
+    stop_send,
     send_instance_detail,
     CannotGoOut,
     accept_send,
@@ -152,6 +154,8 @@ def plan_send(
 def get_send_instances(
     params: PageParams = Depends(page_params),
     status: str | None = None,
+    reached: bool = Query(False, description=(
+        "Only sends that mailed somebody, however they ended: also partly failed and stopped ones.")),
     variant_id: int | None = Query(None, description="Only this variant's sends (the send screen's continue)."),
     db: Session = Depends(get_db),
     brand_id: int = Depends(working_brand),
@@ -163,7 +167,7 @@ def get_send_instances(
     (task-216); one screen answering both would answer neither well.
     """
     return list_send_instances(
-        db, brand_id=brand_id, limit=params.limit, offset=params.offset, status=status,
+        db, brand_id=brand_id, limit=params.limit, offset=params.offset, status=status, reached=reached,
         variant_id=variant_id)
 
 
@@ -230,9 +234,12 @@ def get_executions_for_send_instance(
     description=(
         "Checks everything that can refuse the send, then queues it for the worker processes and "
         "answers at once (ADR-213). The outcome is on the send: read "
-        "`GET /delivery/send-instances/{id}` until its `status` is `sent`, `partial_failed`, `failed` "
-        "or `no_recipients`; `outcome_reason` says why a send went to nobody. "
-        "A send already queued, sending or sent is refused with 409."
+        "`GET /delivery/send-instances/{id}` until its `status` is `sent`, `partial_failed`, `failed`, "
+        "`no_recipients` or `stopped`; `outcome_reason` says why a send went to nobody or ended early. "
+        "A send already queued, sending, stopping or sent is refused with 409.\n\n"
+        "**A stopped send is continued the same way:** the audience and consent are checked again, and "
+        "whoever was mailed, or may have been (`uncertain`), is left out. Only a person continues one; "
+        "an integration is refused with 409."
     ),
     responses={
         202: {
@@ -274,10 +281,47 @@ def send_instance(
     # A refusal above started nothing and says nothing. An approved send is audited by the
     # approval instead, with the approver as actor.
     audit.record_from_request(
-        request, db, audit.SEND_FIRED, subject_type="send_instance", subject_id=send_instance_id,
+        request, db, start_action(db, send_instance_id), subject_type="send_instance", subject_id=send_instance_id,
         brand_id=brand_id, detail={"send_instance_id": send_instance_id, "via": "direct"},
     )
     return {"status": accepted}
+
+
+@router.post(
+    "/send-instances/{send_instance_id}/stop",
+    response_model=FireResult,
+    status_code=202,
+    dependencies=[Depends(require_person)],
+    summary="Stop a send that waits or runs",
+    description=(
+        "ADR-213 point 8. Workers finish the mails they are handing over, then nothing more goes out. "
+        "`status` is `stopping` until then, and `stopped` once it has ended, or at once when no worker "
+        "has it. Asking again while it is `stopping` does no harm. `outcome_reason` says how many were "
+        "mailed; a send whose last mails were already going out ends as usual. People only, and only "
+        "those who may start sends."
+    ),
+    responses={
+        404: {"description": "No such send in this brand."},
+        409: {"description": "It neither waits nor runs, so there is nothing to stop."},
+    },
+)
+def stop_send_instance(
+    request: Request,
+    send_instance_id: int,
+    db: Session = Depends(get_db),
+    brand_id: int = Depends(working_brand),
+):
+    try:
+        status = stop_send(db, send_instance_id, brand_id=brand_id)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+    audit.record_from_request(
+        request, db, audit.SEND_STOPPED, subject_type="send_instance", subject_id=send_instance_id,
+        brand_id=brand_id, detail={"send_instance_id": send_instance_id},
+    )
+    return {"status": status}
 
 
 def _fired_by(request: Request) -> dict:

@@ -89,10 +89,10 @@ def note_standing_still(db: Session) -> None:
     """Accepted sends nobody works on. When none of them moves, no worker does;
     one alone gets longer, because it may be waiting for its turn (ADR-192's
     thirty minutes)."""
-    from app.delivery.service import QUEUED, STRANDED_AFTER
+    from app.delivery.service import QUEUED, STOPPING, STRANDED_AFTER
 
     sends = db.query(SendInstanceDB).filter(SendInstanceDB.queued_at.isnot(None),
-                                            SendInstanceDB.status.in_((QUEUED, "sending"))).all()
+                                            SendInstanceDB.status.in_((QUEUED, "sending", STOPPING))).all()
     if not sends:
         return
     moved = _last_moved(db, sends)

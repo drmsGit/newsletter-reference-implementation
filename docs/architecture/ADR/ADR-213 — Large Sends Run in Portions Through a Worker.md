@@ -292,6 +292,53 @@ Prompted by the build of point 6: mails now go to the provider in batches. The u
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-27 — stopping and continuing as built (task-127.4)
+
+Prompted by the build of point 8: a person can stop a send and continue it. The user approved the plan on 2026-12-27.
+
+**Stopping**
+
+- **There are two states.** "Stopping" while workers finish the batch in hand, "stopped" once it has ended.
+- **When no worker has the send, it is stopped at once.** Stopping therefore needs no worker.
+- **Asking again is allowed, and ends a stop whose worker died.** The people that worker was handing over become "uncertain".
+- **A waiting send can be stopped too, and one whose audience is being worked out.** Nobody is mailed in that run.
+- **When nobody is left to mail after the last batch,** the send gets its usual outcome, not "stopped".
+- **A stop is never overwritten.** The lock on the send's row decides when a stop meets the begin, the end or the way back to approval.
+
+**What still goes out**
+
+- **At most one call per worker.** On a channel where one person has several addresses, it is one person with all their addresses.
+- **A lost answer is still cleared up with its repeats.** Otherwise a whole batch would be "uncertain" for nothing.
+- **A provider that said "too fast" is not waited for,** unless an answer to the same batch was lost before.
+
+**Continuing**
+
+- **Continuing is the ordinary start.** People who joined the audience since are mailed, and those who failed are tried again.
+- **The screen asks once before continuing,** because Continue stands where Stop was.
+
+**Who may**
+
+- **Only a person stops and continues.**
+- **An integration that starts a stopping or stopped send is refused with 409,** without an approval request and without an alert. A scheduler's retry must not undo a stop made because of a mistake.
+- **An approval that is already open may still be given by a person.** They are told that the send was stopped, and approving counts as continuing.
+
+**What is recorded and shown**
+
+- **The audit gets `send.stopped` and `send.continued`,** with the person. `send.finished` has the outcome and, for a stopped send, how many are left.
+- **A stop sends no system email.** It was a person's own doing.
+- **In the campaign overview a stopped send counts as ended,** because a person may leave it so.
+
+**How many mails one call takes**
+
+- **It can be lowered in code,** with `MAILS_PER_CALL` in `backend/app/delivery/handover.py`. The user asked for this on 2026-12-27. It never goes above what the provider accepts.
+- **For a small audience this alone does not make stopping useful:** the send is over within seconds. A highest speed (task-127.6) is what gives a person time.
+
+**A corrected mail**
+
+- **The audience rule "received this send" offers every send that reached somebody,** also a stopped or partly failed one. Before, it offered only sends that ended as "sent", so the people a stopped send had reached could not be left out by it.
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

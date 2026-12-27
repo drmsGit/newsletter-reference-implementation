@@ -29,12 +29,18 @@ logger = logging.getLogger(__name__)
 #: An execution whose provider call gave no answer: maybe sent, never resent
 #: (task-318, decided by the user 2026-10-09).
 UNCERTAIN = "uncertain"
+NO_ANSWER = ("provider outcome unknown: the provider was called and gave no answer, "
+             "so this person was not sent again")
 
 #: A send that was accepted and waits for a worker (ADR-213).
 QUEUED = "queued"
 
+#: A person stopped it (ADR-213 point 8): first the workers finish the batch in
+#: hand, then nothing more goes out until a person continues it.
+STOPPING, STOPPED = "stopping", "stopped"
+
 #: Statuses in which a send is under way, so starting it again is refused.
-UNDER_WAY = (QUEUED, "sending", "sent")
+UNDER_WAY = (QUEUED, "sending", STOPPING, "sent")
 
 #: ADR-192: a "sending" send quiet for this long is flagged as stranded. Since
 #: task-318 every execution is written just before its provider call, so a
@@ -263,9 +269,35 @@ def release_send_instance(db: Session, send_instance_id: int, *, brand_id: int) 
     return counts, failed_requests
 
 
+def stop_send(db: Session, send_instance_id: int, *, brand_id: int) -> str:
+    """A person stops a send that waits or runs (ADR-213 point 8). `stopping`
+    while workers finish what they are handing over; the last one ends it.
+    `stopped` at once when no worker has it, so it needs none, and asking again
+    ends a stop whose worker died. Continuing is `accept_send`."""
+    from app.delivery.queue import end_stop, held_by_a_worker
+
+    send = (
+        db.query(SendInstanceDB)
+        .filter(SendInstanceDB.id == send_instance_id, SendInstanceDB.brand_id == brand_id)
+        .populate_existing().with_for_update().first()
+    )
+    if send is None:
+        raise LookupError(f"SendInstance {send_instance_id} not found")
+    if send.status not in (QUEUED, "sending", STOPPING):
+        status = send.status
+        db.rollback()
+        raise ValueError(f"SendInstance {send_instance_id} is {status}: there is nothing to stop")
+    send.status = STOPPING
+    db.flush()
+    if held_by_a_worker(db, send.id):
+        db.commit()
+        return STOPPING
+    return end_stop(db, send.id)
+
+
 def list_send_instances(
     db: Session, *, brand_id: int, limit: int = 50, offset: int = 0,
-    status: str | None = None, variant_id: int | None = None,
+    status: str | None = None, variant_id: int | None = None, reached: bool = False,
 ):
     """Every send in one brand, newest first — the deliveries list (task-28).
     One ADR-185 page: the count uses the same filtered query as the rows.
@@ -280,6 +312,9 @@ def list_send_instances(
     query = db.query(SendInstanceDB).filter(SendInstanceDB.brand_id == brand_id)
     if status:
         query = query.filter(SendInstanceDB.status == status)
+    if reached:
+        query = query.filter(db.query(DeliveryExecutionDB.id).filter(
+            DeliveryExecutionDB.send_instance_id == SendInstanceDB.id, DeliveryExecutionDB.status == "sent").exists())
     if variant_id is not None:
         # One variant's sends, for the send screen's "continue" (task-67).
         query = query.filter(SendInstanceDB.snapshot_id.in_(
@@ -1083,6 +1118,12 @@ def accept_send(
             f"SendInstance {send_instance_id} is already {send_instance.status} — refusing to send again"
         )
 
+    if send_instance.status == STOPPED and integration_id is not None:
+        # It may have been stopped for a mistake, and a scheduler tries again by
+        # itself.
+        raise ValueError(f"SendInstance {send_instance_id} is stopped: a person stopped it, "
+                         "and only a person continues it")
+
     try:
         sendable(db, send_instance)
     except ValueError as refusal:
@@ -1106,6 +1147,14 @@ def accept_send(
     send_instance.fired_ceiling = ceiling
     db.commit()
     return QUEUED
+
+
+def start_action(db: Session, send_instance_id: int) -> str:
+    """What the audit calls the start just accepted: a stopped send is continued."""
+    from app.audit import service as audit
+
+    before = db.query(SendInstanceDB.queued_from).filter(SendInstanceDB.id == send_instance_id).scalar()
+    return audit.SEND_CONTINUED if before == STOPPED else audit.SEND_FIRED
 
 
 def send_send_instance(db: Session, send_instance_id: int, *, brand_id: int) -> str:
@@ -1383,10 +1432,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         # status, paste the people into an audience group, plan a new send).
         if execution.status == "sending":
             execution.status = UNCERTAIN
-            execution.exclusion_reason = (
-                "provider outcome unknown: the provider was called and gave no answer, "
-                "so this person was not sent again"
-            )
+            execution.exclusion_reason = NO_ANSWER
             db.commit()
             continue
 
@@ -1514,7 +1560,8 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         # one on a fan-out channel (ADR-205 point 4).
         targets = gate.targets[execution.recipient_id]
         prepared.append(_Prepared(
-            execution=execution, execution_id=execution.id, recipient_id=execution.recipient_id,
+            execution=execution, execution_id=execution.id,
+            send_instance_id=execution.send_instance_id, recipient_id=execution.recipient_id,
             unsubscribe_token=execution.unsubscribe_token, targets=targets,
             addresses=[(target.id, target.value) for target in targets],
             artifact=artifact, picks=picks, unsubscribe=unsubscribe,
@@ -1536,6 +1583,7 @@ class _Prepared:
     needed later is kept here."""
     execution: DeliveryExecutionDB
     execution_id: int
+    send_instance_id: int
     recipient_id: int
     unsubscribe_token: str | None
     targets: list
@@ -1546,10 +1594,29 @@ class _Prepared:
     key: str
 
 
+class SendStopped(Exception):
+    """A person stopped the send: this worker does no more of it."""
+
+
+def _stop_asked(db: Session, send_instance_id: int) -> bool:
+    return db.query(SendInstanceDB.status).filter(SendInstanceDB.id == send_instance_id).scalar() == STOPPING
+
+
 def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping) -> None:
     """One call to the provider for these people, and what came of it for each."""
     from app.delivery import handover
     from app.delivery.providers.base import BatchMail
+
+    send_id = prepared[0].send_instance_id
+    if _stop_asked(db, send_id):
+        db.commit()
+        raise SendStopped
+
+    def halted() -> bool:
+        # Asked while waiting; nothing is held open meanwhile.
+        asked = _stop_asked(db, send_id)
+        db.commit()
+        return asked
 
     # Marked and committed before the call (task-318): if the call raises or
     # the process dies, a later run knows these people may have been sent to.
@@ -1584,7 +1651,7 @@ def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot,
         for p in prepared:
             p.artifact.idempotency_key = p.key
             mails.append(BatchMail(address=p.addresses[0][1], artifact=p.artifact))
-        answers = [[result] for result in handover.hand_over(provider, mails, stopping)]
+        answers = [[result] for result in handover.hand_over(provider, mails, stopping, halted)]
 
     for p, results in zip(prepared, answers):
         if results[0] is None:
@@ -1594,7 +1661,7 @@ def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot,
     # One commit for the batch: its outcomes are known together.
     db.commit()
     if any(results[0] is None for results in answers):
-        raise Stopping
+        raise Stopping if stopping is not None and stopping() else SendStopped
 
 
 def _record_outcome(p: _Prepared, results: list[SendResult], snapshot, fan_out: bool) -> None:

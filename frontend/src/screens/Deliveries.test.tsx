@@ -399,3 +399,66 @@ describe('the sends beside the open one (task-372)', () => {
     await waitFor(() => expect(row(/Spring launch/)).toHaveAttribute('aria-selected', 'true'))
   })
 })
+
+describe('stopping and continuing a send (ADR-213 point 8, task-127.4)', () => {
+  function render(first: string, next: string, action: 'stop' | 'send', refused = false) {
+    let status = first
+    const body = () => ({
+      ...A_SEND, status, stranded: false, execution_count: 10, exclusions_by_stage: {}, audience_group_name: null,
+      outcome_reason: status === 'stopped' ? 'Stopped by a person: 4 of 10 people were mailed, 6 are left.' : null,
+    })
+    const fetchMock = stubFetch({
+      'GET /delivery/send-instances/4/executions': () => jsonResponse(page([])),
+      'GET /delivery/send-instances/4': () => jsonResponse(body()),
+      [`POST /delivery/send-instances/4/${action}`]: () => {
+        if (refused) return jsonResponse({ detail: 'SendInstance 4 is sent: there is nothing to stop' }, 409)
+        status = next
+        return jsonResponse({ status }, 202)
+      },
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/deliveries/:id" element={<DeliveryDetail />} />
+      </Routes>,
+      { route: '/deliveries/4' },
+    )
+    return fetchMock
+  }
+
+  it.each(['queued', 'sending'])('stops one that is %s and says how many were mailed', async (status) => {
+    render(status, 'stopped', 'stop')
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop this send' }))
+    expect(await screen.findByText(/4 of 10 people were mailed/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop this send' })).not.toBeInTheDocument()
+  })
+
+  it('continues a stopped one, after asking once', async () => {
+    const fetchMock = render('stopped', 'queued', 'send')
+    const started = () =>
+      fetchMock.mock.calls.filter(([input]) => (input as Request).method === 'POST').length
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue this send' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue this send' }))
+    expect(started()).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, mail everyone who is left' }))
+    expect(await screen.findByRole('button', { name: 'Stop this send' })).toBeInTheDocument()
+  })
+
+  it('can be asked again while it is stopping', async () => {
+    render('stopping', 'stopped', 'stop')
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop again' }))
+    expect(await screen.findByRole('button', { name: 'Continue this send' })).toBeInTheDocument()
+  })
+
+  it('says why it was refused', async () => {
+    render('sending', 'sending', 'stop', true)
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop this send' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing to stop')
+  })
+
+  it.each(['draft', 'scheduled', 'sent', 'failed'])('offers neither for one that is %s', async (status) => {
+    render(status, status, 'stop')
+    expect(await screen.findByText(A_SEND.name)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /this send/ })).not.toBeInTheDocument()
+  })
+})

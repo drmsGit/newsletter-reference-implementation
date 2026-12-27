@@ -35,10 +35,11 @@ IN_FLIGHT_STAGES = {"sending", "scheduled", "planned", "snapshotted"}
 #: Send statuses that end a send. Anything else is treated as still underway,
 #: so a status this module has not heard of shows a campaign in flight rather
 #: than hiding it as finished.
-FINISHED = {"sent", "partial_failed", "failed", "no_recipients"}
+#: A stopped send has ended: a person may leave it that way (ADR-213 point 8).
+FINISHED = {"sent", "partial_failed", "failed", "no_recipients", "stopped"}
 FAILED = {"failed", "partial_failed"}
 # A queued send was started and waits for a worker (ADR-213): under way.
-_ACTIVE_STAGE = {"queued": "sending", "sending": "sending", "scheduled": "scheduled"}
+_ACTIVE_STAGE = {"queued": "sending", "sending": "sending", "stopping": "sending", "scheduled": "scheduled"}
 
 _STATE_ORDER = {"in_flight": 0, "in_preparation": 1, "sent": 2}
 

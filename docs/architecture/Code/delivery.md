@@ -42,7 +42,8 @@ stores the results.
 
 **Service functions** (`delivery/service.py`):
 - `prepare_send_from_audience(...)` — resolve an audience group (consent-gated), check the send cap, create the send instance + one execution per recipient. Nothing is sent. **The main entry point for planning a send.**
-- `accept_send(db, send_instance_id, ...)` — check everything that can refuse a send, then queue it (row-locked, one-shot). **The main entry point for firing a send.** Nobody is mailed yet.
+- `accept_send(db, send_instance_id, ...)` — check everything that can refuse a send, then queue it (row-locked, one-shot). **The main entry point for firing a send.** Nobody is mailed yet. Also continues a stopped send.
+- `stop_send(db, send_instance_id, ...)` — a person stops a send that waits or runs: `stopping` while workers finish the batch in hand, then `stopped` (`queue.end_stop`).
 - `send_send_instance(db, send_instance_id)` — accept, and work the queue off in this process. For demo data and tests only.
 - `reconcile_executions_to_audience(db, send_instance)` — for **every** send: re-resolve the group just before firing and add/drop executions. No-op when the send has no audience group, which is why the send-time exclusion stack is still the only gate for those.
 - `process_due_scheduled_sends(db)` — fire every scheduled send whose time has arrived (the seam a scheduler drives); firing means queueing.
@@ -101,7 +102,7 @@ stores the results.
 ## Invariants & decisions
 
 - **A send is provider-agnostic.** Delivery talks only to the `DeliveryProvider` contract; the concrete ESP is a swappable adapter. [[ADR-050 — Delivery Layer is Part of the Reference Architecture]], [[ADR-100 — Provider Layer as Send and Feedback Adapter]].
-- **One-shot guard.** `accept_send` takes a `SELECT ... FOR UPDATE` row lock and refuses an instance already `queued`/`sending`/`sent` — prevents double-sends from concurrent triggers.
+- **One-shot guard.** `accept_send` takes a `SELECT ... FOR UPDATE` row lock and refuses an instance already `queued`/`sending`/`stopping`/`sent` — prevents double-sends from concurrent triggers.
 - **Per-recipient rendering, resolved at send.** Each recipient gets their own decision resolution and their own rendered HTML — not one shared variant snapshot — because decision slots can pick different content per person. [[ADR-083 — Personalization Happens Inside Variants Through Decision Slots]].
 - **Never crash on a bad send.** Provider `send()` returns `success=False` rather than raising; a failed execution is recorded `failed` with the provider's message. [[ADR-086 — Decision Slots Fail Gracefully]] (spirit).
 - **One worker per portion, held by a database lock.** The lock ends with the worker's connection, so another takes over, and a worker that lost its connection stops. That needs a direct database connection.
