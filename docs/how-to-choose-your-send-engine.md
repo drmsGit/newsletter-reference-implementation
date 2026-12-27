@@ -43,7 +43,7 @@ Ask your provider, for **your** account:
 |---|---|
 | How many calls a second, and how many mails per call? | Multiply them: that is the highest speed, whatever your server does. |
 | May each mail in a call have its own content? | Some providers take one template per call and fill in small values. That suits the same newsletter for everyone, not one with different blocks per person. |
-| How many mails a day and a month? | A large send can use up a month's allowance. |
+| How many mails a day and a month, and what happens after that? | A large send can use up a month's allowance. See below. |
 | Does a call accept a unique key, so that a repeat is recognised? | See "What can go wrong". |
 | What may a new domain or address send? | Mailbox providers slow down unknown senders. A new domain is built up over weeks before it sends a million a day. |
 
@@ -57,6 +57,22 @@ decide:
 | [Mailgun](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/batch-sending) | 1,000 | no, one template with values | [up to 15 million an hour](https://www.mailgun.com/solutions/use-cases/rapid-fire-email/) advertised for its top plans | not checked |
 | [SendGrid](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/personalizations) | 1,000 | no, one template with values | [10,000 calls a second](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/v3-mail-send-faq) | not checked |
 | [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/quotas.html) | 50 (to confirm) | no, one template with values | set per account, counted per person | not checked |
+
+**When the month's allowance is used up,** most providers keep sending and charge for
+the extra mails. Not all do. On 2026-12-27 their pages said:
+
+- **[Mailgun](https://www.mailgun.com/pricing/) and [Postmark](https://postmarkapp.com/pricing)**
+  charge for extra mails on paid plans.
+- **[Resend](https://resend.com/docs/knowledge-base/account-quotas-and-limits)** stops until
+  the next month, unless an administrator of the account turns on pay-as-you-go. Even
+  then there is an upper limit, which can be raised. Turn it on before your first large send.
+- **[Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/manage-sending-quotas.html)**
+  has no monthly allowance, but refuses mails over a daily limit. Ask for a higher one in time.
+
+The platform does not count the allowance and does not warn before a send. If you
+want that, a developer can copy how the AI token limit works: a number typed
+in on the settings page, and a check before the action (`get_ai_spend_cap` and its
+callers in `backend/app/settings/service.py` and `backend/app/ai/service.py`).
 
 Where a call takes only one template, mails with different content per person go
 out one per call. Then the number of calls a second decides, not the batch size.
