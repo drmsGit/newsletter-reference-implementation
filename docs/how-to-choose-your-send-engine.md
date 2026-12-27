@@ -3,30 +3,31 @@
 *How to get a newsletter to 10,000, 500,000 or over a million people in the time you
 need: what limits the speed, how the standard engine works, and what you can change.*
 
-> **Built, and not yet measured on a server** (as of 2026-12-27). The times below are
-> estimates; see "Where the figures come from". Batches have not been tried with a real
-> provider yet.
+> **Built and measured on a laptop, not yet on a real server** (as of 2026-12-27). The
+> times for servers below are converted, see "Where the figures come from". Batches have
+> not been tried with a real provider yet.
 
 ## In short
 
 1. Start with your **largest audience** and **how soon the last mail has to be out**.
 2. Three things limit the speed: **your provider, your server, and any limit you set
    yourself.** The slowest one decides. Improving another one changes nothing.
-3. For most companies the standard engine on a suitable server is enough. Only an
-   audience of around a million that has to be reached in under 30 minutes needs
-   more.
+3. For most companies the standard engine on a suitable server is enough. For an
+   audience of a million, the provider's limit decides as soon as the server has
+   enough cores.
 
 ## Step 1: what do you need?
 
 | Your largest audience | Smallest server (4 shared cores, 8 GB) | Larger server (8 dedicated cores, 32 GB) |
 |---|---|---|
-| 100,000 | about 20 minutes | about 8 minutes |
-| 250,000 | about 50 minutes | about 20 minutes |
-| 500,000 | about 1.5 hours | about 40 minutes |
-| 1,000,000 | about 3 hours | about 1.25 hours |
+| 100,000 | about 5 minutes | about 2 minutes |
+| 250,000 | about 11 minutes | about 5 minutes |
+| 500,000 | about 25 minutes | about 10 minutes |
+| 1,000,000 | about 45 minutes (30 to 75) | about 20 minutes |
 
-These are for a mail with one personalised block. The same content for everyone
-takes about half as long or less. More personalised blocks take longer.
+These are for a mail with one personalised block, one item in it, and nothing else busy on
+the server. The same content for everyone takes about half as long. Three items in the
+block take up to a quarter longer.
 
 **Ask whether fast is what you want.** A million mails in a few minutes send their
 clicks to your website in the same few minutes, and the website has to hold them.
@@ -45,16 +46,16 @@ Ask your provider, for **your** account:
 | Does a call accept a unique key, so that a repeat is recognised? | See "What can go wrong". |
 | What may a new domain or address send? | Mailbox providers slow down unknown senders. A new domain is built up over weeks before it sends a million a day. |
 
-What the providers' own pages said on 2026-12-26. Check them again before you
+What the providers' own pages said on 2026-12-27. Check them again before you
 decide:
 
 | Provider | Mails per call | Own content per mail | Speed | Unique key for a repeat |
 |---|---|---|---|---|
-| [Resend](https://resend.com/docs/api-reference/rate-limit) | 100 | yes | 10 calls a second, more on request: a million in about 17 minutes | [yes, for 24 hours](https://resend.com/docs/dashboard/emails/idempotency-keys) |
-| [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-api/batch-emails) | 500 | yes | not stated | none found |
-| [Mailgun](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/batch-sending) | 1,000 | no, one template with values | [up to 15 million an hour](https://www.mailgun.com/solutions/use-cases/rapid-fire-email/) advertised for its top plans | not checked |
-| [SendGrid](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/personalizations) | 1,000 | no, one template with values | [10,000 calls a second](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/v3-mail-send-faq) | not checked |
-| [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/quotas.html) | 50 (to confirm) | no, one template with values | set per account, counted per person | not checked |
+| [Resend](https://resend.com/docs/api-reference/rate-limit) | [100](https://resend.com/docs/api-reference/emails/send-batch-emails) | yes | 10 calls a second, more on request: a million in about 17 minutes | [yes, for 24 hours](https://resend.com/docs/dashboard/emails/idempotency-keys) |
+| [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-api/batch-emails) | 500, and [50 MB](https://postmarkapp.com/developer/api/overview) | yes | not stated | none mentioned |
+| [Mailgun](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/batch-sending) | 1,000 | no, one template with values | [8,000 calls a second](https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview), and a limit on recipients that is not published | none mentioned |
+| [SendGrid](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/personalizations) | 1,000 | no, one template with values | [10,000 calls a second](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/v3-mail-send-faq) | [none mentioned](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send) |
+| [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/quotas.html) | 50 | [no, one template with values](https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendBulkEmail.html) | set per account, counted per person | none mentioned |
 
 **When the month's allowance is used up,** most providers keep sending and charge for
 the extra mails. Not all do. On 2026-12-27 their pages said:
@@ -81,15 +82,34 @@ Preparing a mail takes computing time: choosing the content for this person and
 building the mail. So the number and speed of the **processor cores** decide, not
 memory and not the database.
 
-- **Twice the cores is about twice the speed.** In our test, 8 cores were 1.8 to 1.9
+- **Twice the cores is almost twice the speed.** In our test, 8 cores were 1.6 to 1.9
   times as fast as 4.
+- **Memory is not the limit.** With a million people each worker used about 130 MB and the
+  database less than 400 MB. It does not grow with the audience.
+- **Leave room on the disk.** A send to a million added 1.7 GB to the database, and needed
+  about 1 GB more for the database's own log while it ran.
 - **Shared cores vary.** Two servers of the same cheap type can differ by a factor
   of two. Choose dedicated cores if the time matters.
 - **Do not count on the whole server.** The website, the manager and a CRM on the
   same machine need their part.
 
-Measure your own: send to a few thousand test people with the mock provider, and
-divide the people by the seconds. Then:
+**Measure your own server.** One command does it, with invented people and a stand-in for
+the provider, so nobody is mailed. It needs Docker and the code of this repository, uses a
+database of its own and does not touch yours. Run it when no real send is going out:
+
+```bash
+docker compose -f docker/measure/compose.yml run --build --rm measure --people 20000 --workers 4
+```
+
+It ends with `mails_a_second`. Try other numbers of workers, `--picks 0` for the same
+content for everyone or `--picks 3` for three items per person, and `--answer` for the
+seconds your provider takes per call. Afterwards, remove its database:
+
+```bash
+docker compose -f docker/measure/compose.yml down --volumes
+```
+
+Then:
 
 > **time = people ÷ the lowest of (server's mails a second, provider's mails a
 > second, your own limit)**
@@ -165,9 +185,12 @@ Cheapest first. Stop as soon as it is fast enough.
 | **3. Provider** | A higher limit on request; another provider, connected through its own adapter ([how to](how-to-swap-send-provider.md)) | The provider is the slowest part |
 | **4. The engine itself** | Prepare mails beforehand; another queue | Only when 1 to 3 are not enough |
 
-**How many workers?** `SEND_WORKERS`, 2 unless you set it. Start with the number of
-processor cores minus one or two for the website and the database. If you regularly
-have several large sends at the same time, plan the workers for their sum: two sends
+**How many workers?** `SEND_WORKERS`, 2 unless you set it. That suits small lists. For a
+large one, start with **as many as the server has cores**, and go up to twice as many: a
+worker spends part of its time waiting for the provider, and meanwhile another can use the
+core. On our 4 cores, 2 workers sent 400 mails a second, 4 sent 800 and 8 sent 1,300; 12
+and more were slower again. Use fewer if the website or a CRM on the same server gets slow.
+If you regularly have several large sends at the same time, plan for their sum: two sends
 of 500,000 take as long as one of a million.
 
 **Workers need a direct connection to the database.** A connection pooler in
@@ -191,7 +214,8 @@ maintain such a change yourself.
 
 ### Preparing mails beforehand
 
-For a large audience whose last mail has to be out in under 30 minutes. The mails
+For a large audience whose last mail has to be out sooner than your server manages, with a
+provider that takes them that fast. The mails
 are built in the hours before; at the start time only the last checks and the
 hand-over remain, so the provider sets the speed. We have not built or measured it.
 What you take on:
@@ -261,9 +285,24 @@ Let the service reach you by a way that does not depend on the same mail provide
 
 ## Where the figures come from
 
-Measured on 2026-12-26 with 200,000 test people and a simulated provider that
-answers a batch of 100 in 0.2 seconds. The existing send code ran in parallel, with
-the avoidable work removed, on 4 and 8 cores of a laptop. The times were converted
-to the servers with published processor benchmarks (Hetzner CX33 and CCX33). For
-the smallest server they can be off considerably: 3 hours may be 2.3 or 5.5. They
-will be replaced by measurements of the finished engine. Details: task-127.
+Measured on 2026-12-27 with the finished engine and the command from step 3, on 4 and 8
+cores of a laptop (Apple M4 Pro). The workers and the database shared those cores. The
+provider was simulated: 0.2 seconds for each call of 100 mails of about 23 KB.
+
+| People | Cores | Workers | Content | Mails a second | Time |
+|---|---|---|---|---|---|
+| 1,000,000 | 4 | 8 | one item per person | 1,145 | 14.5 minutes |
+| 100,000 | 4 | 8 | the same for everyone | 2,490 | 40 seconds |
+| 100,000 | 4 | 8 | one item per person | 1,310 | 76 seconds |
+| 100,000 | 4 | 8 | three items per person | 1,000 | 100 seconds |
+| 100,000 | 8 | 16 | the same for everyone | 4,130 | 24 seconds |
+| 100,000 | 8 | 16 | one item per person | 2,080 | 48 seconds |
+| 100,000 | 8 | 16 | three items per person | 1,870 | 54 seconds |
+
+Everyone was handed to the provider exactly once. While the million went out, the send's
+page took 0.3 seconds to load, at worst 1.2.
+
+**No real server was available.** The times in step 1 are converted with published
+processor benchmarks: the laptop's cores are about 3 times as fast as those of the smallest
+server (Hetzner CX33) and 2.1 times as fast as those of the larger one (CCX33). Shared cores
+vary, so 45 minutes may be 30 or 75. Run the command on your server before you rely on them.

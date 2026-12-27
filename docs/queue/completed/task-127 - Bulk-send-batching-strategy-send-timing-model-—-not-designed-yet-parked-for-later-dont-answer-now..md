@@ -1,10 +1,10 @@
 ---
 id: TASK-127
 title: 'Send engine: large sends run in portions through a worker'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-26 17:15'
+updated_date: '2026-12-27 13:55'
 labels:
   - backend
 dependencies: []
@@ -71,3 +71,9 @@ What stays per person: choosing the content, the personal entries such as the na
 Suggested: group inside a portion, not over the whole audience beforehand. A worker chooses the content for its portion, groups people with the same choice, builds each version once, fills in the personal parts, and keeps versions for its next portions. Grouping everyone first would mean choosing content for all before the first mail goes out: a longer wait, older choices, and most of what preparing beforehand costs. Grouping also suits providers that take one template per call (Mailgun, SendGrid, Amazon SES), which could then carry personalised mails in batches.
 To check when building: a filled-in version must be byte for byte the mail built the old way, because the stored hash and the rebuild depend on it (ADR-183). A name must be escaped and kept out of tags and links as today, and a person whose entry is missing is still skipped.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Designed with the user (ADR-213) and built in ten parts: a queue in PostgreSQL, workers that send in portions and batches, stop and continue, live progress and outcome, alerts, one highest speed, a starting limit of 1000 people that says so, and a guide for companies with measured figures. A million people take 14.5 minutes on four laptop cores. Open: a real server and a real provider, both at the first install.
+<!-- SECTION:FINAL_SUMMARY:END -->

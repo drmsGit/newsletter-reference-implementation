@@ -158,11 +158,10 @@ class DecisionResolutionDB(Base):
     __tablename__ = "decision_resolutions"
 
     id = Column(Integer, primary_key=True, index=True)
-    # **The one that matters most.** This table grows at one row per recipient
-    # per slot — the fastest-growing table in the schema — and an unindexed
-    # lookup scans all of it to return the handful it wants. Measured at
-    # 96,040 rows: 3.45 ms and 801 buffers, against 0.080 ms and 12 with.
-    decision_slot_id = Column(Integer, ForeignKey("decision_slots.id"), nullable=False, index=True)
+    # This table grows at one row per recipient per slot, the fastest in the
+    # schema. Its index is the one on slot and recipient below, on purpose the
+    # only one that begins with the slot.
+    decision_slot_id = Column(Integer, ForeignKey("decision_slots.id"), nullable=False)
     recipient_id = Column(Integer, ForeignKey("recipients.id"), nullable=True)
     content_record_id = Column(Integer, ForeignKey("content_records.id"), nullable=False)
     content_version_id = Column(Integer, ForeignKey("content_versions.id"), nullable=True)
@@ -177,7 +176,7 @@ class DecisionResolutionDB(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     # **Slot, then recipient — measured 2026-09-29 (task-11, migration 0023).**
-    # The slot index above narrows a lookup to one slot, but three queries then
+    # An index on the slot alone narrows a lookup to one slot, but three queries then
     # want ONE recipient inside it — the renderer (rendering/service.py), the
     # resolution dedup in decision/service.py, both once per recipient per
     # send, and click attribution (providers/service.py). A slot holds a row
@@ -186,9 +185,10 @@ class DecisionResolutionDB(Base):
     # 0.184 ms / 38 buffers → 0.005 ms / 3 for the renderer, 0.536 ms / 112 →
     # 0.006 ms / 9 for attribution.
     #
-    # It also leads on `decision_slot_id`, so it makes the single-column index
-    # above redundant on the fastest-growing table. Dropping that one is a
-    # separate, measured decision — not taken here.
+    # **The index on the slot alone is gone (task-127.7, migration 0057).** This
+    # one covers it, and while a send fills the table its statistics are out of
+    # date: PostgreSQL expected one row from either and took the narrow one. A
+    # send to 100,000 people then took three times as long.
     __table_args__ = (
         Index("ix_decision_resolutions_slot_recipient", "decision_slot_id", "recipient_id"),
         Index("ix_decision_resolutions_pick_set", "pick_set", postgresql_where=text("pick_set IS NOT NULL")),

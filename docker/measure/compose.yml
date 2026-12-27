@@ -1,0 +1,46 @@
+# Measures how fast this machine sends (task-127.7; what the figures mean:
+# docs/how-to-choose-your-send-engine.md). Nothing leaves it: the people are
+# invented and the provider is a stand-in. Its own database, removed at the end.
+#
+# From the repository root:
+#   docker compose -f docker/measure/compose.yml run --build --rm measure --people 10000 --workers 3
+#   docker compose -f docker/measure/compose.yml down --volumes
+#
+# MEASURE_CPUS holds the workers and the database to the same processor cores,
+# to see what a smaller server would do: MEASURE_CPUS=0-3 is four cores. Leave it
+# out to use the whole machine.
+
+name: measure-send
+
+services:
+  measure:
+    build:
+      context: ../..
+      dockerfile: docker/app/Dockerfile
+    entrypoint: ["python", "scripts/measure_send.py"]
+    environment:
+      DATABASE_URL: postgresql://measure:measure@postgres:5432/measure
+    depends_on:
+      postgres:
+        condition: service_healthy
+    cpuset: ${MEASURE_CPUS:-}
+    healthcheck:
+      disable: true
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: measure
+      POSTGRES_USER: measure
+      POSTGRES_PASSWORD: measure
+    volumes:
+      - database:/var/lib/postgresql/data
+    cpuset: ${MEASURE_CPUS:-}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U measure -d measure"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  database:

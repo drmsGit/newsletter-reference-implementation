@@ -25,8 +25,11 @@ def set_of(db: Session, row: DecisionResolutionDB) -> list[DecisionResolutionDB]
     sets is a set of one."""
     if row.pick_set is None:
         return [row]
+    # The person is named although the set says enough: without that, PostgreSQL
+    # may read the whole slot while a send fills it (task-127.7).
     return (db.query(DecisionResolutionDB)
             .filter(DecisionResolutionDB.decision_slot_id == row.decision_slot_id,
+                    DecisionResolutionDB.recipient_id == row.recipient_id,    # None: IS NULL
                     DecisionResolutionDB.pick_set == row.pick_set)
             .order_by(DecisionResolutionDB.rank, DecisionResolutionDB.id).all())
 

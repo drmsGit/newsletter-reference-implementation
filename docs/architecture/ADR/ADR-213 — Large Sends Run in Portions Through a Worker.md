@@ -432,6 +432,39 @@ Prompted by the build of the highest speed in point 9, and by a decision of the 
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-27 — measured (task-127.7)
+
+Prompted by measuring the finished engine. One defect was found and fixed.
+
+**How it was measured**
+
+- **With the real workers and invented people,** by `backend/scripts/measure_send.py` through `docker/measure/compose.yml`. A stand-in provider answers a call of 100 mails after 0.2 seconds.
+- **On 4 and 8 cores of a laptop** (Apple M4 Pro). No real server was available. The same command is run on the first install.
+- **The figures and their conversion to servers live in the guide,** `docs/how-to-choose-your-send-engine.md`, not here.
+
+**What it showed**
+
+- **One million people took 14.5 minutes,** with one personalised item, 4 cores and 8 workers. That is 1,145 mails a second, and everyone was handed over exactly once.
+- **Memory does not grow with the audience:** about 130 MB per worker, and under 400 MB for the database. The database grew by 1.7 GB on disk.
+- **This confirms three choices:** portions, the queue in PostgreSQL, and mails shared between people.
+- **With enough cores the provider's limit decides, not the platform.** Preparing mails beforehand stays unbuilt.
+- **More workers than cores help, up to about twice as many,** because a worker waits for the provider part of its time. Beyond that it gets slower. The default stays 2.
+
+**A defect found by measuring**
+
+- **A send could slow itself down, by chance.** While it fills `decision_resolutions`, PostgreSQL's statistics about that table are out of date. PostgreSQL could then take the index on the slot alone and read everything the send had already chosen, for every person.
+- **In the worst case a send to 100,000 people with three items each dropped to about a third of its speed.**
+- **It is fixed in two places:**
+  - The index on the slot alone is removed (migration 0057). `ix_decision_resolutions_slot_recipient` covers it. The model's comment had left this as a separate, measured decision.
+  - The query for a set of picks now names the person (`backend/app/decision/sets.py`).
+- **The rule from it: a table that a send fills has no index that a wider one covers.** `backend/tests/test_send_indexes.py` guards this.
+
+**Not verified**
+
+- **A real server, a real provider, and several large sends at once.**
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

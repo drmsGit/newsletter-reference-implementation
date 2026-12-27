@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-09-27T13:57:00Z'
-updated_date: '2026-12-26 15:25'
+updated_date: '2026-12-27 13:55'
 labels:
   - backend
 milestone: m-2
@@ -32,4 +32,6 @@ Migrated 2026-09-27 from `docs/backlog.md` line 362, section "Features", positio
 2026-12-01: tier A (must be done by summer 2027) in docs/business/ROADMAP-2027.md; ordinal and milestone set from its timeline.
 
 2026-12-26: a first measurement at 20,000, 100,000 and 200,000 people (audience and consent) and of the send loop in parallel is in task-127's notes. It covers part of this task.
+
+2026-12-27: task-127.7 measured the whole send at 10,000, 100,000 and a million people with backend/scripts/measure_send.py (time, mails a second, memory, database size, processor use). Left for this task: the number of queries per person and stage, and whether a small count should guard the send loop in CI.
 <!-- SECTION:NOTES:END -->

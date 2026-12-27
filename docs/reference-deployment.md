@@ -81,7 +81,7 @@ only says whether a key is configured.
 | `DATABASE_URL` | yes | Postgres connection string. The code's default is the local development database; never rely on it. |
 | `PUBLIC_BASE_URL` | yes, for real sends | The public https address recipients reach. **A domain the company owns**, not an agency's host: every mail sent carries unsubscribe links to it for good. A real send refuses to go out without it, or with a non-https value (task-330). |
 | `RESEND_API_KEY`, `RESEND_FROM` | for real email | The sending credential and default sender. |
-| `SEND_WORKERS` | no | How many send workers run side by side; 2 unless set. Read by the send workers, which otherwise need `DATABASE_URL` and what a send needs (`PUBLIC_BASE_URL`, the provider's keys). |
+| `SEND_WORKERS` | no | How many send workers run side by side; 2 unless set ([how many](how-to-choose-your-send-engine.md#step-4-what-can-you-change)). Read by the send workers, which otherwise need `DATABASE_URL` and what a send needs (`PUBLIC_BASE_URL`, the provider's keys). |
 | `RESEND_WEBHOOK_SECRET` | for engagement and bounces | Verifies the provider's webhook signature. |
 | `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` | for real web push | The Web Push signing key pair and a contact for the push services (ADR-205). Generate once with `python -m scripts.generate_vapid_keys`: a new pair makes every existing browser subscription undeliverable. The public key is not a secret; the website gives it to the browser. |
 | `SYSTEM_MAIL_PROVIDER`, `SYSTEM_MAIL_FROM` | yes | How sign-in codes and send alerts ([what they are](how-to-choose-your-send-engine.md#when-a-send-needs-a-person)) reach people. `mock` writes codes to the server log, which is for development only. Set `SYSTEM_MAIL_FROM` to an address on `system.<domain>`, verified with the provider as its own domain, never the `news.<domain>` sender: complaints about newsletters would otherwise push sign-in codes into spam and lock the team out. Left empty, it falls back to the marketing sender with a warning (ADR-204). |
@@ -297,6 +297,8 @@ stacks. Two networks join them: `own-install-edge` (Caddy, the app, Twenty) and
 8. Once the CRM is connected and test sends went to the right people, raise the
    largest audience of one send in Settings. It starts at 1,000 people, to protect
    you from mailing everyone by mistake until then.
+9. Measure how fast the server sends, before the first large audience
+   ([the command](how-to-choose-your-send-engine.md#step-3-what-does-your-server-allow)).
 
 **Tried on a laptop, 2026-12-13.** These checks used Caddy's own local
 certificates (`CADDY_GLOBAL_OPTIONS=local_certs`), ports 8080/8443, and the
