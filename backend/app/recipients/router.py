@@ -29,7 +29,7 @@ from app.recipients.db_models import RecipientDB
 from app.recipients.service import (
     PERSONAL_FIELDS,
     create_recipient,
-    detect_consent_drift,
+    page_consent_drift,
     get_recipient_by_external_id,
     create_recipient_preference,
     list_preferences_for_recipient,
@@ -157,11 +157,10 @@ def get_consent_drift(
     db: Session = Depends(get_db),
     brand_id: int = Depends(working_brand),
 ):
-    """Recipients whose platform consent_status diverges from the CRM's most
-    recent assertion — a sync that failed to stick, which must not be silent.
-    The working brand's drift only (task-307)."""
-    # Computed across the log, so paged after (ADR-185, `page_of_list`).
-    return page_of_list(detect_consent_drift(db, brand_id=brand_id), params)
+    """People whose consent here differs from the last one the CRM sent, newest
+    first: the CRM has not been told of an unsubscribe, a bounce or a sign-up.
+    The working brand's only (task-307)."""
+    return page_consent_drift(db, params, brand_id=brand_id)
 
 
 @router.get("/consent/sync-log", response_model=Page[ConsentSyncLog])

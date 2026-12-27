@@ -1,7 +1,8 @@
 import logging
 from typing import Any
 
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, exists, select, true, tuple_
+from sqlalchemy.orm import Session, aliased
 
 from app.audit import service as audit
 
@@ -34,7 +35,7 @@ from app.recipients.models import (
     RecipientSaved,
     RecipientSignal,
 )
-from app.recipients.reasons import provider_reason, reason_from_outside, source_from_outside
+from app.recipients.reasons import CRM_SOURCES, provider_reason, reason_from_outside, source_from_outside
 
 # Re-exported for callers that imported it from here before consent moved into
 # its own module. The gates now use app.recipients.consent directly.
@@ -61,7 +62,7 @@ def suppress_recipient(
     suppressed someone the CRM still thinks is opted-in"; that trick is gone
     because it is no longer needed — a provider suppression is simply an event
     with a non-CRM source, and it shows as *platform-ahead* drift against the
-    latest ``source="crm"`` event with no special-casing
+    latest event of the CRM's with no special-casing
     (ADR-163 addendum 2026-09-12, point 4).
 
     ``channel`` and ``purpose`` are parameters rather than assumptions: the
@@ -433,7 +434,7 @@ def sync_consent_from_crm(
     the append-only consent-sync log. The CRM is the source of truth; this
     keeps the platform's synced copy current and leaves an audit trail so a
     later divergence (a sync that silently failed to stick) is detectable via
-    ``detect_consent_drift``."""
+    ``page_consent_drift``."""
     recipient = (
         db.query(RecipientDB)
         .filter(RecipientDB.external_id == external_id)
@@ -480,7 +481,7 @@ def sync_consent_from_crm(
 
     # The log records the conversation, not the value: it ran, it succeeded, it
     # applied N changes. The asserted value itself is the consent event above,
-    # with source="crm" — storing it here too would be one fact in two places,
+    # with the source the CRM named — storing it here too would be one fact in two places,
     # free to disagree (ADR-163 addendum 2026-09-12, point 2).
     db.add(
         ConsentSyncLogDB(
@@ -512,95 +513,63 @@ def page_consent_sync_logs(db: Session, params, recipient_id: int | None = None)
                              synced_at=r.synced_at))
 
 
-def detect_consent_drift(db: Session, *, brand_id: int) -> list[ConsentDriftItem]:
-    """Surface cells where the platform's consent disagrees with the CRM's last
-    assertion, and say **which way**.
+def page_consent_drift(db: Session, params, *, brand_id: int):
+    """One ADR-185 page of the cells where the consent in force differs from
+    the last one the CRM sent, newest first. Each means the same: **the CRM has
+    not been told** what happened here, usually an unsubscribe or a bounce.
 
-    Both sides now come from one table: the effective state is the latest event
-    for a cell, and the CRM's assertion is the latest event for that cell with
-    `source="crm"`. Storing the CRM's value separately would be the same fact
-    twice (ADR-163 addendum 2026-09-12, point 2).
-
-    Direction is the point, because the two cases need opposite actions and a
-    boolean comparison makes them look identical
-    (addendum point 4):
-
-    * **platform_ahead** — something here (usually a provider bounce or spam
-      complaint) opted someone out and the CRM has not been told. The fix flows
-      *outward*: relay it, or the CRM keeps asserting a consent the person has
-      withdrawn. This is the case the old code contrived a missing log row to
-      expose.
-    * **crm_ahead** — the CRM asserted something that never took effect here.
-      The fix flows *inward*: re-run the sync. This is the original
-      "CRM says no, platform still says yes" case.
-
-    Reads the event log once and groups in Python rather than issuing a query
-    per recipient, which is what the previous implementation did.
+    Both sides are events of one table (ADR-163 addendum 2026-09-12, point 2).
+    The CRM's word is its newest event under any source it may name
+    (`CRM_SOURCES`, task-314). It cannot be the side that is ahead: its word is
+    an event too, and the newest event is the one in force. So only an event of
+    the platform's own that nothing has followed can differ, and the search
+    starts from those, not from everybody's consent.
 
     **Per brand** (task-307): consent is keyed by brand (ADR-163 addendum
-    2026-09-15), so drift is one brand's platform consent against that brand's
-    CRM assertion. Read across brands, another brand's opt-out was reported as
-    drift here and another brand's newer CRM event hid real drift here. The
-    brand is required and keyword-only, so forgetting it is a TypeError, not
-    every brand (ADR-172 point 4).
+    2026-09-15). The brand is required and keyword-only, so forgetting it is a
+    TypeError, not every brand (ADR-172 point 4).
     """
-    rows = (
-        db.query(ConsentEventDB)
-        .filter(ConsentEventDB.brand_id == brand_id)
-        .order_by(ConsentEventDB.created_at.asc(), ConsentEventDB.id.asc())
-        .all()
+    from app.pagination import page_of_query
+
+    ours, later, theirs = ConsentEventDB, aliased(ConsentEventDB), aliased(ConsentEventDB)
+
+    def same_cell(other):
+        return and_(other.recipient_id == ours.recipient_id, other.brand_id == ours.brand_id,
+                    other.channel == ours.channel, other.purpose == ours.purpose)
+
+    crm = (
+        select(theirs.status, theirs.created_at)
+        .where(same_cell(theirs), theirs.source.in_(CRM_SOURCES))
+        .order_by(theirs.created_at.desc(), theirs.id.desc())
+        .limit(1).correlate(ours).lateral("crm")
+    )
+    query = (
+        db.query(ours, RecipientDB.external_id, crm.c.status.label("crm_status"), crm.c.created_at.label("crm_at"))
+        .join(RecipientDB, RecipientDB.id == ours.recipient_id)
+        .join(crm, true())
+        .filter(
+            ours.brand_id == brand_id,
+            ours.source.not_in(CRM_SOURCES),
+            crm.c.status != ours.status,
+            ~exists().where(same_cell(later), tuple_(later.created_at, later.id) > tuple_(ours.created_at, ours.id)),
+        )
     )
 
-    # Walking oldest→newest leaves the newest per key in each map.
-    latest: dict[tuple[int, str, str], ConsentEventDB] = {}
-    latest_crm: dict[tuple[int, str, str], ConsentEventDB] = {}
-    for row in rows:
-        key = (row.recipient_id, row.channel, row.purpose)
-        latest[key] = row
-        if row.source == "crm":
-            latest_crm[key] = row
-
-    drifting_ids = {k[0] for k in latest_crm}
-    recipients = {
-        r.id: r
-        for r in db.query(RecipientDB).filter(RecipientDB.id.in_(drifting_ids)).all()
-    } if latest_crm else {}
-    # Addresses in one query, not one per drift row — the drift report is a
-    # list view like any other.
-    addresses = resolve_emails(db, sorted(drifting_ids)) if latest_crm else {}
-
-    drift: list[ConsentDriftItem] = []
-    for key, crm_event in latest_crm.items():
-        effective = latest[key]
-        if effective.status == crm_event.status:
-            continue
-        recipient = recipients.get(key[0])
-        if recipient is None:
-            continue
-        # If the newest event IS the CRM's, the CRM is the thing that is behind
-        # only when something older-but-different is in force — which cannot
-        # happen, since latest wins. So a disagreement means the effective
-        # event is newer than the CRM's, i.e. the platform moved on its own.
-        direction = (
-            "platform_ahead"
-            if effective.created_at >= crm_event.created_at
-            else "crm_ahead"
-        )
-        drift.append(
+    def project(rows):
+        # Addresses in one query for the page, not one per row.
+        addresses = resolve_emails(db, sorted({event.recipient_id for event, *_ in rows}))
+        return [
             ConsentDriftItem(
-                recipient_id=recipient.id,
-                external_id=recipient.external_id,
-                email=addresses.get(recipient.id, ""),
-                channel=key[1],
-                purpose=key[2],
-                platform_consent_status=effective.status,
-                last_crm_consent_status=crm_event.status,
-                last_synced_at=crm_event.created_at,
-                direction=direction,
-                platform_source=effective.source,
+                recipient_id=event.recipient_id, external_id=external_id,
+                email=addresses.get(event.recipient_id, ""),
+                channel=event.channel, purpose=event.purpose,
+                platform_consent_status=event.status, last_crm_consent_status=crm_status,
+                last_synced_at=crm_at, platform_source=event.source,
             )
-        )
-    return drift
+            for event, external_id, crm_status, crm_at in rows
+        ]
+
+    return page_of_query(query, params, ours.created_at.desc(), ours.id.desc(), convert_all=project)
 
 
 def page_recipients(db: Session, params, *, brand_id: int, q: str | None = None):

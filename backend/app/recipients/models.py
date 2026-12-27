@@ -177,7 +177,7 @@ class ConsentSyncRequest(BaseModel):
 class ConsentSyncLog(BaseModel):
     """One conversation with the CRM — that it ran, whether it succeeded, how
     much it changed. It carries no consent values: those are consent events
-    with `source="crm"` (ADR-163 addendum 2026-09-12, point 2)."""
+    with a source the CRM may name (ADR-163 addendum 2026-09-12, point 2)."""
 
     id: int
     recipient_id: int | None = None
@@ -188,19 +188,10 @@ class ConsentSyncLog(BaseModel):
     synced_at: datetime
 
 
-class ConsentDriftDirection(str, Enum):
-    """Which side moved, and therefore which way the correction flows."""
-
-    # Something here opted the person out (usually a bounce or complaint) and
-    # the CRM has not been told — relay it outward.
-    platform_ahead = "platform_ahead"
-    # The CRM asserted something that never took effect here — re-run the sync.
-    crm_ahead = "crm_ahead"
-
-
 class ConsentDriftItem(BaseModel):
     """A `(recipient, channel, purpose)` cell where the platform's effective
-    consent disagrees with the CRM's last assertion."""
+    consent disagrees with the CRM's last assertion: the CRM has not been told
+    (ADR-163 addendum 2026-12-25, point 2)."""
 
     recipient_id: int
     external_id: str
@@ -210,9 +201,8 @@ class ConsentDriftItem(BaseModel):
     platform_consent_status: ConsentStatus
     last_crm_consent_status: ConsentStatus
     last_synced_at: datetime
-    direction: ConsentDriftDirection
     # What produced the platform's current state — "provider" on a bounce or
-    # complaint, which is the common platform_ahead case.
+    # complaint, "unsubscribe" for a link in a mail.
     platform_source: str | None = None
 
 

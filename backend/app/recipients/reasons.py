@@ -35,7 +35,9 @@ def reason_from_outside(sent: Any, *, opted_out: bool) -> tuple[str | None, bool
 
 #: What a CRM may name as the source of a consent. The other sources are the
 #: platform's own and mean something: `provider` also stops transactional mail
-#: and cannot be overridden (ADR-195 point 2).
+#: and cannot be overridden (ADR-195 point 2). A route of the platform's own
+#: never stores one of these four: the drift list reads them as the CRM's word
+#: (task-314).
 CRM_SOURCES = ("crm", "form", "import", "manual")
 
 

@@ -48,7 +48,8 @@ class ConsentEventDB(Base):
     `source` is what distinguishes a CRM assertion from a provider suppression
     from a signup form, and it is what makes drift computable without the sync
     log storing consent values (ADR-163 addendum 2026-09-12, points 2 and 4):
-    the CRM's last assertion is simply the latest row with `source = 'crm'`.
+    the CRM's last assertion is simply the latest row with a source the CRM
+    may name (`CRM_SOURCES`).
     """
 
     __tablename__ = "consent_events"
@@ -161,7 +162,7 @@ class ConsentSyncLogDB(Base):
     It deliberately carries no consent values. It used to hold
     `crm_consent_status` and `platform_status_before`, but only because consent
     was one mutable column with no history to diff against. The CRM's assertion
-    is now a `ConsentEventDB` row with `source = 'crm'`, so recording it here
+    is now a `ConsentEventDB` row with a source of the CRM's, so recording it here
     too would be the same fact in two places, free to disagree
     (ADR-163 addendum 2026-09-12, point 2).
 

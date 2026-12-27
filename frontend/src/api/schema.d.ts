@@ -1782,9 +1782,9 @@ export interface paths {
         };
         /**
          * Get Consent Drift
-         * @description Recipients whose platform consent_status diverges from the CRM's most
-         *     recent assertion — a sync that failed to stick, which must not be silent.
-         *     The working brand's drift only (task-307).
+         * @description People whose consent here differs from the last one the CRM sent, newest
+         *     first: the CRM has not been told of an unsubscribe, a bounce or a sign-up.
+         *     The working brand's only (task-307).
          */
         get: operations["get_consent_drift_recipients_consent_drift_get"];
         put?: never;
@@ -4633,15 +4633,10 @@ export interface components {
             consenting: boolean;
         };
         /**
-         * ConsentDriftDirection
-         * @description Which side moved, and therefore which way the correction flows.
-         * @enum {string}
-         */
-        ConsentDriftDirection: "platform_ahead" | "crm_ahead";
-        /**
          * ConsentDriftItem
          * @description A `(recipient, channel, purpose)` cell where the platform's effective
-         *     consent disagrees with the CRM's last assertion.
+         *     consent disagrees with the CRM's last assertion: the CRM has not been told
+         *     (ADR-163 addendum 2026-12-25, point 2).
          */
         ConsentDriftItem: {
             /** Recipient Id */
@@ -4667,7 +4662,6 @@ export interface components {
              * Format: date-time
              */
             last_synced_at: string;
-            direction: components["schemas"]["ConsentDriftDirection"];
             /** Platform Source */
             platform_source?: string | null;
         };
@@ -4683,7 +4677,7 @@ export interface components {
          * ConsentSyncLog
          * @description One conversation with the CRM — that it ran, whether it succeeded, how
          *     much it changed. It carries no consent values: those are consent events
-         *     with `source="crm"` (ADR-163 addendum 2026-09-12, point 2).
+         *     with a source the CRM may name (ADR-163 addendum 2026-09-12, point 2).
          */
         ConsentSyncLog: {
             /** Id */

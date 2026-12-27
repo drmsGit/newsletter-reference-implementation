@@ -47,6 +47,7 @@ import uuid
 
 import pytest
 
+from app.pagination import PageParams
 from app.audience.db_models import AudienceGroupDB, AudienceGroupMemberDB, AudienceRuleBlockDB
 from app.audience.service import find_by_criteria, resolve_audience
 from app.auth.service import ensure_default_brand
@@ -63,7 +64,7 @@ from app.delivery.service import brand_for_snapshot
 from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
 from app.delivery.service import send_send_instance
 from app.recipients.service import (
-    detect_consent_drift,
+    page_consent_drift,
     suppress_recipient,
     sync_consent_from_crm,
 )
@@ -632,7 +633,7 @@ class TestConsentEventsAndDrift:
 
         assert _drift_for(db.session, recipient.id) == []
 
-    def test_provider_suppression_shows_as_platform_ahead(self, db):
+    def test_provider_suppression_shows_as_drift(self, db):
         recipient = db.recipient("opted_in")
         db.session.commit()
         sync_consent_from_crm(
@@ -648,7 +649,6 @@ class TestConsentEventsAndDrift:
             "deliberately skipped a sync-log row to expose"
         )
         item = drift[0]
-        assert item.direction.value == "platform_ahead"
         assert item.platform_consent_status.value == "opted_out"
         assert item.last_crm_consent_status.value == "opted_in"
         # Says *what* moved the platform, which is what tells an operator this
@@ -935,8 +935,8 @@ def _event_count(session, recipient_id: int) -> int:
 
 
 def _drift_for(session, recipient_id: int) -> list:
-    return [d for d in detect_consent_drift(session, brand_id=_brand(session))
-            if d.recipient_id == recipient_id]
+    page = page_consent_drift(session, PageParams(limit=200, offset=0), brand_id=_brand(session))
+    return [d for d in page.items if d.recipient_id == recipient_id]
 
 
 def _any_decision_slot_id(session) -> int:

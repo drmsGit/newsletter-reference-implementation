@@ -307,6 +307,20 @@ Decided by the user on 2026-12-27. This closes the `source` item in point 7 of t
 
 Nothing in the Decision section changes.
 
+## Addendum 2026-12-27 (third) — drift has one meaning, and the CRM's word is any source it may name (task-314)
+
+Approved by the user on 2026-12-27. This builds point 2 of the 2026-12-25 addendum. The code is `page_consent_drift` in `backend/app/recipients/service.py`, behind `GET /recipients/consent/drift`.
+
+**1. `crm_ahead` is gone, and the `direction` field with it.** A field with one possible value says nothing. Every entry means the same: the CRM has not been told what happened here.
+
+**2. The CRM's last word is its newest event under any source it may name:** `crm`, `form`, `import` or `manual` (`CRM_SOURCES`). This refines point 2 of the 2026-09-12 addendum, where only `crm` counted. An opt-out the CRM itself had sent as `form` was listed as unknown to it, and a CRM that only sent `form` was never compared. `import` is also what creating or updating a recipient through `POST /recipients` writes, which is the CRM's contact sync.
+
+**3. A route of the platform's own must never store one of these four names.** Its events would count as the CRM's word, and the difference would not be listed. The platform's own names today are `provider`, `unsubscribe` and `web_push`. `double_opt_in` is planned ([[ADR-203 — Double Opt-In Is a Server-to-Server Signup, a Guest Entry and a Self-Confirming Page]]).
+
+**4. The database finds and pages the list, newest first** ([[ADR-185 — Lists That Grow With Data Are Paged in One Envelope]]). Before, every consent event of the brand was loaded. Measured on a developer's Mac with one million invented people and 20,000 differences, a page takes 0.2 to 0.3 seconds. Before, it took 12 seconds and about 3 GB of memory.
+
+Nothing in the Decision section changes.
+
 ## Related ADRs
 
 ### Depends On

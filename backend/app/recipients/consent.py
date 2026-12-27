@@ -146,8 +146,8 @@ def latest_consent_event(
 ) -> ConsentEventDB | None:
     """The newest event for one cell, or None if the cell has never been set.
 
-    `source` narrows to one origin — `source="crm"` gives the CRM's last
-    assertion, which is what drift compares against. `status` narrows to one
+    `source` narrows to one origin — `source="provider"` gives the provider's last
+    word. `status` narrows to one
     answer — `status="opted_out"` gives the person's last refusal, which is
     what a fresh push opt-in has to be later than (task-447).
     """
