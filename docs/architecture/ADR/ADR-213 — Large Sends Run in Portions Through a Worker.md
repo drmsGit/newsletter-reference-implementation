@@ -465,6 +465,44 @@ Prompted by measuring the finished engine. One defect was found and fixed.
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-27 — an address is looked at again right before the mail goes (task-460)
+
+Prompted by a review finding, reproduced by tests. The user approved the fix on 2026-12-27.
+
+**Before**
+
+- **An address that changed while a portion ran was used unchecked and unclaimed.** The check and the claim happen when the portion begins. Addresses were read again per group of 100, but not compared.
+- **One inbox could get two mails,** one of them meant for someone else. A browser that had changed hands or been turned off still got the earlier person's notification.
+
+**Now**
+
+- **Right before a call to the provider, the addresses of its people are read again.** Who is unchanged and active is handed over.
+- **Anyone else stays unmailed for the moment,** and the rest of the call goes. Once the portion's other people are done, it is given back and taken anew, as with the highest speed. The whole check, consent included, and the claim then run again with the current addresses.
+- **"Changed" means the address itself:** the email, or the push endpoint or token. Renewed keys of the same browser are not a change, and the current keys are used ([[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]]).
+- **A change counts at once,** no longer only from the next group of 100.
+
+**What the new check leads to**
+
+- **A corrected address** gets the mail.
+- **An address someone else holds in this send** is excluded as a duplicate.
+- **No address left** is excluded with the addressability reason.
+- **Where one person has several addresses,** the remaining ones are still used. A reason is recorded only when the person gets nothing at all. A single device dropped before the hand-over is not recorded, just as one turned off before the send is not.
+
+**What it costs**
+
+- **One small query per call.** Measured on a send of 10,000 people: no difference beyond the variation between runs.
+- **A person set aside is prepared twice,** so their slot picks are resolved twice.
+
+**Left open**
+
+- **A change while the provider is answering, or while a refused batch goes out one by one.** The addresses are read once, before the first call.
+- **A change while a call waits after "too fast".** Task-461 covers that wait.
+- **Someone already excluded as the second holder of an address stays excluded in this run,** even if the first holder moves away from it before being mailed.
+
+The code is `_addresses_now` and `_hand_over_now` in `backend/app/delivery/service.py`; the tests are in `backend/tests/test_send_address_changes.py`.
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

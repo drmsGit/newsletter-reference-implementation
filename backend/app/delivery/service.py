@@ -22,7 +22,14 @@ from app.delivery.providers.factory import get_provider, providers_for_channel
 from app import group_lookups
 from app.modules.registry import begin_group
 from app.recipients.db_models import AddressabilityDB, RecipientDB
-from app.recipients.consent import DEFAULT_CHANNEL, FAN_OUT_CHANNELS, MARKETING, ConsentDenied
+from app.recipients.consent import (
+    DEFAULT_CHANNEL,
+    FAN_OUT_CHANNELS,
+    MARKETING,
+    ConsentDenied,
+    address_key_for,
+    address_value,
+)
 from app.snapshots.db_models import SnapshotDB
 
 logger = logging.getLogger(__name__)
@@ -1278,7 +1285,7 @@ def sendable(db: Session, send_instance: SendInstanceDB):
 SEND_GROUP = 100
 
 
-def _in_groups(db: Session, executions: list, shared: dict, mails, targets: dict):
+def _in_groups(db: Session, executions: list, shared: dict, mails):
     """The executions one by one, each read fresh, in groups (task-127.1).
 
     **At the start of a group everything is forgotten:** loaded records, slot
@@ -1289,9 +1296,6 @@ def _in_groups(db: Session, executions: list, shared: dict, mails, targets: dict
     **Each person's own execution is read again right before their turn.** It
     is what keeps a second run of the same send, after a release of one that
     was slow and not dead (ADR-192), from mailing them twice."""
-    # Noted before anything is forgotten: asking a forgotten record for its id
-    # reads it again, one by one.
-    address_ids = [[t.id for t in targets.get(e.recipient_id, ())] for e in executions]
     for position, execution in enumerate(executions):
         if position % SEND_GROUP == 0:
             db.expire_all()
@@ -1299,9 +1303,6 @@ def _in_groups(db: Session, executions: list, shared: dict, mails, targets: dict
             begin_group()
             mails.begin_group()
             group_lookups.begin_group(db)
-            # The group's addresses in one query, not one by one (task-127.9).
-            group = [i for ids in address_ids[position:position + SEND_GROUP] for i in ids]
-            db.query(AddressabilityDB).filter(AddressabilityDB.id.in_(group)).all()
         db.refresh(execution)
         yield execution
 
@@ -1401,6 +1402,10 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         # point 3): an APNs token is not a Web Push subscription.
         platforms=provider.push_platforms or None,
     )
+    # As they were checked. A row can change before its person's turn, so it is
+    # compared with this right before the mail goes (task-460).
+    key = address_key_for(send_channel)
+    checked = {person: [(row.id, address_value(row, key)) for row in rows] for person, rows in gate.targets.items()}
     _claim_addresses(db, send_instance_id, executions, gate, send_channel)
 
     if gate.exclusions:
@@ -1426,7 +1431,8 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
     fan_out = send_channel in FAN_OUT_CHANNELS
     size = 1 if fan_out else handover.batch_size(provider)
     prepared: list[_Prepared] = []
-    for execution in _in_groups(db, executions, shared_rankings, mails, gate.targets):
+    set_aside = 0
+    for execution in _in_groups(db, executions, shared_rankings, mails):
         if stopping is not None and stopping():
             raise Stopping
 
@@ -1564,28 +1570,27 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         if artifact.body is not None and not artifact.envelope.get("subject"):
             artifact.envelope["subject"] = subject
 
-        # Already resolved by stage 1 of the gate, which had to look it up
-        # to decide addressability at all. Resolving it again here would
-        # reintroduce the per-recipient query the stack exists to avoid,
-        # and would let the address that was *checked* differ from the
-        # address that is *used*. One row on a pick-one channel, every live
-        # one on a fan-out channel (ADR-205 point 4).
-        targets = gate.targets[execution.recipient_id]
+        # The addresses stage 1 of the gate found. One on a pick-one channel,
+        # every live one on a fan-out channel (ADR-205 point 4).
         prepared.append(_Prepared(
             execution=execution, execution_id=execution.id,
             send_instance_id=execution.send_instance_id, recipient_id=execution.recipient_id,
-            unsubscribe_token=execution.unsubscribe_token, targets=targets,
-            addresses=[(target.id, target.value) for target in targets],
+            unsubscribe_token=execution.unsubscribe_token,
+            addresses=checked[execution.recipient_id],
             artifact=artifact, picks=picks, unsubscribe=unsubscribe,
             # Stable across retries and practically unique across deployments
             # sharing one provider account (task-327).
             key=f"delivery-execution-{execution.id}-{execution.created_at:%Y%m%dT%H%M%S%f}",
         ))
         if len(prepared) >= size:
-            _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, began)
+            set_aside += _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, began, key)
             prepared = []
     if prepared:
-        _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, began)
+        set_aside += _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping, began, key)
+    if set_aside:
+        # Checked and reserved anew, with the addresses they have now.
+        logger.info("send %s: %d person(s) checked again, their address changed", send_instance_id, set_aside)
+        raise TurnOver
 
 
 @dataclass
@@ -1598,8 +1603,7 @@ class _Prepared:
     send_instance_id: int
     recipient_id: int
     unsubscribe_token: str | None
-    targets: list
-    addresses: list[tuple[int, dict]]
+    addresses: list[tuple[int, str]]    # row id, and what it held when it was checked
     artifact: object
     picks: list
     unsubscribe: dict | None
@@ -1611,7 +1615,8 @@ class SendStopped(Exception):
 
 
 class TurnOver(Exception):
-    """This worker had the portion for long enough: the rest of it is taken anew."""
+    """What is left of the portion is taken anew, with a new check: this worker
+    had it for long enough, or somebody's address changed."""
 
 
 def _stop_asked(db: Session, send_instance_id: int) -> bool:
@@ -1619,10 +1624,11 @@ def _stop_asked(db: Session, send_instance_id: int) -> bool:
 
 
 def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping,
-                     began: float) -> None:
+                     began: float, key: str) -> int:
     """Hand these people over: in one call, or in several when the company's
     highest speed is a low one (task-127.6). `began`: when their consent was
-    checked. After a minute at a set speed it is checked again before more go."""
+    checked. After a minute at a set speed it is checked again before more go.
+    Returns how many were left for a new check, because their address changed."""
     from app.delivery import pace
     from app.settings.service import get_send_speed
 
@@ -1633,6 +1639,7 @@ def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot,
         db.commit()
         return asked
 
+    set_aside = 0
     while prepared:
         speed = get_send_speed(db)
         size = min(len(prepared), pace.step(speed)) if speed else len(prepared)
@@ -1644,14 +1651,30 @@ def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot,
         if ended == pace.OTHER_SPEED:
             continue
         now, prepared = prepared[:size], prepared[size:]
-        _hand_over_now(db, provider, now, snapshot, fan_out, stopping)
+        set_aside += _hand_over_now(db, provider, now, snapshot, fan_out, stopping, key)
         # After a call, never before the first: every turn mails somebody.
         if speed and time.monotonic() - began > pace.LONGEST_TURN:
             raise TurnOver
+    return set_aside
 
 
-def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping) -> None:
-    """One call to the provider for these people, and what came of it for each."""
+def _addresses_now(db: Session, prepared: list[_Prepared], key: str) -> dict[int, list[AddressabilityDB]]:
+    """Each person's address rows as they are now, by execution; without the
+    people for whom one is gone, turned off or another one than was checked. A
+    renewed key for the same browser is no other address."""
+    ids = [address_id for p in prepared for address_id, _ in p.addresses]
+    rows = {row.id: row for row in db.query(AddressabilityDB).populate_existing().filter(AddressabilityDB.id.in_(ids))}
+    return {
+        p.execution_id: [rows[address_id] for address_id, _ in p.addresses] for p in prepared
+        if all((row := rows.get(address_id)) is not None and row.status == "active" and address_value(row, key) == checked
+               for address_id, checked in p.addresses)
+    }
+
+
+def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping,
+                   key: str) -> int:
+    """One call to the provider for these people, and what came of it for each.
+    Returns how many were left out because their address changed."""
     from app.delivery import handover
     from app.delivery.providers.base import BatchMail
 
@@ -1675,6 +1698,11 @@ def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, f
         DeliveryExecutionDB.id.in_([p.execution_id for p in prepared]), DeliveryExecutionDB.status == "created",
     ).with_for_update()}
     prepared = [p for p in prepared if p.execution_id in open_ids]
+    # The last look before they go: a changed address was neither checked nor
+    # reserved, and may be somebody else's by now (task-460).
+    rows = _addresses_now(db, prepared, key)
+    set_aside = len(prepared) - len(rows)
+    prepared = [p for p in prepared if p.execution_id in rows]
     for p in prepared:
         p.execution.status = "sending"
         # Saved before the mail carrying the link can leave. Written again: the
@@ -1682,41 +1710,42 @@ def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, f
         p.execution.unsubscribe_token = p.unsubscribe_token
     db.commit()
     if not prepared:
-        return
+        return set_aside
 
     if fan_out:
         # Each address is its own delivery, so each gets its own key (ADR-205
         # point 4), and one person's are not split by a stop.
         [p] = prepared
         mails = []
-        for address_id, value in p.addresses:
+        for row in rows[p.execution_id]:
             artifact = copy(p.artifact)
-            artifact.idempotency_key = f"{p.key}-address-{address_id}"
-            mails.append(BatchMail(address=value, artifact=artifact))
+            artifact.idempotency_key = f"{p.key}-address-{row.id}"
+            mails.append(BatchMail(address=row.value, artifact=artifact))
         answers = [handover.one_by_one(provider, mails, None)]
     else:
         mails = []
         for p in prepared:
             p.artifact.idempotency_key = p.key
-            mails.append(BatchMail(address=p.addresses[0][1], artifact=p.artifact))
+            mails.append(BatchMail(address=rows[p.execution_id][0].value, artifact=p.artifact))
         answers = [[result] for result in handover.hand_over(provider, mails, stopping, halted)]
 
     for p, results in zip(prepared, answers):
         if results[0] is None:
             p.execution.status = "created"      # not handed over: the next worker does it
         else:
-            _record_outcome(p, results, snapshot, fan_out)
+            _record_outcome(p, rows[p.execution_id], results, snapshot, fan_out)
     # One commit for the batch: its outcomes are known together.
     db.commit()
     if any(results[0] is None for results in answers):
         raise Stopping if stopping is not None and stopping() else SendStopped
+    return set_aside
 
 
-def _record_outcome(p: _Prepared, results: list[SendResult], snapshot, fan_out: bool) -> None:
+def _record_outcome(p: _Prepared, rows: list[AddressabilityDB], results: list[SendResult], snapshot, fan_out: bool) -> None:
     from app.rendering.frame import artifact_hash
 
     execution = p.execution
-    for target, (address_id, _), sent in zip(p.targets, p.addresses, results):
+    for target, (address_id, _), sent in zip(rows, p.addresses, results):
         logger.info(
             "send result: execution_id=%s recipient_id=%s address_id=%s success=%s provider_message_id=%s message=%s",
             p.execution_id, p.recipient_id, address_id, sent.success, sent.provider_message_id, sent.message,
