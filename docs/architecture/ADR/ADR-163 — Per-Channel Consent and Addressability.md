@@ -8,7 +8,7 @@ topic:
   - privacy
   - data-model
 created: 2026-09-01
-modified: 2026-12-26
+modified: 2026-12-27
 source:
   - "Omni-Channel design interview (interview-prep, closed 2026-09-01), Cluster 4 / Q16–Q20"
 depends_on:
@@ -318,6 +318,29 @@ Approved by the user on 2026-12-27. This builds point 2 of the 2026-12-25 addend
 **3. A route of the platform's own must never store one of these four names.** Its events would count as the CRM's word, and the difference would not be listed. The platform's own names today are `provider`, `unsubscribe` and `web_push`. `double_opt_in` is planned ([[ADR-203 — Double Opt-In Is a Server-to-Server Signup, a Guest Entry and a Self-Confirming Page]]).
 
 **4. The database finds and pages the list, newest first** ([[ADR-185 — Lists That Grow With Data Are Paged in One Envelope]]). Before, every consent event of the brand was loaded. Measured on a developer's Mac with one million invented people and 20,000 differences, a page takes 0.2 to 0.3 seconds. Before, it took 12 seconds and about 3 GB of memory.
+
+Nothing in the Decision section changes.
+
+## Addendum 2026-12-27 (fourth) — the entry written last is the newest (task-457)
+
+Approved by the user on 2026-12-27. The code is `one_at_a_time` and `record_consent` in `backend/app/recipients/consent.py`, and the default of `consent_events.created_at`.
+
+**1. An event carries the time it was written, not the time its transaction began** (`clock_timestamp()` instead of `now()`). Point 1 of the Decision says the latest wins. With the old time, an unsubscribe or a bounce whose request began before a CRM sync, but was written after it, counted as older. The person kept getting mail, and the drift list missed it. A Codex test for the drift list found this; it reached the sends too.
+
+**2. Entries for one person are written one after the other.** Writing one holds the person's row until the transaction ends. Code that reads consent before deciding what to write takes the same hold first:
+
+- **The push sign-up.** Its yes must not overrule a refusal saved after it looked ([[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]], addendum 2026-12-26).
+- **The unsubscribe link.** It writes nothing for someone already opted out, so it must see a yes being saved at that moment.
+- **The contact sync** (`POST /recipients`). It writes only a change, so it has the same gap.
+- **A bounce or complaint.** Two reports at once write one entry.
+
+New code that reads before it writes must do the same.
+
+**3. Sends do not wait for it.** The hold (`FOR NO KEY UPDATE`) does not block the reference a delivery row takes to the person.
+
+**4. Existing events keep the time they have.** Nothing recorded proves another. Migration `migrate_0059_consent_written_time.sql` changes the default only.
+
+**What this does not change:** a CRM yes that is really written after an opt-out still wins, as before.
 
 Nothing in the Decision section changes.
 

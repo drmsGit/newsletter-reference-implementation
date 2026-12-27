@@ -152,9 +152,7 @@ def test_a_browser_that_changes_hands_moves_to_the_new_person(db):
 # 2026-12-26): the time the visitor said yes, later than the last opt-out ---
 
 def _refuse(db, person, brand_id=None):
-    """An opt-out, and the moment the database gave it. That is when the
-    transaction began, so one the test left open is ended first."""
-    db.commit()
+    """An opt-out, and the moment the database gave it."""
     event = record_consent(db, person.id, "opted_out", brand_id or ensure_default_brand(db).id,
                            source="test", channel="push", purpose="marketing")
     db.refresh(event)

@@ -87,7 +87,10 @@ class ConsentEventDB(Base):
     delivery_execution_id = Column(
         Integer, ForeignKey("delivery_executions.id", ondelete="SET NULL"), nullable=True
     )
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    # When the row was WRITTEN. `now()` is when its transaction began, and an
+    # opt-out whose request began before a CRM sync then looked older than the
+    # yes it came after (ADR-163 addendum 2026-12-27, task-457).
+    created_at = Column(DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False)
 
     __table_args__ = (
         # The read is always "latest row for this cell", so the index has to

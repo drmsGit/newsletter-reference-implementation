@@ -16,6 +16,7 @@ from app.recipients.consent import (
     consent_grid_many,
     latest_consent_status,
     latest_consent_statuses,
+    one_at_a_time,
     record_consent,
     resolve_emails,
 )
@@ -78,6 +79,7 @@ def suppress_recipient(
     # and transactional mail would keep going to someone who complained.
     from app.recipients.consent import PROVIDER_SOURCE
 
+    one_at_a_time(db, recipient_id)  # before the check, so two reports write one entry
     latest_from_provider = (
         db.query(ConsentEventDB.status)
         .filter(ConsentEventDB.recipient_id == recipient_id, ConsentEventDB.brand_id == brand_id,
@@ -346,6 +348,8 @@ def create_recipient(
     # Compared AND written on the same channel. Comparing against email while
     # writing email was self-consistent and wrong; comparing against one
     # channel and writing another would be worse, so both take `channel`.
+    if consent_status is not None:
+        one_at_a_time(db, recipient.id)  # before the check: it must see one being saved right now
     if consent_status is not None and consent_status != latest_consent_status(
             db, recipient.id, brand_id, channel=channel, purpose=MARKETING):
         record_consent(

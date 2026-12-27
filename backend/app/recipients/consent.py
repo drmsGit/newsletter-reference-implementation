@@ -83,6 +83,13 @@ class ConsentDenied(ValueError):
         )
 
 
+def one_at_a_time(db: Session, recipient_id: int) -> None:
+    """Hold this person's consent until the transaction ends: whoever writes or
+    decides next waits, and then sees what was saved (ADR-163 addendum
+    2026-12-27). Sends don't take this lock and don't wait for it."""
+    db.query(RecipientDB.id).filter(RecipientDB.id == recipient_id).with_for_update(key_share=True).all()
+
+
 def record_consent(
     db: Session,
     recipient_id: int,
@@ -111,9 +118,13 @@ def record_consent(
     `reason` is a code from the fixed list and belongs to an opt-out only.
     Anything else is a mistake in our own code: what comes from outside goes
     through `reasons.reason_from_outside` first, which never refuses.
+
+    Entries for one person are written one after the other, so the newest is
+    the one saved last.
     """
     if reason is not None and (reason not in OPT_OUT_REASONS or status != "opted_out"):
         raise ValueError("a consent reason is a code from the fixed list, on an opt-out")
+    one_at_a_time(db, recipient_id)
     event = ConsentEventDB(
         recipient_id=recipient_id,
         brand_id=brand_id,

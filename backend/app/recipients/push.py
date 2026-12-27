@@ -44,7 +44,9 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.recipients.consent import CONSENTING_STATUS, latest_consent_event, latest_consent_status, record_consent
+from app.recipients.consent import (
+    CONSENTING_STATUS, latest_consent_event, latest_consent_status, one_at_a_time, record_consent,
+)
 from app.recipients.db_models import AddressabilityDB, RecipientDB
 
 CHANNEL = "push"
@@ -201,6 +203,8 @@ def subscribe(
                 row.status = "invalid"
         mine.status = "active"
 
+    # Before looking for a refusal: one saved after the look must come later.
+    one_at_a_time(db, person.id)
     status = latest_consent_status(db, person.id, brand_id, channel=CHANNEL, purpose=PURPOSE)
     record = status != CONSENTING_STATUS and _is_fresh_opt_in(db, person.id, brand_id, accepted_at)
     if record:

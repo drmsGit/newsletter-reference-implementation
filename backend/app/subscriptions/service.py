@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.group_lookups import remembered
 from app.auth.db_models import BrandDB
 from app.delivery.db_models import DeliveryExecutionDB, SendInstanceDB
-from app.recipients.consent import MARKETING, latest_consent_status, record_consent
+from app.recipients.consent import MARKETING, latest_consent_status, one_at_a_time, record_consent
 
 #: Where recipients reach the unsubscribe page. In development the API serves
 #: it itself; a deployment sets its public address.
@@ -85,6 +85,7 @@ def _opt_out(db: Session, recipient_id: int, brand_id: int, channel: str, execut
     """One cell, written only if it is not opted out already, so a repeated
     click or one-click POST adds nothing. It records the delivery the link
     came from, so the send can count it (ADR-196 point 6)."""
+    one_at_a_time(db, recipient_id)  # before the check: it must see a yes being saved right now
     if latest_consent_status(db, recipient_id, brand_id, channel=channel, purpose=MARKETING) == OPTED_OUT:
         return False
     record_consent(db, recipient_id, OPTED_OUT, brand_id, source=SOURCE, channel=channel,
