@@ -40,11 +40,13 @@ def own_set(db: Session, slot_id: int, recipient_id: int | None) -> list[Decisio
     return set_of(db, row) if row is not None else []
 
 
-def latest_pick_set(db: Session, slot_id: int, recipient_id: int | None) -> list[DecisionResolutionDB]:
+def latest_pick_set(db: Session, slot_id: int, recipient_id: int | None,
+                    everyone: list[DecisionResolutionDB] | None = None) -> list[DecisionResolutionDB]:
     """What the slot shows this recipient: their own latest set, else the
-    slot's global one. Empty when nothing was ever resolved."""
+    slot's global one. Empty when nothing was ever resolved. `everyone`: the
+    global one, when the caller decided with it and must show the same."""
     if recipient_id is not None:
         found = own_set(db, slot_id, recipient_id)
         if found:
             return found
-    return own_set(db, slot_id, None)
+    return own_set(db, slot_id, None) if everyone is None else everyone

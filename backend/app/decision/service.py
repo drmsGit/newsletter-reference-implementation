@@ -32,7 +32,8 @@ def execute_decision_slot(
 
     `shared`: a caller working through many recipients passes one dict, and a
     slot whose answer does not depend on the person is ranked once for all of
-    them (task-234). The caller decides how long it may live: a send empties
+    them (task-234). It then holds that slot's picks under the slot's id, which
+    is what to show (`latest_pick_set(everyone=…)`). The caller decides how long it may live: a send empties
     it for every group, so content withdrawn meanwhile drops out.
     """
     # **Optional here and required by the route**, the same split rendering
@@ -91,12 +92,16 @@ def execute_decision_slot(
     if shared is None:
         shared = {}
     if slot.id not in shared:
-        results = strategy.rank(db, slot, None, limit=limit)
-        shared[slot.id] = results, _store(db, slot, None, results)
-    results, head = shared[slot.id]
+        # As stored, not as ranked: another session may store its own ranking
+        # in the same rows. What is checked below is what the caller shows
+        # (task-463).
+        stored = _store(db, slot, None, strategy.rank(db, slot, None, limit=limit))
+        shared[slot.id] = own_set(db, slot.id, None) if stored else []
+    everyone = shared[slot.id]
+    head = to_decision_resolution(everyone[0]) if everyone else None
     if recipient_id is None:
         return head
-    if exclude & {r.content_record_id for r in results}:
+    if exclude & {r.content_record_id for r in everyone}:
         without = slot.id, exclude
         if without not in shared:
             shared[without] = strategy.rank(db, slot, None, limit=limit, exclude=exclude)

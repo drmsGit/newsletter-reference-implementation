@@ -1494,7 +1494,8 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
                                          exclude=frozenset(shown), shared=shared_rankings) is None:
                     empty_slots.add(slot.id)
                 else:
-                    resolved[slot.id] = latest_pick_set(db, slot.id, execution.recipient_id)
+                    resolved[slot.id] = latest_pick_set(
+                        db, slot.id, execution.recipient_id, everyone=shared_rankings.get(slot.id))
                     shown.update(r.content_record_id for r in resolved[slot.id])
             except ConsentDenied:
                 # Unreachable in practice — the stack above already excluded
