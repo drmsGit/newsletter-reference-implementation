@@ -267,7 +267,8 @@ def clean_personal_fields(personal: dict | None) -> tuple[dict, list[str]]:
                 value = value.lower()
                 usable = value in GENDERS
             else:
-                usable = len(value) <= MAX_NAME_LENGTH
+                # PostgreSQL cannot store a NUL character in a text.
+                usable = len(value) <= MAX_NAME_LENGTH and "\x00" not in value
         if not usable:
             ignored.append(name)
         cleaned[name] = value if usable else None
