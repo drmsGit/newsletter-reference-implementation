@@ -3,8 +3,8 @@ id: TASK-443
 title: A CRM can put people into an audience by its own contact ids
 status: To Do
 assignee: []
-created_date: '2026-12-26 09:24'
-updated_date: '2026-12-26 09:27'
+created_date: '2026-12-26T09:24:00Z'
+updated_date: '2026-12-27T18:28:37Z'
 labels:
   - backend
   - nice-2027
@@ -29,4 +29,11 @@ Decided with the user on 2026-12-26 (task-119, point 3 of the list of what the p
 <!-- AC:BEGIN -->
 - [ ] #1 A caller holding only audiences.pin can add people to an audience and remove them by the CRM's contact id
 - [ ] #2 Ids the platform does not know are reported back, and the known ones are still applied
+- [ ] #3 Ids are matched whole and exactly and never read as an email address, also when an id contains @, a space or a comma
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-27, added with the user from Codex doc-53: _resolve_paste (backend/app/audience/service.py) takes every entry with @ for an email address, and parse_paste splits at spaces, commas and semicolons. A CRM that uses email addresses as ids could reach the wrong person. This rules out documenting the paste call for this purpose.
+<!-- SECTION:NOTES:END -->

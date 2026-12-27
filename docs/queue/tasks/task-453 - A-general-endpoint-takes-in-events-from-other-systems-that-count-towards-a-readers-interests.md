@@ -5,8 +5,8 @@ title: >-
   reader's interests
 status: To Do
 assignee: []
-created_date: '2026-12-27 12:31'
-updated_date: '2026-12-27 12:33'
+created_date: '2026-12-27T12:31:00Z'
+updated_date: '2026-12-27T18:28:37Z'
 labels:
   - needs-adr
   - backend
@@ -49,10 +49,13 @@ ordinal: 223425
 - [ ] #1 An ADR or a dated addendum answers each point under "What has to be decided"
 - [ ] #2 The decision shows with a worked example how an installation adds an event type of its own without changing the core
 - [ ] #3 The decision states what a repeated and a late event do to the score
+- [ ] #4 The decision states how a repeated event is recognised after the clean-up has removed the stored one, so that the score does not rise again
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 For the design: ADR-164 point 7 already describes a related path, conversions sent in by the company's own system, as an extension point that still needs a documented event contract. The design should say whether this endpoint is that path (task-84).
+
+2026-12-27, added with the user from Codex doc-62: if a repeat is recognised only by the stored event, it counts again once the clean-up (task-438) has removed that event while its points still fade. A simple answer is to refuse events older than the period in which repeats can be recognised.
 <!-- SECTION:NOTES:END -->

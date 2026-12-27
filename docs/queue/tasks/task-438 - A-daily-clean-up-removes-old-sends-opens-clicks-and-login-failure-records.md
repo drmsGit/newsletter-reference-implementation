@@ -1,10 +1,10 @@
 ---
 id: TASK-438
-title: 'A daily clean-up removes old sends, opens, clicks and login-failure records'
+title: A daily clean-up removes old sends, opens, clicks and login-failure records
 status: To Do
 assignee: []
 created_date: '2026-12-25T16:39:37Z'
-updated_date: '2026-12-26 21:58'
+updated_date: '2026-12-27T18:28:36Z'
 labels:
   - backend
 milestone: m-2
@@ -34,6 +34,7 @@ Watch the unsubscribe links: a token is resolved through its delivery execution,
 - [ ] #7 The unsubscribe record holds only token, person, brand and channel, lasts as long as the person, and an installation can shorten it
 - [ ] #8 An event is removed with its send even when it is recent, and the interest it produced stays
 - [ ] #9 A setting that keeps events longer than their sends is refused with the reason
+- [ ] #10 Saved campaign totals are right when events have a shorter period than their send, also over several clean-ups
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -50,4 +51,6 @@ Also affected by removing the event with its send: the content record's usage li
 2026-12-26 (from task-127.2): delivery_executions.address_key holds an unsalted SHA-256 of the address a send went to, so that two people sharing one address get one mail. It is personal data on a row ADR-154 describes as holding internal ids only. It is needed until the send can no longer be retried. Cover it here: clear it when history is kept without the person, and with old sends.
 
 2026-12-26 (from task-127.10): send_notices rows belong to a send and are deleted with it (cascade). They hold internal account ids of who was told, no recipient data.
+
+2026-12-27, added with the user from Codex doc-51: a company that keeps clicks for 12 months and sends for 24 loses the clicks before the totals are saved, and adding up clickers from several clean-ups would count one person twice. One way is to save a send's totals before its first event is removed; clicks that arrive after that then need a rule. doc-48 covered the opposite order.
 <!-- SECTION:NOTES:END -->
