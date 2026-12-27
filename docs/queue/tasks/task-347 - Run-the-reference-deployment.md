@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-10T20:54:00Z'
-updated_date: '2026-12-24 10:12'
+updated_date: '2026-12-27 14:49'
 labels:
   - docs
   - backend
@@ -64,4 +64,6 @@ Priority set to P1 on unparking: the CLI cannot clear a priority, and Parked had
 2026-12-13: subtasks 347.1 to 347.6 are done; the install is built and tried on a laptop. What is left needs a server.
 
 2026-12-24, decided with the user: details that belong only to the user's own installation live in a separate private repository. That now holds the server order, DNS, the uptime monitor, the first real backup, and unedited copies of this task and task-412, task-418 and task-429. This task stays for the reference: once the example has run on a server, fill the page's 'Not covered yet' gaps and change its status line. Two passages in the notes above were shortened for the same reason.
+
+2026-12-27: found before the server was ordered: on Linux the app, its workers and the scheduler could not read their secret files (600, owned by the administrator; they run as other accounts). new-secrets.sh now makes those five readable inside the closed folder, and the start script says what to do if one is not. Tried on a Linux file system with each container's own account. docs/reference-deployment.md has a new part, Secure the server first: key-only sign-in, the provider's firewall (port 80 open for certificates), automatic updates, and what to leave out while testing. Written, not tried on a server.
 <!-- SECTION:NOTES:END -->
