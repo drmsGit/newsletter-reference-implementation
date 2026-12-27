@@ -8,14 +8,14 @@ import {
   TextArea,
   TextField,
 } from 'react-aria-components'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 
 import { useApproval, useDecide, type PendingActionDetail } from '../api/resources'
 import { HttpError } from '../api/session'
 import Fact from '../components/Fact'
 import ScreenState from '../components/ScreenState'
 import StatusChip from '../components/StatusChip'
-import { deadline } from './Approvals'
+import { deadline, subjectLink } from './Approvals'
 import { formatDate } from './Campaigns'
 
 /**
@@ -88,6 +88,17 @@ export default function ApprovalDetail() {
               {approval.data.decision_reason && <Fact label="Reason given">{approval.data.decision_reason}</Fact>}
               {approval.data.execution_error && (
                 <Fact label="Why it did not run">{approval.data.execution_error}</Fact>
+              )}
+              {/* A send that was approved is accepted, not sent: where it stands
+                  is on its own page (ADR-213 point 1). */}
+              {approval.data.outcome && (
+                <Fact label="What became of it">
+                  {subjectLink(approval.data) ? (
+                    <Link to={subjectLink(approval.data)!}>{approval.data.outcome}</Link>
+                  ) : (
+                    approval.data.outcome
+                  )}
+                </Fact>
               )}
               {/*
                 `rows` is the server's own description of what this request

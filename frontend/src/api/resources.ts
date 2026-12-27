@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { PAGE_SIZE } from '../components/Pager'
+import { isUnderWay } from '../components/sendStatus'
 import { api } from './client'
 import { HttpError } from './session'
 import type { components } from './schema'
@@ -206,12 +207,12 @@ export function useApproval(id: number) {
   })
 }
 
-/** One ADR-185 page of sends, newest first. */
 /** A send under way changes by itself (ADR-213), so its screens look again. */
 function whileUnderWay(sends: ({ status: string } | undefined)[]): number | false {
-  return sends.some((s) => ['queued', 'sending', 'stopping'].includes(s?.status ?? '')) ? 3000 : false
+  return sends.some((s) => isUnderWay(s?.status)) ? 3000 : false
 }
 
+/** One ADR-185 page of sends, newest first. */
 export function useDeliveries(offset = 0) {
   return useQuery({
     queryKey: [...keys.deliveries, 'page', offset],
@@ -479,9 +480,10 @@ export const SAMPLE_SIZE = 20
  * (identifier or address), with how many match in all. A sample and a search,
  * not a paged list -- decided with the user 2026-10-03.
  */
-export function useDeliveryExecutions(id: number, q = '') {
+export function useDeliveryExecutions(id: number, q = '', sendStatus = '') {
   return useQuery({
-    queryKey: [...keys.deliveryExecutions(id), 'search', q],
+    queryKey: [...keys.deliveryExecutions(id), 'search', q, sendStatus],
+    placeholderData: (before, query) => (query?.queryKey.at(-2) === q ? before : undefined),
     queryFn: () =>
       read(
         api.GET('/delivery/send-instances/{send_instance_id}/executions', {

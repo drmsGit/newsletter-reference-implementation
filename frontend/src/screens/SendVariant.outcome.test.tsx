@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router'
 
@@ -15,14 +15,14 @@ afterEach(() => vi.unstubAllGlobals())
 // reopened page are added. The rule is unchanged: never "Sent" unless sent.
 const SAYS: Record<string, string> = {
   // What starting a send answers since ADR-213: not an outcome yet.
-  queued: 'Accepted. The send goes out now; open the delivery to see how far it is.',
+  queued: 'Accepted. It waits for its turn and then goes out.',
   sent: 'Sent.',
   partial_failed: 'Partly sent: some recipients failed.',
   failed: 'Not sent: the send failed.',
   no_recipients: 'Nothing sent: nobody was eligible.',
 }
 
-function serve(outcome: string, status = 'draft') {
+function serve(outcome: string, status = 'draft', send?: () => object) {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(input)
     const path = new URL(request.url).pathname
@@ -39,6 +39,7 @@ function serve(outcome: string, status = 'draft') {
         send_instance_id: 9, status, recipients: 3, cap: 200,
         provider: 'mock', provider_label: 'mock', reaches_real_inboxes: false,
       })
+    if (path === '/delivery/send-instances/9' && send) return jsonResponse(send())
     if (path === '/delivery/send-instances/9/send' && request.method === 'POST')
       return jsonResponse({ status: outcome })
     throw new Error(`Unexpected request: ${request.method} ${path}`)
@@ -77,4 +78,42 @@ it.each(Object.keys(SAYS))('says the same when the page is opened again after a 
   serve(outcome, outcome)
   open()
   expect(await screen.findByText(SAYS[outcome])).toHaveAttribute('role', 'status')
+})
+
+it('follows the send it started until it ends (task-127.5)', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const counted = { id: 9, name: 'Spring', failed_count: 0, excluded_count: 0, exclusions_by_stage: {} }
+    const stands = [
+      { ...counted, status: 'queued', sent_count: 0, left_count: 3 },
+      { ...counted, status: 'sending', sent_count: 1, left_count: 2 },
+      { ...counted, status: 'sent', sent_count: 3, left_count: null },
+    ]
+    let now = 0
+    serve('queued', 'draft', () => stands[now])
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Send to 3' }))
+    expect(await screen.findByText(SAYS.queued)).toBeInTheDocument()
+    now = 1
+    await vi.advanceTimersByTimeAsync(3100)
+    expect(await screen.findByText('It is going out now.')).toHaveAttribute('role', 'status')
+    expect(screen.getByRole('progressbar', { name: 'Progress' })).toHaveAttribute('aria-valuetext', '1 of 3 people')
+    expect(screen.getByRole('button', { name: 'Stop this send' })).toBeEnabled()
+    now = 2
+    await vi.advanceTimersByTimeAsync(3100)
+    await waitFor(() => expect(screen.getByText('Sent.')).toBeInTheDocument())
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop this send' })).not.toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('what was read before it was started does not take the answer back', async () => {
+  serve('queued', 'draft', () => ({ id: 9, name: 'Spring', status: 'draft', left_count: null }))
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Send to 3' }))
+  expect(await screen.findByText(SAYS.queued)).toBeInTheDocument()
+  await new Promise((done) => setTimeout(done, 50))
+  expect(screen.getByText(SAYS.queued)).toBeInTheDocument()
 })

@@ -42,13 +42,16 @@ class SendInstance(BaseModel):
     updated_at: datetime
     # Exposed 2026-10-01 for the deliveries screen (task-28) — the columns
     # existed and the response dropped them, task-208's pattern. The counts are
-    # derived from the executions once a send finishes, so they read 0 before
-    # it has run.
+    # stored once a send ends and read 0 before it has run; the list and the
+    # detail count a send that is under way as it stands (task-127.5).
     from_address: str | None = None
     audience_group_id: int | None = None
     sent_count: int = 0
     failed_count: int = 0
     excluded_count: int = 0
+    #: How many people a send that is under way has still to reach. Set by the
+    #: list and the detail only.
+    left_count: int | None = None
     #: ADR-192: a send still "sending" with no activity for 30 minutes — likely
     #: left by a process that died. Flagged, never released automatically; a
     #: person releases it (POST .../release). `last_activity_at` is the newest
@@ -86,7 +89,7 @@ class SendPlanRequest(BaseModel):
 
 class SendInstanceListed(SendInstance):
     """A send as the deliveries list shows it (task-50, B23): what it sent, and
-    live counts — the stored sent/failed/excluded read 0 until a send finishes."""
+    how many people and events it has."""
 
     campaign_id: int | None = None
     campaign_name: str | None = None
@@ -199,8 +202,9 @@ class ProcessDueResult(BaseModel):
 
     triggered: int
     send_instance_ids: list[int] = []
-    #: Due sends held for a person because they were above the calling
-    #: integration's unattended ceiling (task-341). Still scheduled.
+    #: Due sends that wait for a person's approval, still scheduled. One that is
+    #: over the calling integration's unattended ceiling for the first time is
+    #: not here but among the started: the worker counts and holds it.
     held_send_instance_ids: list[int] = []
 
 

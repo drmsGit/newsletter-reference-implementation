@@ -94,7 +94,7 @@ def test_it_reads_the_send_as_it_is_now(db, world, monkeypatch):
         db.execute(text("UPDATE send_instances SET status = 'partial_failed', sent_count = 1, failed_count = 1 "
                         "WHERE id = :s"), {"s": send.id})
         db.commit()
-        assert _history_row(db, row.id)["outcome"] == "Partial failed: 1 delivered, 1 failed, 0 excluded."
+        assert _history_row(db, row.id)["outcome"] == "Partly failed: 1 delivered, 1 failed, 0 excluded."
     finally:
         _cleanup(db, row, integration, approver)
 

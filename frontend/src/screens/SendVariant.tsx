@@ -7,6 +7,7 @@ import {
   useAudienceGroups,
   useAudiencePreview,
   useComposition,
+  useDelivery,
   useFireSend,
   useFramePreview,
   useOpenSends,
@@ -22,6 +23,8 @@ import DetailSection from '../components/DetailSection'
 import Fact from '../components/Fact'
 import RecipientPicker, { type PickedRecipient } from '../components/RecipientPicker'
 import ScreenState from '../components/ScreenState'
+import { SendProgress } from '../components/SendProgress'
+import { sendStatus } from '../components/sendStatus'
 import { formatDate } from './Campaigns'
 
 /**
@@ -415,14 +418,18 @@ function Reachable({ groupId, channel }: { groupId: number; channel: string }) {
 /**
  * What a send's status says, the same right after "Send" and on a page opened
  * later: "Sent" only when it was (task-323's contract, task-382). Starting a
- * send answers queued (`FireResult`, ADR-213); its outcomes are sent,
- * partial_failed, failed and no_recipients;
- * any other status is named as it is.
+ * send answers queued (`FireResult`, ADR-213); the rest is read from the send.
  */
 function outcome(status: string): string {
   switch (status) {
     case 'queued':
-      return 'Accepted. The send goes out now; open the delivery to see how far it is.'
+      return 'Accepted. It waits for its turn and then goes out.'
+    case 'sending':
+      return 'It is going out now.'
+    case 'stopping':
+      return 'Stopping: the emails being handed over right now still go out.'
+    case 'stopped':
+      return 'Stopped.'
     case 'sent':
       return 'Sent.'
     case 'partial_failed':
@@ -432,8 +439,23 @@ function outcome(status: string): string {
     case 'no_recipients':
       return 'Nothing sent: nobody was eligible.'
     default:
-      return `This send is ${status.replace('_', ' ')}.`
+      return `This send is ${sendStatus(status)}.`
   }
+}
+
+/** A send that was started, followed until it ends (task-127.5). */
+function Started({ sendId, answered }: { sendId: number; answered: string }) {
+  const { data: send } = useDelivery(sendId)
+  // Read before it was started, it would say "planned" for a moment.
+  const known = send && send.status !== 'draft' && send.status !== 'scheduled' ? send : undefined
+  const status = known?.status ?? answered
+  return (
+    <>
+      <p role="status">{outcome(status)}</p>
+      {known?.outcome_reason && <p>{known.outcome_reason}</p>}
+      <SendProgress id={sendId} send={known ?? { status }} />
+    </>
+  )
 }
 
 /** Step 4: the recipients as of now, and a button that says what it does. */
@@ -459,7 +481,7 @@ function SendStep({ sendId, campaignId, onAnother }: { sendId: number; campaignI
             if (done)
               return (
                 <>
-                  <p role="status">{outcome(done)}</p>
+                  <Started sendId={sendId} answered={done} />
                   {links}
                 </>
               )
@@ -495,7 +517,7 @@ function SendStep({ sendId, campaignId, onAnother }: { sendId: number; campaignI
                     onPress={() => fire.mutate()}
                     isDisabled={fire.isPending || n.recipients === 0}
                   >
-                    {fire.isPending ? 'Sending…' : label}
+                    {fire.isPending ? 'Starting…' : label}
                   </Button>
                   {links}
                 </div>

@@ -526,7 +526,9 @@ def process_due(request: Request, db: Session = Depends(get_db), brand_id: int =
     the worker processes (ADR-213), and the answer does not wait for them.
 
     **The seam ADR-142 assumes exists**: whatever scheduler a company uses
-    calls this on an interval.
+    calls this on an interval. It counts no audience, so it answers at once with
+    a million people due: a worker counts, and holds for a person what is over
+    the calling integration's unattended ceiling (task-127.5).
 
     `sends.execute` rather than `sends.plan`, because people receive mail
     because of this request. That is the line ADR-166 point 2 drew when it
@@ -541,15 +543,10 @@ def process_due(request: Request, db: Session = Depends(get_db), brand_id: int =
     `accept_send` takes a row lock and refuses an instance already `queued`,
     `sending` or `sent`, so two schedulers overlapping cannot double-send.
     """
-    # An integration's sweep has its unattended ceiling (task-341): each due
-    # send above it is held for a person, on its own, and the rest fire.
-    from app.approvals.actions.send_fire import hold_for_size
-
-    fired_by = _fired_by(request)
-    over: list[tuple[int, int]] = []
-    triggered = process_due_scheduled_sends(db, brand_id=brand_id, held=over, **fired_by)
-    held_ids = [hold_for_size(db, send_id, size, fired_by["ceiling"], fired_by["integration_id"], brand_id)
-                for send_id, size in over]
+    # An integration's sweep has its unattended ceiling (task-341): the worker
+    # holds each send above it for a person, on its own, and the rest go out.
+    held: list[int] = []
+    triggered = process_due_scheduled_sends(db, brand_id=brand_id, held=held, **_fired_by(request))
     # One entry per send it fired, naming whoever drove the scheduler (task-340).
     for fired_id in triggered:
         audit.record_from_request(
@@ -558,8 +555,8 @@ def process_due(request: Request, db: Session = Depends(get_db), brand_id: int =
         )
     return {
         "triggered": len(triggered),
-        "send_instance_ids": [getattr(s, "id", s) for s in triggered],
-        "held_send_instance_ids": [send_id for send_id in held_ids if send_id is not None],
+        "send_instance_ids": triggered,
+        "held_send_instance_ids": held,
     }
 
 

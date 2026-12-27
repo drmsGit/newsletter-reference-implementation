@@ -194,21 +194,8 @@ def test_the_count_is_the_audience_as_of_now(db, sends, default_brand):
 
 # --- the batch -----------------------------------------------------------------------
 
-def test_the_batch_holds_the_large_send_and_fires_the_small_one(db, sends, fired):
-    small, large = sends(1, scheduled=True), sends(3, scheduled=True)
-    with machine([VIEW, SENDS_EXECUTE]) as headers:
-        ints.set_unattended_ceiling(db, _integration_of(db, headers).id, 2)
-        response = api.post("/delivery/process-due", headers=headers)
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert small.id in body["send_instance_ids"] and large.id not in body["send_instance_ids"]
-    assert large.id in body["held_send_instance_ids"]
-    assert small.id in fired and large.id not in fired
-    [held] = _pending(db, large.id)
-    assert held.payload["held_for_size"] == {"recipients": 3, "ceiling": 2}
-    db.expire_all()
-    assert db.get(SendInstanceDB, large.id).status == "scheduled", "a held send stays scheduled"
-
+# That a scheduler's large send is held and the small one goes out is asked of the
+# worker, which counts: tests/test_send_progress.py (task-127.5).
 
 def test_a_person_running_the_batch_has_no_ceiling(db, sends, fired):
     from tests.test_api_guard import signed_in

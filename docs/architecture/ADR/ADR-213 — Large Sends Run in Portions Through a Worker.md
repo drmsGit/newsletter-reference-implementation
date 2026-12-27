@@ -339,6 +339,47 @@ Prompted by the build of point 8: a person can stop a send and continue it. The 
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-27 — progress and outcome as built (task-127.5)
+
+Prompted by the build of the rest of point 1: a send shows how far it is and how it ended, and everything that read the old answer now follows. The user approved the plan on 2026-12-27.
+
+**Progress**
+
+- **While a send is queued, sending or stopping, its people are counted as they stand,** in the list and on the detail: sent, failed, excluded, and `left_count` (created or in hand). "Uncertain" counts as failed, as it does at the end.
+- **Once it has ended, the stored numbers count.** Retention may later remove people's rows.
+- **The database counts, in one grouped query per page.** No row per person is read. Measured with a million people on a development Mac: 56 ms per look, 707 ms before.
+- **The screens ask every three seconds** while a send is under way.
+- **The exclusions by stage count excluded people only.** Before, an uncertain delivery was counted there too.
+
+**What the screens show**
+
+- **One wording for each status,** on the delivery list, the delivery page and the send screen (`frontend/src/components/sendStatus.ts`).
+- **The send screen follows the send it started,** with progress and Stop.
+- **An approved request shows what became of the send and links to it.** The approval itself is complete when the send is accepted, as point 1 says.
+
+**A scheduler's call (`process-due`)**
+
+- **It no longer counts the audience of each due send.** It only queues what is due. For the same audience of a million, counting took 8.8 s and the call now takes 47 ms.
+- **The worker compares the audience with the unattended ceiling** of the integration that started the send ([[ADR-166 — Inbound Machine Callers Are Authenticated Principals]]). It works out the audience before the first mail anyway. A send over the ceiling is held for a person.
+  - At a ceiling of 0 every send is held, even an empty one.
+  - A send without an audience group is checked too. Its size is the people planned, with those an earlier run failed to reach or excluded, because they are tried again. Before, the worker did not check this case, and a retry counted only people never attempted.
+- **The call's answer lists a send that is over the ceiling for the first time among the started ones.** It turns up in approvals, with the email, once a worker has counted.
+- **Later calls name it in `held_send_instance_ids`** and leave it alone while a request for it is open.
+- **The audit then has a `send.fired` entry for a send that was held** before anybody was mailed.
+- **A person running the call is not held,** as before.
+- **Not changed: an integration that starts one send through the fire route** still has its audience counted within that request. With a very large audience that answer takes seconds.
+
+**One provider answer**
+
+- **When Resend accepts a single mail but its answer names no id, the person is "uncertain",** not "sent", as already in a batch. Codex found this (commit 4835b438).
+
+**Not built**
+
+- **An estimate of the time left.** It needs the highest speed of task-127.6 to be reliable.
+- **Pushing updates to the screen.**
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

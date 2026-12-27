@@ -1519,7 +1519,9 @@ export interface paths {
          *     the worker processes (ADR-213), and the answer does not wait for them.
          *
          *     **The seam ADR-142 assumes exists**: whatever scheduler a company uses
-         *     calls this on an interval.
+         *     calls this on an interval. It counts no audience, so it answers at once with
+         *     a million people due: a worker counts, and holds for a person what is over
+         *     the calling integration's unattended ceiling (task-127.5).
          *
          *     `sends.execute` rather than `sends.plan`, because people receive mail
          *     because of this request. That is the line ADR-166 point 2 drew when it
@@ -7506,6 +7508,8 @@ export interface components {
              * @default 0
              */
             excluded_count: number;
+            /** Left Count */
+            left_count?: number | null;
             /**
              * Stranded
              * @default false
@@ -7590,6 +7594,8 @@ export interface components {
              * @default 0
              */
             excluded_count: number;
+            /** Left Count */
+            left_count?: number | null;
             /**
              * Stranded
              * @default false
@@ -7620,7 +7626,7 @@ export interface components {
         /**
          * SendInstanceListed
          * @description A send as the deliveries list shows it (task-50, B23): what it sent, and
-         *     live counts — the stored sent/failed/excluded read 0 until a send finishes.
+         *     how many people and events it has.
          */
         SendInstanceListed: {
             /** Id */
@@ -7664,6 +7670,8 @@ export interface components {
              * @default 0
              */
             excluded_count: number;
+            /** Left Count */
+            left_count?: number | null;
             /**
              * Stranded
              * @default false

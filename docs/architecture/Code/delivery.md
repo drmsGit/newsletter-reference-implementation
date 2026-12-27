@@ -46,8 +46,9 @@ stores the results.
 - `stop_send(db, send_instance_id, ...)` — a person stops a send that waits or runs: `stopping` while workers finish the batch in hand, then `stopped` (`queue.end_stop`).
 - `send_send_instance(db, send_instance_id)` — accept, and work the queue off in this process. For demo data and tests only.
 - `reconcile_executions_to_audience(db, send_instance)` — for **every** send: re-resolve the group just before firing and add/drop executions. No-op when the send has no audience group, which is why the send-time exclusion stack is still the only gate for those.
-- `process_due_scheduled_sends(db)` — fire every scheduled send whose time has arrived (the seam a scheduler drives); firing means queueing.
+- `process_due_scheduled_sends(db)` — fire every scheduled send whose time has arrived (the seam a scheduler drives); firing means queueing. It counts nobody: the worker compares the audience with an integration's ceiling (`queue.Worker._resolve`) and holds what is over it.
 - `create_send_instance(...)` / `create_delivery_execution(...)` — low-level record creation (used by the JSON API and legacy paths).
+- `list_send_instances(...)` / `send_instance_detail(...)` — sends as they stand now: while one is under way its counts are read from its people (`_as_it_stands`), afterwards from the stored outcome.
 - `list_send_instances_for_snapshot(...)` / `page_delivery_executions_for_send_instance(...)` — read history.
 - `get_provider(name, from_address)` (`providers/factory.py`) — resolve a provider name to an adapter instance.
 
@@ -116,6 +117,6 @@ stores the results.
 - **The `provider_message_id` shape or uniqueness** → [[providers]] inbound correlation matches on it; the unique+indexed constraint is load-bearing for webhook dedup. Breaking it silently mis-attributes engagement.
 - **The send loop's decision/render calls** → depends on [[decision]] `execute_decision_slot` and [[rendering]] `render_variant_html` signatures; a change there ripples into every send.
 - **`SendInstanceDB` / `DeliveryExecutionDB` columns** → there are **no migrations** in this project; new columns auto-create via `Base.metadata.create_all` on a fresh DB, but an **existing DB needs a manual `ALTER TABLE`** (this is how `audience_group_id`, `from_address`, `audience_resolution_mode`, `scheduled_at` were added). Grep `backend/scripts/*.sql` for seed/reset drift too.
-- **The status vocabulary** (`draft`/`scheduled`/`queued`/`sending`/`sent`/`failed`) → the UI delivery page and `process_due_scheduled_sends`'s `status == "scheduled"` filter both depend on these exact strings.
+- **The status vocabulary** (`draft`/`scheduled`/`queued`/`sending`/`stopping`/`stopped`/`sent`/`partial_failed`/`failed`/`no_recipients`) → the client's words for them (`frontend/src/components/sendStatus.ts`), the UI delivery page and `process_due_scheduled_sends`'s `status == "scheduled"` filter both depend on these exact strings.
 - **`audience_resolution_mode` semantics** → `"rerun"` re-resolves via [[audience]] at fire time; changing the reconcile rule changes who a scheduled send reaches.
 - **Adding a provider** → add a class implementing `DeliveryProvider` + one branch in `get_provider` and one entry in `AVAILABLE_DELIVERY_PROVIDERS` (`providers/factory.py`), the same shape as `ai/adapters/factory.py`; do **not** build a second full ESP integration (architecture + one worked example is the rule). See `docs/how-to-swap-send-provider.md`.

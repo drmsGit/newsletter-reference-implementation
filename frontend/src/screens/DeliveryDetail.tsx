@@ -1,14 +1,11 @@
 import { AlertTriangle } from 'lucide-react'
-import { useState } from 'react'
 import { Button } from 'react-aria-components'
 import { Link, useParams } from 'react-router'
 
 import {
-  useContinueDelivery,
   useDelivery,
   useDeliveryExecutions,
   useReleaseDelivery,
-  useStopDelivery,
   type DeliveryExecution,
 } from '../api/resources'
 import { HttpError } from '../api/session'
@@ -17,6 +14,8 @@ import DetailSection from '../components/DetailSection'
 import Fact from '../components/Fact'
 import { SearchBox, useSearch } from '../components/RecipientSearch'
 import ScreenState from '../components/ScreenState'
+import { SendProgress } from '../components/SendProgress'
+import { sendStatus } from '../components/sendStatus'
 import { formatDate } from './Campaigns'
 
 function executionColumns(sendId: number): DataColumn<DeliveryExecution>[] {
@@ -51,52 +50,6 @@ function executionColumns(sendId: number): DataColumn<DeliveryExecution>[] {
   ]
 }
 
-/** Stop a send that waits or runs; continue a stopped one (ADR-213 point 8). */
-function StopOrContinue({ id, status }: { id: number; status: string }) {
-  const stop = useStopDelivery(id)
-  const goOn = useContinueDelivery(id)
-  // Continue appears where Stop was, so a double click on Stop must not start
-  // the send again: continuing asks once.
-  const [asking, setAsking] = useState(false)
-  const stopped = status === 'stopped'
-  if (!stopped && !['queued', 'sending', 'stopping'].includes(status)) return null
-  const action = stopped ? goOn : stop
-  return (
-    <section aria-label="Stop or continue" className="group group-body">
-      <p>
-        {stopped
-          ? 'Continuing checks the audience and consent again, and leaves out everyone already mailed. The content stays as it was; for a corrected email, plan a new send.'
-          : status === 'stopping'
-            ? 'Stopping: the emails being handed over right now still go out. If this takes more than a few minutes, stop it again.'
-            : 'Stopping lets the emails being handed over right now go out, then nothing more. You can continue later.'}
-      </p>
-      {stopped && asking ? (
-        <p className="btnrow">
-          <Button onPress={() => setAsking(false)}>Not now</Button>
-          <Button
-            onPress={() => {
-              setAsking(false)
-              action.mutate()
-            }}
-          >
-            Yes, mail everyone who is left
-          </Button>
-        </p>
-      ) : (
-        <Button onPress={() => (stopped ? setAsking(true) : action.mutate())} isDisabled={action.isPending}>
-          {stopped ? 'Continue this send' : status === 'stopping' ? 'Stop again' : 'Stop this send'}
-        </Button>
-      )}
-      {action.isError && (
-        <p role="alert">
-          {stopped ? 'Not continued' : 'Not stopped'}:{' '}
-          {action.error instanceof HttpError ? action.error.detail : 'the request failed.'}
-        </p>
-      )}
-    </section>
-  )
-}
-
 /**
  * One send, and what explains the gap between what it planned and what it sent
  * -- the Manager Workflow interview's question 5.5.
@@ -110,7 +63,8 @@ export default function DeliveryDetail() {
   const id = Number(useParams().id)
   const delivery = useDelivery(id)
   const q = useSearch()
-  const executions = useDeliveryExecutions(id, q)
+  // Read anew when the send moves on, so its people do not stay "created".
+  const executions = useDeliveryExecutions(id, q, delivery.data?.status)
   const release = useReleaseDelivery(id)
 
   return (
@@ -143,7 +97,7 @@ export default function DeliveryDetail() {
                 <p className="group group-body">{delivery.data.outcome_reason}</p>
               )}
 
-              <StopOrContinue id={id} status={delivery.data.status} />
+              <SendProgress id={id} send={delivery.data} framed />
 
               {delivery.data.stranded && (
                 <section aria-labelledby="stranded-heading" className="detail-section">
@@ -176,15 +130,15 @@ export default function DeliveryDetail() {
               )}
 
               <dl className="group fact-list">
-                <Fact label="Status">{delivery.data.status}</Fact>
+                <Fact label="Status">{sendStatus(delivery.data.status)}</Fact>
                 <Fact label="Audience">{delivery.data.audience_group_name ?? '—'}</Fact>
                 <Fact label="Provider">{delivery.data.provider ?? '—'}</Fact>
                 <Fact label="From">{delivery.data.from_address ?? '—'}</Fact>
                 <Fact label="Scheduled">{formatDate(delivery.data.scheduled_at)}</Fact>
-                <Fact label="Recipients">{delivery.data.execution_count}</Fact>
-                <Fact label="Sent">{delivery.data.sent_count}</Fact>
-                <Fact label="Failed">{delivery.data.failed_count}</Fact>
-                <Fact label="Excluded">{delivery.data.excluded_count}</Fact>
+                <Fact label="Recipients">{delivery.data.execution_count.toLocaleString()}</Fact>
+                <Fact label="Sent">{delivery.data.sent_count.toLocaleString()}</Fact>
+                <Fact label="Failed">{delivery.data.failed_count.toLocaleString()}</Fact>
+                <Fact label="Excluded">{delivery.data.excluded_count.toLocaleString()}</Fact>
                 {Object.entries(delivery.data.exclusions_by_stage).map(([stage, count]) => (
                   <Fact key={stage} label={`Excluded: ${stage}`}>
                     {count}

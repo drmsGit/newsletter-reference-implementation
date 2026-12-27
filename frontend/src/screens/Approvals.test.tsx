@@ -219,6 +219,18 @@ describe('deciding a request', () => {
     )
   }
 
+  it('an approved send links to where it stands (task-127.5)', async () => {
+    stubFetch({
+      'GET /approvals/7': () => jsonResponse({
+        ...PENDING, status: 'approved', subject_type: 'send_instance', subject_id: 41,
+        outcome: 'Accepted: the send is waiting for its turn.',
+      }),
+    })
+    renderDetail()
+    const link = await screen.findByRole('link', { name: 'Accepted: the send is waiting for its turn.' })
+    expect(link).toHaveAttribute('href', '/deliveries/41')
+  })
+
   it('approves in one press, says what happened, and re-reads the request', async () => {
     let reads = 0
     const fetchMock = stubFetch({
@@ -367,13 +379,13 @@ describe('the decision history', () => {
       'GET /approvals/': () =>
         jsonResponse(page([
           { ...A_ROW, id: 3, status: 'approved', decided_at: '2026-10-02T10:00:00Z', subject_type: 'send_instance',
-            subject_id: 41, outcome: 'Partial failed: 940 delivered, 60 failed, 0 excluded.' },
+            subject_id: 41, outcome: 'Partly failed: 940 delivered, 60 failed, 0 excluded.' },
         ])),
       'GET /approvals/filter-options': () => jsonResponse(OPTIONS),
     })
     renderWithProviders(<Approvals mode="history" />)
     const table = await screen.findByRole('grid', { name: 'Decided requests' })
-    const link = await within(table).findByRole('link', { name: 'Partial failed: 940 delivered, 60 failed, 0 excluded.' })
+    const link = await within(table).findByRole('link', { name: 'Partly failed: 940 delivered, 60 failed, 0 excluded.' })
     expect(link).toHaveAttribute('href', '/deliveries/41')
   })
 

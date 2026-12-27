@@ -321,8 +321,14 @@ class Worker:
                 self._finish(send, "failed", nobody=f"Nobody was mailed: the audience has {size} people now, "
                                                     f"over the limit of {cap}.")
                 return
-            ceiling = send.fired_ceiling
-            if ceiling is not None and (ceiling == 0 or size > ceiling):
+        # What an integration may send without a person. A scheduler's call does
+        # not count (task-127.5), so this is where it is asked. 0 means never,
+        # for nobody too (Codex doc-17).
+        ceiling = send.fired_ceiling
+        if ceiling is not None:
+            if size is None:
+                size = service.recipients_now(db, send)
+            if ceiling == 0 or size > ceiling:
                 self._hold(send, size)
                 return
         # A person who failed, or was excluded, on an earlier run is looked at
@@ -346,9 +352,8 @@ class Worker:
             self._finish(send)
 
     def _hold(self, send, size: int) -> None:
-        """Grown over what the integration that fired it may send alone: back to
-        where it was, and waiting for a person, as if it had been that large
-        from the start (ADR-166 addendum 2026-10-09)."""
+        """More people than the integration that fired it may mail alone: back to
+        where it was, and waiting for a person (ADR-166 addendum 2026-10-09)."""
         from app.approvals.actions.send_fire import hold_for_size
 
         send_id, integration_id, ceiling, brand_id = (

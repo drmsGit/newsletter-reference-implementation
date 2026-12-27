@@ -330,6 +330,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-accent);
 }
 .react-aria-ListBoxItem[data-disabled] { color: var(--brand-muted); cursor: default; }
 
+/* --- how far a send is (task-127.5) ------------------------------------------ */
+
+.send-progress { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin-block-end: 12px; }
+.send-progress-track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--brand-info-bg); overflow: hidden; }
+.send-progress-fill { display: block; height: 100%; background: var(--brand-info); }
+@media (forced-colors: active) {
+  .send-progress-track { outline: 1px solid CanvasText; }
+  .send-progress-fill { background: Highlight; }
+}
+
 /* --- status chip (ui.css .chip) ---------------------------------------------- */
 
 .chip,

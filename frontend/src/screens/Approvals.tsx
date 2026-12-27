@@ -35,7 +35,7 @@ export function deadline(iso: string | null | undefined): string {
 }
 
 /** Where a request's subject lives in this app, when it has a page. */
-function subjectLink(a: PendingActionRow): string | null {
+export function subjectLink(a: PendingActionRow): string | null {
   return a.subject_type === 'send_instance' && a.subject_id != null ? `/deliveries/${a.subject_id}` : null
 }
 

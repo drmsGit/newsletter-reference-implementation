@@ -227,11 +227,13 @@ def describe(db: Session, payload: dict, *, brand_id: int) -> ActionDescription:
 
 
 def said(status: str, send_instance: SendInstanceDB | None) -> str:
-    """A send's outcome in words, the status first: "Partial failed: 940
+    """A send's outcome in words, the status first: "Partly failed: 940
     delivered, 60 failed, 0 excluded." One wording for what the approval
     reported when it ran and what the history shows now (task-338). A send still
     waiting for a worker has no numbers yet (ADR-213)."""
-    head = status.replace("_", " ").capitalize()
+    # The client's words (`components/sendStatus.ts`).
+    head = {"partial_failed": "Partly failed", "no_recipients": "Nobody to mail"}.get(
+        status, status.replace("_", " ").capitalize())
     if send_instance is None:
         return head + "."
     if status == "queued":
@@ -293,10 +295,19 @@ def execute(
     )
 
 
+def waiting_for_a_person(db: Session, send_ids: list[int]) -> set[int]:
+    """Which of these sends have an open request to be sent."""
+    from app.approvals.db_models import OPEN, PendingActionDB
+
+    return {send_id for (send_id,) in db.query(PendingActionDB.subject_id).filter(
+        PendingActionDB.action_key == META.key, PendingActionDB.subject_id.in_(send_ids),
+        PendingActionDB.status.in_(OPEN))}
+
+
 def hold_for_size(db: Session, send_id: int, size: int, ceiling: int, integration_id: int | None,
                   brand_id: int) -> int | None:
-    """Hold one send for a person, as the fire route would (ADR-142 §4): a due
-    one, or one whose audience grew before it began (ADR-213). The same action,
+    """Hold one send for a person, as the fire route would (ADR-142 §4): the
+    worker found it over the integration's limit (ADR-213). The same action,
     inbox and history. A send already held is left as it is."""
     from app.approvals import service as approvals
     from app.audit.service import ACTOR_INTEGRATION

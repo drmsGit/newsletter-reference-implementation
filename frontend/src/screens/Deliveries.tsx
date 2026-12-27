@@ -5,6 +5,7 @@ import { useDeliveries } from '../api/resources'
 import DetailOutlet from '../components/DetailOutlet'
 import Pager, { useOffset } from '../components/Pager'
 import ScreenState from '../components/ScreenState'
+import { howFar, sendStatus, type Counted } from '../components/sendStatus'
 import { formatDate } from './Campaigns'
 
 /**
@@ -60,11 +61,12 @@ export default function Deliveries() {
               </span>
               <span className="item-meta">
                 <span>
-                  {s.status} ·{' '}
+                  {sendStatus(s.status)}
+                  {progress(s)} ·{' '}
                   {/*
-                    The server's counts, as it gives them. They read 0 until a
-                    send has run, and a draft showing "0 / 0 / 0" is the truth
-                    about a draft -- so nothing here hides or recomputes them.
+                    The server's counts, as it gives them: as it stands for a
+                    send under way, 0 for one that has not run, and a draft
+                    showing "0 / 0 / 0" is the truth about a draft.
                   */}
                   <span>{`${s.sent_count} / ${s.failed_count} / ${s.excluded_count}`}</span>
                 </span>
@@ -80,6 +82,12 @@ export default function Deliveries() {
       </div>
     </>
   )
+}
+
+/** ", 4,200 of 10,000" for a send under way. */
+function progress(send: Counted): string {
+  const far = howFar(send)
+  return far ? `, ${far.done.toLocaleString()} of ${far.of.toLocaleString()}` : ''
 }
 
 /** The deliveries as a split (task-372): the list in column 2, the open send in column 3. */

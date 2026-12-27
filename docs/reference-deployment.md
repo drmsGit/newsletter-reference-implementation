@@ -58,11 +58,17 @@ It refuses to start while a database migration is pending
 ### Scheduled sends
 
 The platform has no scheduler of its own; something you already run calls
-`POST /delivery/process-due` on an interval — a cron job, a worker, n8n. It acts
+`POST /delivery/process-due` on an interval — a cron job or any other scheduler. It acts
 for one brand per call (declare it with `X-Brand`), so a company with several
 brands calls it once per brand, with an integration key allowed to send
 unattended. Each send it fires is audited with that integration as actor
 (task-340).
+
+The call only starts what is due and answers at once, whatever the size of the
+audience, so a short time limit is enough. Its answer does not say yet that a
+send is too large for the integration to send alone: a worker counts the audience
+before the first mail, and a send over the limit then waits for approval, with an
+email about it. In later calls it is listed under `held_send_instance_ids`.
 
 ## The environment
 

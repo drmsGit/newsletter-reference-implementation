@@ -111,7 +111,10 @@ Queue in the database ── the audience, split into portions
 ```
 
 - **"Accepted" does not mean "sent".** Whoever starts a send reads its progress and
-  outcome from the send itself.
+  outcome from the send itself. The screens show it live: how many of how many, and
+  how it ended. Other systems read the same from
+  `GET /delivery/send-instances/{id}`: `status`, `sent_count`, `failed_count`,
+  `excluded_count`, and `left_count` while it runs.
 - **It needs nothing besides PostgreSQL**, which every installation already has.
 - **A running send can be stopped and continued.** Workers finish the batch in hand.
   Mails already handed to the provider cannot be called back.

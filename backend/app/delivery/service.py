@@ -191,28 +191,44 @@ def to_send_instance(record: SendInstanceDB) -> SendInstance:
     )
 
 
-def _last_activity(db: Session, records) -> dict[int, datetime]:
-    """The newest change to each "sending" send or any of its executions — one
-    grouped query for all of them (ADR-192)."""
-    sending = [r for r in records if r.status == "sending"]
-    if not sending:
-        return {}
-    from sqlalchemy import func
-
-    newest = dict(
-        db.query(DeliveryExecutionDB.send_instance_id, func.max(DeliveryExecutionDB.updated_at))
-        .filter(DeliveryExecutionDB.send_instance_id.in_([r.id for r in sending]))
-        .group_by(DeliveryExecutionDB.send_instance_id).all()
-    )
-    return {r.id: max(t for t in (r.updated_at, newest.get(r.id)) if t is not None) for r in sending}
+def _people(db: Session, ids) -> dict[int, dict[str, tuple[int, datetime]]]:
+    """Per send and status: how many people, and the newest change to one of
+    them. One grouped query for all of them."""
+    people: dict[int, dict[str, tuple[int, datetime]]] = {}
+    for send_id, status, count, newest in (
+        db.query(DeliveryExecutionDB.send_instance_id, DeliveryExecutionDB.status, func.count(),
+                 func.max(DeliveryExecutionDB.updated_at))
+        .filter(DeliveryExecutionDB.send_instance_id.in_(ids))
+        .group_by(DeliveryExecutionDB.send_instance_id, DeliveryExecutionDB.status)
+    ):
+        people.setdefault(send_id, {})[status] = (count, newest)
+    return people
 
 
-def _with_stranded(model, record, activity: dict[int, datetime]):
-    last = activity.get(record.id)
-    if last is None:
-        return model
-    stranded = datetime.now(timezone.utc) - last > STRANDED_AFTER
-    return model.model_copy(update={"stranded": stranded, "last_activity_at": last})
+def _last_active(record, people: dict[int, dict[str, tuple[int, datetime]]]) -> datetime | None:
+    """The newest change to a "sending" send or any of its people (ADR-192)."""
+    if record.status != "sending":
+        return None
+    return max(at for at in (record.updated_at, *(newest for _, newest in people.get(record.id, {}).values()))
+               if at is not None)
+
+
+def _as_it_stands(model, record, people: dict[int, dict[str, tuple[int, datetime]]]):
+    """`model` with what its people say: how far a send under way is, counted as
+    `queue.finish` counts it at the end, and whether it seems abandoned (ADR-192)."""
+    mine = people.get(record.id, {})
+
+    def many(*statuses):
+        return sum(mine[status][0] for status in statuses if status in mine)
+
+    seen = {"execution_count": many(*mine)}
+    if record.status in (QUEUED, "sending", STOPPING):
+        seen |= {"sent_count": many("sent"), "failed_count": many("failed", UNCERTAIN),
+                 "excluded_count": many("excluded"), "left_count": many("created", "sending")}
+    last = _last_active(record, people)
+    if last is not None:
+        seen |= {"stranded": datetime.now(timezone.utc) - last > STRANDED_AFTER, "last_activity_at": last}
+    return model.model_copy(update=seen)
 
 
 def release_send_instance(db: Session, send_instance_id: int, *, brand_id: int) -> tuple[dict[str, int], list[int]]:
@@ -238,8 +254,7 @@ def release_send_instance(db: Session, send_instance_id: int, *, brand_id: int) 
     )
     if record is None:
         raise LookupError(f"SendInstance {send_instance_id} not found")
-    activity = _last_activity(db, [record])
-    last = activity.get(record.id)
+    last = _last_active(record, _people(db, [record.id]))
     if last is None or datetime.now(timezone.utc) - last <= STRANDED_AFTER:
         db.rollback()
         raise ValueError(
@@ -329,8 +344,6 @@ def list_send_instances(
     if not records:
         return Page(items=[], total=total, limit=limit, offset=offset)
     # Three grouped queries for the page, not three per send (task-50, B23).
-    from sqlalchemy import func
-
     from app.campaigns.db_models import CampaignDB
     from app.insight.db_models import EngagementEventDB
 
@@ -345,26 +358,21 @@ def list_send_instances(
             .all()
         )
     }
-    executions = dict(
-        db.query(DeliveryExecutionDB.send_instance_id, func.count(DeliveryExecutionDB.id))
-        .filter(DeliveryExecutionDB.send_instance_id.in_(ids))
-        .group_by(DeliveryExecutionDB.send_instance_id).all()
-    )
+    people = _people(db, ids)
     events = dict(
         db.query(DeliveryExecutionDB.send_instance_id, func.count(EngagementEventDB.id))
         .join(EngagementEventDB, EngagementEventDB.delivery_execution_id == DeliveryExecutionDB.id)
         .filter(DeliveryExecutionDB.send_instance_id.in_(ids))
         .group_by(DeliveryExecutionDB.send_instance_id).all()
     )
-    activity = _last_activity(db, records)
     listed = []
     for record in records:
         cid, cname, vid, vname = sources.get(record.snapshot_id, (None, None, None, None))
-        listed.append(_with_stranded(SendInstanceListed(
+        listed.append(_as_it_stands(SendInstanceListed(
             **to_send_instance(record).model_dump(),
             campaign_id=cid, campaign_name=cname, variant_id=vid, variant_name=vname,
-            execution_count=executions.get(record.id, 0), event_count=events.get(record.id, 0),
-        ), record, activity))
+            event_count=events.get(record.id, 0),
+        ), record, people))
     return Page(items=listed, total=total, limit=limit, offset=offset)
 
 
@@ -380,16 +388,15 @@ def send_instance_detail(
     record = get_send_instance(db, send_instance_id, brand_id=brand_id)
     if record is None:
         return None
-    reasons = [
-        reason for (reason,) in db.query(DeliveryExecutionDB.exclusion_reason)
-        .filter(DeliveryExecutionDB.send_instance_id == record.id)
-        .all()
-    ]
-    by_stage: dict[str, int] = {}
-    for reason in reasons:
-        if reason:
-            stage = reason.split(":", 1)[0].strip()
-            by_stage[stage] = by_stage.get(stage, 0) + 1
+    # Counted by the database: a screen asks every three seconds while the send
+    # runs, and it may have a million people.
+    stage = func.trim(func.split_part(DeliveryExecutionDB.exclusion_reason, ":", 1))
+    by_stage = dict(
+        db.query(stage, func.count())
+        .filter(DeliveryExecutionDB.send_instance_id == record.id, DeliveryExecutionDB.status == "excluded",
+                func.coalesce(DeliveryExecutionDB.exclusion_reason, "") != "")
+        .group_by(stage).all()
+    )
     group_name = None
     if record.audience_group_id is not None:
         from app.audience.db_models import AudienceGroupDB
@@ -402,14 +409,14 @@ def send_instance_detail(
         .filter(SnapshotDB.id == record.snapshot_id)
         .first()
     )
-    return _with_stranded(SendInstanceDetail(
+    return _as_it_stands(SendInstanceDetail(
         **to_send_instance(record).model_dump(),
-        execution_count=len(reasons),
+        execution_count=0,
         exclusions_by_stage=by_stage,
         audience_group_name=group_name,
         campaign_id=origin[0] if origin else None,
         variant_id=origin[1] if origin else None,
-    ), record, _last_activity(db, [record]))
+    ), record, _people(db, [record.id]))
 
 
 def brand_for_snapshot(db: Session, snapshot_id: int) -> int:
@@ -728,7 +735,8 @@ def recipients_now(db: Session, send_instance: SendInstanceDB) -> int:
         )
     return (db.query(DeliveryExecutionDB)
             .filter(DeliveryExecutionDB.send_instance_id == send_instance.id,
-                    DeliveryExecutionDB.status == "created")
+                    # The worker tries those who failed or were excluded again.
+                    DeliveryExecutionDB.status.in_(("created", "failed", "excluded")))
             .count())
 
 
@@ -749,9 +757,11 @@ def process_due_scheduled_sends(
     this once per brand, each call authorised where it lands.
 
     `ceiling` is an integration's unattended ceiling when one drives the sweep
-    (task-341): a due send that would mail more is not fired but appended to
-    `held` as `(send_instance_id, recipients)`, for the route to hold for a
-    person, and stays scheduled. A person's sweep passes none."""
+    (task-341). Nobody is counted here, which took 13 seconds for a million
+    people: the worker counts before the first mail and holds what is over it
+    (`queue.Worker._hold`). A send that already waits for a person is left alone
+    and its id appended to `held`. A person's sweep passes no ceiling."""
+    from app.approvals.actions.send_fire import waiting_for_a_person
     from app.delivery.notices import note_refused
 
     due = (
@@ -764,17 +774,14 @@ def process_due_scheduled_sends(
         )
         .all()
     )
+    ids = [send_instance.id for send_instance in due]
+    waiting = waiting_for_a_person(db, ids) if ceiling is not None else set()
     triggered = []
-    for send_instance in due:
-        send_id = send_instance.id
-        if ceiling is not None:
-            size = recipients_now(db, send_instance)
-            # 0 means never, whatever the count (Codex doc-17): an empty
-            # send is held too, as on the fire route.
-            if ceiling == 0 or size > ceiling:
-                if held is not None:
-                    held.append((send_id, size))
-                continue
+    for send_id in ids:
+        if send_id in waiting:
+            if held is not None:
+                held.append(send_id)
+            continue
         try:
             accept_send(
                 db, send_instance_id=send_id, brand_id=brand_id,

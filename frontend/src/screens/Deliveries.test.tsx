@@ -101,6 +101,23 @@ describe('the deliveries list', () => {
   })
 })
 
+it('the list says how far a send under way is', async () => {
+  stubFetch({
+    'GET /delivery/send-instances': () => jsonResponse(page([
+      { ...A_SEND, status: 'sending', sent_count: 4000, failed_count: 150, excluded_count: 50, left_count: 7800, execution_count: 12000 },
+      { ...A_SEND, id: 5, name: 'Older', status: 'partial_failed', execution_count: 3 },
+    ])),
+  })
+  renderWithProviders(
+    <Routes>
+      <Route path="/deliveries" element={<Deliveries />} />
+    </Routes>,
+    { route: '/deliveries' },
+  )
+  expect(await screen.findByText(/Sending, 4,200 of 12,000/)).toBeInTheDocument()
+  expect(screen.getByText(/Partly failed ·/)).toBeInTheDocument()
+})
+
 describe('a send in detail', () => {
   function stubDetail() {
     stubFetch({
@@ -164,6 +181,58 @@ describe('a send in detail', () => {
     )
     expect(await screen.findByText(says)).toBeInTheDocument()
   })
+
+  it.each([
+    ['queued', 'Waiting for its turn', '0 of 12,000'],
+    ['sending', 'Sending', '4,200 of 12,000'],
+    ['stopping', 'Stopping', '4,200 of 12,000'],
+    ['stopped', 'Stopped', null],
+    ['sent', 'Sent', null],
+    ['partial_failed', 'Partly failed', null],
+    ['failed', 'Failed', null],
+    ['no_recipients', 'Nobody to mail', null],
+  ])('says in words how a %s send stands, and how far it is', async (status, words, far) => {
+    const done = status === 'queued' ? 0 : 4200
+    stubFetch({
+      'GET /delivery/send-instances/4': () => jsonResponse({
+        ...A_SEND, status, sent_count: done && 4000, failed_count: done && 150, excluded_count: done && 50,
+        left_count: far ? 12000 - done : null, execution_count: 12000, exclusions_by_stage: {},
+      }),
+      'GET /delivery/send-instances/4/executions': () => jsonResponse(page([])),
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/deliveries/:id" element={<DeliveryDetail />} />
+      </Routes>,
+      { route: '/deliveries/4' },
+    )
+    const label = await screen.findByText('Status', { selector: 'dt' })
+    expect(label.parentElement).toHaveTextContent(`Status${words}`)
+    if (far) {
+      const bar = screen.getByRole('progressbar', { name: 'Progress' })
+      expect(bar).toHaveAttribute('aria-valuetext', `${far} people`)
+      expect(bar).toHaveTextContent(far)
+    } else expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it("reads the people again when the send has ended", async () => {
+    let ended = false
+    stubFetch({
+      'GET /delivery/send-instances/4': () => jsonResponse({
+        ...A_SEND, status: ended ? 'sent' : 'sending', left_count: ended ? null : 1, execution_count: 3, exclusions_by_stage: {},
+      }),
+      'GET /delivery/send-instances/4/executions': () => jsonResponse(page([execution(11, ended ? 'sent' : 'created')])),
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/deliveries/:id" element={<DeliveryDetail />} />
+      </Routes>,
+      { route: '/deliveries/4' },
+    )
+    expect(await screen.findByText('created')).toBeInTheDocument()
+    ended = true
+    expect(await screen.findByRole('link', { name: 'As sent' }, { timeout: 5000 })).toBeInTheDocument()
+  }, 10000)
 
   it("answers another brand's send as absent", async () => {
     stubFetch({
