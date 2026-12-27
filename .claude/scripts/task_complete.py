@@ -23,6 +23,7 @@ from queue_check import load
 
 def plan(repo, wanted, all_done):
     """Return (tasks to move, problems)."""
+    completed = repo / "docs" / "queue" / "completed"
     tasks = load(repo)
     by_id = {}
     for t in tasks:
@@ -44,6 +45,8 @@ def plan(repo, wanted, all_done):
             problems.append(f"{task_id}: already in {found[0]['folder']}/")
         elif found[0]["fm"].get("status") != "Done":
             problems.append(f"{task_id}: status is '{found[0]['fm'].get('status')}', not Done")
+        elif (completed / found[0]["path"].name).exists():
+            problems.append(f"{task_id}: completed/ already has a file named {found[0]['path'].name}")
         else:
             moves.append(found[0])
     return moves, problems
