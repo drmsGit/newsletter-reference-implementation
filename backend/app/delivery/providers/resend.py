@@ -57,6 +57,11 @@ class ResendProvider(DeliveryProvider, BatchSending):
         answer, body = self._post(RESEND_API_URL, payload, artifact.idempotency_key)
         if answer.outcome == BatchAnswer.ANSWERED:
             message_id = body.get("id") if isinstance(body, dict) else None
+            if not message_id:
+                # Accepted, says the status, and nothing names the mail: as in
+                # a batch, it is not confirmed (Codex 4835b438).
+                logger.warning("resend send outcome unknown: the answer has no id")
+                return SendResult(success=False, uncertain=True, message="Resend's answer has no id for this mail")
             logger.info("resend send ok: to=%s id=%s", payload["to"][0], message_id)
             return SendResult(success=True, provider_message_id=message_id, message="accepted")
         slow_down = answer.outcome == BatchAnswer.SLOW_DOWN and not answer.unreached
