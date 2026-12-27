@@ -1746,6 +1746,23 @@ def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, f
     if not prepared:
         return set_aside
 
+    saved: set[int] = set()
+
+    def alone(position: int, result: SendResult | None = None) -> None:
+        # The provider refused the batch, so certainly nobody of it was mailed
+        # (task-462). From here on only the one being mailed is marked, and
+        # what came of it is saved before the next one goes.
+        p = prepared[position]
+        if result is None:
+            for other in prepared:
+                if other.execution_id not in saved:
+                    other.execution.status = "created"
+            p.execution.status = "sending"
+        else:
+            _record_outcome(p, rows[p.execution_id], [result], snapshot, fan_out)
+            saved.add(p.execution_id)
+        db.commit()
+
     if fan_out:
         # Each address is its own delivery, so each gets its own key (ADR-205
         # point 4), and one person's are not split by a stop.
@@ -1763,15 +1780,16 @@ def _hand_over_now(db: Session, provider, prepared: list[_Prepared], snapshot, f
         for p in prepared:
             p.artifact.idempotency_key = p.key
             mails.append(BatchMail(address=rows[p.execution_id][0].value, artifact=p.artifact))
-        answers = [[result] for result in handover.hand_over(provider, mails, stopping, halted, still)]
+        answers = [[result] for result in handover.hand_over(provider, mails, stopping, halted, still, alone)]
 
     for p, results in zip(prepared, answers):
         if results[0] is None:
             p.execution.status = "created"      # not handed over: the next worker does it
             set_aside += p.execution_id in left_out
-        else:
+        elif p.execution_id not in saved:
             _record_outcome(p, rows[p.execution_id], results, snapshot, fan_out)
-    # One commit for the batch: its outcomes are known together.
+    # One commit for the batch: its outcomes are known together. Of a refused
+    # one they are saved already.
     db.commit()
     if any(results[0] is None and p.execution_id not in left_out for p, results in zip(prepared, answers)):
         raise Stopping if stopping is not None and stopping() else SendStopped

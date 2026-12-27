@@ -34,12 +34,13 @@ def batch_size(provider: DeliveryProvider) -> int:
 
 
 def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None, halted=None,
-              still=None) -> list[SendResult | None]:
+              still=None, alone=None) -> list[SendResult | None]:
     """An outcome for each mail, in order. None: not handed over, because the
     worker was asked to stop (`stopping`), a person stopped the send (`halted`),
     or this mail may no longer go (`still(position)`, asked after a wait).
     `halted` still clears up a lost answer: otherwise a whole batch would be
-    uncertain for nothing. So does `still`: the repeat has to be the same call."""
+    uncertain for nothing. So does `still`: the repeat has to be the same call.
+    `alone(position, result)` hears of each mail of a refused batch, see below."""
     def either() -> bool:
         return bool((stopping is not None and stopping()) or (halted is not None and halted()))
 
@@ -89,23 +90,30 @@ def hand_over(provider: DeliveryProvider, mails: list[BatchMail], stopping=None,
             if either():
                 return [None] * len(everyone)   # stopped during the call: no first mail either
             logger.warning("a batch of %d was refused (%s), sending it one by one", len(mails), answer.message)
-            return in_place(one_by_one(provider, mails, either, still and (lambda i: still(going[i]))))
+            return in_place(one_by_one(provider, mails, either, still and (lambda i: still(going[i])),
+                                       alone and (lambda i, *result: alone(going[i], *result))))
         # After a lost answer a refusal proves nothing: the first call may have
         # been accepted.
         return in_place([SendResult(success=False, uncertain=repeats > 0, message=answer.message) for _ in mails])
 
 
-def one_by_one(provider: DeliveryProvider, mails: list[BatchMail], stopping, still=None) -> list[SendResult | None]:
-    """`still(position)` is asked before every try."""
+def one_by_one(provider: DeliveryProvider, mails: list[BatchMail], stopping, still=None,
+               alone=None) -> list[SendResult | None]:
+    """`still(position)` is asked before every try. `alone(position)` is told
+    right before a mail goes for the first time, and `alone(position, result)`
+    once there is one, so that each can be saved before the next one goes."""
     results: list[SendResult | None] = []
     for position, mail in enumerate(mails):
         if results and stopping is not None and stopping():
             break
-        waited, stopped = 0, False
+        waited, stopped, begun = 0, False, False
         while True:
             if still is not None and not still(position):
                 result = None
                 break
+            if alone is not None and not begun:
+                alone(position)
+            begun = True
             result = provider.send(mail.address, mail.artifact)
             if result.wait_seconds is None or waited + _wait_for(result.wait_seconds) > LONGEST_WAIT:
                 break
@@ -113,6 +121,8 @@ def one_by_one(provider: DeliveryProvider, mails: list[BatchMail], stopping, sti
                 result, stopped = None, True
                 break
             waited += _wait_for(result.wait_seconds)
+        if alone is not None and result is not None:
+            alone(position, result)
         results.append(result)
         if stopped:
             break

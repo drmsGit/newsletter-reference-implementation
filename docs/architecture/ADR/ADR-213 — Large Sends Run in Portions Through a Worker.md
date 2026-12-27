@@ -547,6 +547,35 @@ The code is `_Check`, `_no_longer` and `_hand_over_now` in `backend/app/delivery
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-27 — a refused batch is saved person by person (task-462)
+
+Prompted by a review finding, reproduced by tests. The user decided the fix on 2026-12-27.
+
+**Before**
+
+- **The whole batch stayed marked "sending" while its mails went out one by one,** and the outcomes were saved together at the end.
+- **A crash in between left everyone "uncertain".** Those certainly not mailed never got the mail, and those who were mailed had the wrong record.
+
+**Now**
+
+- **A refusal proves that nobody was accepted, so everyone goes back to open,** in the same save that marks the first single mail.
+- **Each person is marked right before their mail, and the outcome is saved right after it.** From that first save on, a crash leaves at most the one person being mailed "uncertain". Known outcomes stay, and the next worker mails the rest.
+- **Someone left out or stopped while their single mail waited** is open again before the next mail goes.
+
+**What this changes in the addendum on batches (task-127.3)**
+
+- **"Outcomes are saved per batch, not per person" and "at most one batch per worker" uncertain after a crash** now hold only for a batch that was not refused.
+
+**Unchanged**
+
+- **After a lost answer to the batch, everybody in it stays "uncertain".** An uncertain person is never tried again.
+
+**What it costs:** two small saves per single mail, only for a refused batch. Not measured.
+
+The code is `alone` in `_hand_over_now` (`backend/app/delivery/service.py`) and in `backend/app/delivery/handover.py`; the tests are in `backend/tests/test_send_refused_batch.py`.
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On
