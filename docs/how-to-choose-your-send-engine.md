@@ -113,11 +113,12 @@ Queue in the database ── the audience, split into portions
   are about 50. The name and the unsubscribe link are filled in per person. The
   engine keeps up to 500 versions per send and builds any others per person.
 
-**If you write your own email templates:** the engine checks each version before it
-shares it, with a difficult test name. A template that does more with a personal
-text than show it is built per person, which is slower but correct. One case it
-cannot see: a layout that changes with the *length* of a personal text. Do not
-write such a template.
+**If you write your own email templates:** showing a personal text, or leaving the
+place out when it is empty, keeps a mail shareable. A template that decides
+something by a personal text (its wording, its length, a filter such as `upper`)
+is built for each person instead. The engine recognises such templates by
+itself. The mail is correct either way, but the send is slower, and the server log
+says so.
 
 Three rules hold whatever you change: consent is checked right before the
 hand-over, nobody is mailed twice, and what each person received is recorded.

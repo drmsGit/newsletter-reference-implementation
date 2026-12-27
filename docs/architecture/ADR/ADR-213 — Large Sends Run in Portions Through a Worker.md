@@ -7,7 +7,7 @@ topic:
   - provider
   - operations
 created: 2026-12-26
-modified: 2026-12-26
+modified: 2026-12-27
 source:
   - "[[Send Engine - final design pass]] (task-127), decided by the user on 2026-12-26, one question at a time"
 depends_on:
@@ -217,6 +217,32 @@ Prompted by the build of the system emails for a send that needs a person. The u
 **How long notices are kept**
 
 - **A notice is kept with its send and is deleted with it** (a cascade in the database). The clean-up of task-438 therefore covers notices too, once it is built.
+
+Nothing in the Decision text is edited.
+
+## Addendum 2026-12-27 — three corrections after review tests (task-450, task-451, task-452)
+
+Prompted by review tests that showed three defects in what was built. The user approved fixing them on 2026-12-27.
+
+**Holding a send that outgrew an integration's limit (task-450)**
+
+- **The send's status and the approval request are saved in one transaction.**
+- **Before,** a worker that died between the two left a send that was neither under way nor waiting for a person.
+
+**Alerts about an earlier run (task-451)**
+
+- **Starting a send closes its older alerts that were not mailed yet.** A request waiting for approval is the exception: its alert ends with the decision.
+- **Before,** people could get an alert about an earlier run after the send had gone well.
+
+**Mails shared between people (task-452)**
+
+A shared mail is built once and filled in per person. What each person got is still recorded by its hash ([[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]]).
+
+- **A mail is shared only if its templates just show the personal texts** ([[ADR-199 — Inline Personalisation Is a Brand's Expression Dictionary, Substituted After Escaping]]). The template's structure is read with Jinja's parser. Filling in a test value, the only check before, could not prove this.
+- **Otherwise the mail is built for each person:** slower, always correct, and logged. This happens when a template compares a personal text, changes it with a filter, loops over it, uses a macro, or does something similar.
+- **Leaving a place out when the text is empty stays shareable.**
+- **A template that depends on the length of a text is now recognised too.** Before, it could be missed.
+- **All shipped modules stay shareable.** A test pins this.
 
 Nothing in the Decision text is edited.
 

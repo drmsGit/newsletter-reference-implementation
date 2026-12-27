@@ -17,6 +17,7 @@ from app.modules.registry import (
 )
 from app.overrides.service import get_active_content_override
 from app.brand_profiles.theme import resolve_css
+from app.rendering.template_check import require_only_shown
 
 RenderMode = Literal["preview", "send"]
 
@@ -480,6 +481,7 @@ def module_html(
         # The recipient's entries, after escaping and formatting, never
         # through Jinja (ADR-199; app/expressions/substitute.py).
         values = personal.fields(values, manifest)
+    require_only_shown(html_source, values)
     rendered = _template(html_source).render(**{**values, "profile": theme.get("values") or {}})
     if content_id is not None:
         # The link names its content (task-240, ADR-182): only here, inside a
@@ -549,7 +551,9 @@ def _pair_html(left: Half, right: Half) -> str:
         values = apply_rich_text(half.variables, manifest)
         return half.personal.fields(values, manifest) if half.personal is not None else values
 
-    rendered = _template(source).render(left=side(left), right=side(right), profile=theme.get("values") or {})
+    sides = {"left": side(left), "right": side(right)}
+    require_only_shown(source, sides)
+    rendered = _template(source).render(**sides, profile=theme.get("values") or {})
     sides = rendered.split(_PAIR_SPLIT)
     if len(sides) != 2:
         raise ValueError(f"{pair_template_name(manifest)} must hold {_PAIR_SPLIT} once, between its sides.")
@@ -658,6 +662,7 @@ def legal_footer_html(
 
     source = (MODULES_DIR / "email" / LEGAL_FOOTER_TEMPLATE).read_text()
     values = profile.get("values") or {}
+    require_only_shown(source, {"unsubscribe_url": unsubscribe_url})
     return _template(source).render(
         **values,
         language=profile.get("language") or "en",

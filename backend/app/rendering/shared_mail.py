@@ -12,11 +12,10 @@ never comes through here. That holds for a value standing in the text of the
 document. A template may do more with a value, put it in an attribute, a
 comment or a filter, and a company adds its own templates. So every version
 proves itself before it is used: filled in with an awkward test value it has to
-equal the same mail built the ordinary way, or it is never shared.
-
-What that proof cannot see is a template that asks how LONG a value is. None
-of ours does; `docs/how-to-choose-your-send-engine.md` says so to whoever
-writes one.
+equal the same mail built the ordinary way, or it is never shared. A template
+that decides something by a personal text, a condition on what it says or how
+long it is, could pass that proof, so its structure is checked as well
+(`template_check.py`).
 """
 import hashlib
 import json
@@ -24,6 +23,7 @@ import logging
 import re
 
 from app.rendering.frame import templates_fingerprint
+from app.rendering.template_check import CLOSE as _CLOSE, OPEN as _OPEN, DecidesByPersonalText
 
 logger = logging.getLogger(__name__)
 
@@ -34,8 +34,6 @@ KEPT_VERSIONS = 500
 #: How many versions seen once are remembered, a hash each.
 KNOWN_VERSIONS = 100_000
 
-# Private-use characters around a number: nothing escapes or formats them.
-_OPEN, _CLOSE = "\ue000", "\ue001"
 _PLACE = re.compile(f"{_OPEN}([0-9]+){_CLOSE}")
 #: An HTML parser drops or changes these, so a value holding one is not filled in.
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
@@ -123,12 +121,18 @@ class SharedMails:
             return build(stand_in, link if url else None), stand_in
 
         places = [f"{_OPEN}{n}{_CLOSE}" for n in range(len(names) + 1)]
-        body, stand_in = made(places[:-1], places[-1])
+        try:
+            body, stand_in = made(places[:-1], places[-1])
+        except DecidesByPersonalText:
+            return self._not_shared()
         version = _Version(body, stand_in.used if stand_in else set(), stand_in.missing if stand_in else set())
         probes = [f"{n}{_PROBE}" for n in range(len(names))]
         expected, _ = made(probes, _PROBE_URL)
         if version.filled(probes + [_PROBE_URL]) == expected:
             return version
+        return self._not_shared()
+
+    @staticmethod
+    def _not_shared() -> None:
         logger.warning("a mail cannot be shared between people: one of its templates does more with a "
                        "personal text than show it. It is built for each person, which is slower")
-        return None
