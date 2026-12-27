@@ -1007,6 +1007,14 @@ The architecture is in [[ADR-213 — Large Sends Run in Portions Through a Worke
 
 **Update, 2026-12-27: item 5 is reversed by the user. A new installation keeps the limit of 1,000 people per send.** While a company connects its CRM and tests, mailing its full database by mistake is most likely, so this is the most critical moment. The platform says that it is a safety limit, and an administrator raises it once they trust the setup (task-127.6).
 
+### 2026-12-27 — Other systems may send in events that count towards a reader's interests
+
+**Context:** came up while planning how a website and the platform work together. It narrows point 3 of the entry "What other systems can do with the platform is a list of five". The architecture is in [[ADR-142 — Autonomous Workflows and the Automation Boundary]], addendum 2026-12-27. Decided by the user:
+
+1. **The package gets a general endpoint for such events.** It is the sixth thing the package promises other systems. Not built; its design is still to be decided.
+2. **Which actions count, their points and how fast they fade are each company's choice.** Visits and reads on the own website are the own install's business case, not a feature of the package.
+3. **What was bought, booked or downloaded still belongs to the CRM.**
+
 ## 6. Roadmap
 
 *Strategic, phase-level sequencing (Phase 1-4). For the granular, prioritized queue of specific bugs/features decided while working through the interview-prep review, see `docs/backlog.md` instead.*

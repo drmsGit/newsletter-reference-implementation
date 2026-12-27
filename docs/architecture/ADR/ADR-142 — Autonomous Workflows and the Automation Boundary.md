@@ -7,7 +7,7 @@ topic:
   - automation
   - governance
 created: 2026-07-31
-modified: 2026-12-26
+modified: 2026-12-27
 source:
   - "AI Layer design interview (interview-prep, 2026-07-27 – 31), Cluster 3"
 depends_on:
@@ -855,6 +855,37 @@ Decided by the user on 2026-12-26 (task-127), with [[ADR-213 — Large Sends Run
 **What follows for a crash.** A worker that dies no longer leaves a held request `executing`, because the request was already complete. The first 2026-10-09 addendum, which fails such a request when its send is released, is then rarely needed: for requests left over from before the change, or a crash in the short moment between the claim and the acceptance.
 
 Nothing else in §4 changes. The state-based claim still applies, and so does every check before it.
+
+## Addendum 2026-12-27 — other systems may send in events that count towards a reader's interests
+
+Decided by the user on 2026-12-27: *"a general api endpoint that allows sending events/scoring into the platform should exist"*. **Nothing of this is built yet.**
+
+**1. A sixth item joins the list in point 2 of the first 2026-12-26 addendum.**
+
+- **f. Another system sends in an event about a known reader, and it counts towards that reader's interests.** Not built.
+
+**2. Each installation chooses what counts.** Which actions count, how many points each gives and how fast they fade is its own choice. The standard package ships no website-specific action.
+
+**3. This narrows point 3 of that addendum,** which kept everything a person did on the website off the list. What was bought, booked or downloaded still belongs to the CRM, as [[ADR-164 — Channel Feedback and Signals]] point 8 says. The platform takes in only that something happened, and on which content, for interest scoring. It does not become the record of website behaviour.
+
+**4. Today an event that is not tied to a delivery cannot be scored** (checked in the code at commit `aecc915`):
+
+- `POST /insight/events` in `backend/app/insight/router.py` requires a `delivery_execution_id`. Scoring then takes a second call, `POST /insight/events/{event_id}/apply-signals`.
+- Only `click` and `open` events produce signals (`_CONTENT_TIED_EVENT_TYPES` in `backend/app/insight/service.py`).
+- Settings refuses points or a half-life for a type it does not know (`save_signal_tuning` in `backend/app/settings/service.py`).
+
+**5. Left open, for a design of its own before anything is built.** A queue task holds it.
+
+- How an event without a delivery is stored.
+- How an installation declares its own types.
+- How a caller can safely send the same event again.
+- How the reader is named.
+- Which permission the caller needs.
+- Whether an event may name content other than by its record id.
+
+One rule already holds for that design: an event credits only the content it names ([[ADR-182 — A Click Credits Content Only When the Link Names It]]).
+
+Nothing else above changes.
 
 ## Related ADRs
 

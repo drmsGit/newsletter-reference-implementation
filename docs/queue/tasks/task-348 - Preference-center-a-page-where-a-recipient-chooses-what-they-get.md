@@ -4,7 +4,7 @@ title: 'Preference center: a page where a recipient chooses what they get'
 status: To Do
 assignee: []
 created_date: '2026-10-10T21:16:00Z'
-updated_date: '2026-12-01T14:10:32Z'
+updated_date: '2026-12-27 12:31'
 labels:
   - backend
   - frontend
@@ -40,4 +40,12 @@ Parked: it must be prioritised before anything else happens to it.
 Open for its design: whether a deselection is a hard exclusion or a score the engine may still raise again from later clicks; how the push is sized against learned signal (task-86, negative affinities, and the signal layer); and whether these corrections are recorded as signals of their own source, so the audit can tell what the recipient chose from what the engine learned. The categories shown come from the shared taxonomy (ADR-150's 2026-09-15 addendum); ADR-080 keeps the taxonomy human-governed.
 
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
+
+2026-12-27, decided by the user, answers the open question of 2026-10-11 about deselecting:
+- **Deselecting is a hard exclusion until the person restores it.** Later clicks do not bring the topic back.
+- **It applies to the whole person:** no brand picks content because of that topic, and audience rules based on that interest no longer include the person.
+- **Only the chosen topic is affected.** Its parents and children keep their scores, and an article can still be picked for another of its topics.
+- **Restoring lifts the exclusion.** All recorded reading counts again, including what was read meanwhile, faded as usual.
+
+For the design: setting the score to 0 is not enough. `recipient_top_score` still accepts a category whose signal is 0 (`if category_id in signals`), and such a record can win on its content score. The topic has to be left out before ranking, and in the audience criteria, which read the same signals. Recipient attributes are not a safe place to store the choice, because an update of the person replaces them as a whole. How a selection is pushed up stays open.
 <!-- SECTION:NOTES:END -->
