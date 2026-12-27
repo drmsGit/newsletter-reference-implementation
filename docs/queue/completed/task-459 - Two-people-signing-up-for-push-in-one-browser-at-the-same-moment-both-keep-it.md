@@ -1,11 +1,11 @@
 ---
 id: TASK-459
 title: Two people signing up for push in one browser at the same moment both keep it
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-27T18:22:55Z'
-updated_date: '2026-12-27T18:29:04Z'
+updated_date: '2026-12-27T18:30:38Z'
 labels:
   - backend
 dependencies: []
@@ -51,3 +51,9 @@ Found by Codex (commit 8a33cbf, a follow-up to task-448) and confirmed on 2026-1
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-27: built on branch codex-intake/8a33cbf, waiting for the user's review; not on main. Codex's test and the unsubscribe test fail on the old code and pass with the fix, five runs in a row. The third test (another browser does not wait) also passes on the old code: it guards against a lock that is too wide. Full backend suite, run in three parts: 2778 passed, 10 skipped. Not covered: an address set to expired by a push service's 404 or 410 during a send does not take this lock.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Sign-ups and unsubscribes for one browser wait for each other, through a PostgreSQL advisory lock per browser held until the transaction ends. Two overlapping sign-ups leave one holder, the person with the later yes; turning a browser off during a sign-up turns it off for the new holder too. No migration; ADR-205's rule is unchanged. Verified: Codex's test and the unsubscribe test fail without the fix and pass with it; full backend suite 2778 passed, 10 skipped. task-467 describes the same bug.
+<!-- SECTION:FINAL_SUMMARY:END -->
