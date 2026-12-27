@@ -339,10 +339,20 @@ class Worker:
 
         send_id, integration_id, ceiling, brand_id = (
             send.id, send.fired_by_integration_id, send.fired_ceiling, send.brand_id)
+        # Saved together with the request (task-450): a worker that dies before
+        # that leaves the send under way, and another one comes here again.
+        self._back(send)
+        hold_for_size(self.db, send_id, size, ceiling, integration_id, brand_id)
+        # A request that was already open took the status back with it.
+        send = self._send(send_id, lock=True)
+        if send.status == "sending":
+            self._back(send)
+        self.db.commit()
+
+    @staticmethod
+    def _back(send) -> None:
         send.status = send.queued_from or "draft"
         send.queued_at = None
-        self.db.commit()
-        hold_for_size(self.db, send_id, size, ceiling, integration_id, brand_id)
 
     def _finish(self, send, status: str | None = None, nobody: str | None = None) -> None:
         """The send's outcome, from its people rather than declared: 100 failed
