@@ -54,6 +54,15 @@ def note(db: Session, event: str, send_instance_id: int, reason: str | None = No
                         reason=(reason or "")[:500] or None))
 
 
+def close_older(db: Session, send_instance_id: int) -> None:
+    """The send is started again: what was not mailed yet about earlier runs is
+    out of date. A request waiting for approval ends with its decision instead.
+    The caller commits."""
+    db.query(SendNoticeDB).filter(
+        SendNoticeDB.send_instance_id == send_instance_id, SendNoticeDB.done_at.is_(None), SendNoticeDB.event != WAITING,
+    ).update({"done_at": func.now()}, synchronize_session=False)
+
+
 def note_refused(db: Session, send_instance_id: int, reason: str) -> None:
     """A start that was refused with nobody watching. A scheduler asks again
     and again: once per reason, until the send was accepted in between."""
@@ -114,14 +123,13 @@ def _when(at: datetime) -> str:
 def _still_needs_somebody(db: Session, row, send, moved: dict) -> bool:
     from app.approvals import service as approvals
     from app.approvals.db_models import PENDING
-    from app.delivery.service import UNDER_WAY
 
     if row.event == WAITING:
         held = db.get(approvals.PendingActionDB, row.pending_action_id) if row.pending_action_id else None
         return held is not None and approvals.effective_status(held) == PENDING
     if row.event == STANDING_STILL:
         return moved[send.id] <= row.created_at        # ending is a move too
-    return send.status not in UNDER_WAY         # started again since
+    return True         # closed by `close_older` if it was started again
 
 
 def _line(db: Session, row, send) -> dict:

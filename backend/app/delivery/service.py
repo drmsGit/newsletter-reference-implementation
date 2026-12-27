@@ -1089,10 +1089,13 @@ def accept_send(
 
     # Everything above only reads, so a send it refuses keeps its status and can
     # be started again once the cause is fixed (task-14). This is the claim.
-    # What an earlier run left is cleared with it: its portions, and why it ended.
+    # What an earlier run left is cleared with it: its portions, why it ended, and
+    # alerts about it that were not mailed yet.
+    from app.delivery import notices
     from app.delivery.queue import forget_portions
 
     forget_portions(db, send_instance.id)
+    notices.close_older(db, send_instance.id)
     send_instance.queued_from = send_instance.status
     send_instance.status = QUEUED
     send_instance.queued_at = func.now()
