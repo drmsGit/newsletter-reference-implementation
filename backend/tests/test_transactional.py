@@ -296,6 +296,21 @@ def test_the_approver_is_told_it_skips_the_opt_in(db, world):
     assert any("opt-in" in w for w in described.warnings), described.warnings
 
 
+@pytest.mark.parametrize("subject, told", [("", True), (None, True), ("Your receipt", False)])
+def test_the_approver_is_told_when_the_email_has_no_subject(db, world, subject, told):
+    """It then goes out under the send's internal name (task-440)."""
+    from app.approvals.actions.send_fire import describe
+    from app.snapshots.db_models import SnapshotDB
+
+    send = _plan(db, world)
+    snapshot = db.get(SnapshotDB, send.snapshot_id)
+    frame = snapshot.render_context
+    snapshot.render_context = {**frame, "envelope": {**(frame.get("envelope") or {}), "subject": subject}}
+    db.commit()
+    described = describe(db, {"send_instance_id": send.id}, brand_id=world["brand"].id)
+    assert any("no subject" in w and send.name in w for w in described.warnings) is told, described.warnings
+
+
 def test_choosing_a_transactional_profile_is_audited_with_its_kind(db, world):
     with admin(db) as (cookied, headers):
         response = cookied.put(f"/campaigns/variants/{world['variant'].id}",

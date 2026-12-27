@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.ai.db_models import AIPromptDB
-from app.ai.tasks.registry import list_tasks
+from app.ai.tasks.registry import get_task, list_tasks
 from app.auth import service as auth
 from app.auth.db_models import RoleDB, RolePermissionDB
 from app.auth.permissions import SETTINGS_MANAGE, VIEW
@@ -25,6 +25,11 @@ from tests.machine import machine
 from tests.test_api_guard import signed_in
 
 client = TestClient(app, raise_server_exceptions=False)
+
+
+def _needs(task_key: str) -> str:
+    """The placeholders a prompt of this task must keep (task-440)."""
+    return " ".join(get_task(task_key).placeholders)
 
 
 @pytest.fixture
@@ -154,8 +159,8 @@ class TestPromptsAndModelsNeedAIRun:
         from app.auth.permissions import AI_RUN
 
         with person_with(db, [SETTINGS_MANAGE, AI_RUN]) as (c, h, _t):
-            first = c.post(f"/settings/ai/tasks/{task_key}/prompt", json={"body": "v-a"}, headers=h)
-            second = c.post(f"/settings/ai/tasks/{task_key}/prompt", json={"body": "v-b"}, headers=h)
+            first = c.post(f"/settings/ai/tasks/{task_key}/prompt", json={"body": f"v-a {_needs(task_key)}"}, headers=h)
+            second = c.post(f"/settings/ai/tasks/{task_key}/prompt", json={"body": f"v-b {_needs(task_key)}"}, headers=h)
         assert first.status_code == second.status_code == 201, second.text
         assert second.json()["version"] == first.json()["version"] + 1
         assert second.json()["is_published"] is True
@@ -403,7 +408,7 @@ class TestEverySettingsWriteIsAudited:
         since = self._last_audit_id(db)
         with admin(db) as (c, h):
             response = c.post(f"/settings/ai/tasks/{task_key}/prompt",
-                              json={"body": "a body that must not reach the log"}, headers=h)
+                              json={"body": f"a body that must not reach the log {_needs(task_key)}"}, headers=h)
         assert response.status_code == 201, response.text
         (row,) = self._audit_rows(db, since)
         assert row.detail["task"] == task_key
@@ -478,3 +483,26 @@ class TestSignalTuningKeepsDefaultsLive:
             any_type: CONTRIBUTION_WEIGHTS[any_type] + 1}, "a default was pinned as an override"
         assert settings.get_config(db, settings.HALF_LIFE_DAYS_KEY) == {}
         assert settings.get_signal_weights(db)[any_type] == CONTRIBUTION_WEIGHTS[any_type] + 1
+
+
+@pytest.mark.parametrize("key", [t.key for t in list_tasks()])
+class TestAPromptKeepsItsPlaceholders:
+    """Without its placeholder the platform had nowhere to put the text: the
+    model answered without ever seeing it, and nobody was told (task-440)."""
+
+    def test_one_left_out_is_refused_by_name_and_nothing_is_published(self, db, key):
+        needed = get_task(key).placeholders
+        assert needed, "every task works on something"
+        for missing in needed:
+            body = "a prompt " + " ".join(p for p in needed if p != missing)
+            with admin(db) as (c, h):
+                response = c.post(f"/settings/ai/tasks/{key}/prompt", json={"body": body}, headers=h)
+            assert response.status_code == 422, response.text
+            assert missing in response.json()["detail"]
+            assert db.query(AIPromptDB).filter(AIPromptDB.body == body).count() == 0
+
+    def test_the_prompt_the_task_starts_with_has_them_all(self, db, key):
+        with admin(db) as (c, _):
+            [shown] = [t for t in c.get("/settings").json()["ai_tasks"] if t["key"] == key]
+        assert shown["placeholders"] == list(get_task(key).placeholders)
+        assert all(p in get_task(key).default_prompt for p in shown["placeholders"])

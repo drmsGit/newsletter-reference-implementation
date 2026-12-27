@@ -486,10 +486,15 @@ def publish_task_prompt(db: Session, task_key: str, body: str):
     """A new, immutable prompt version (ADR-140 §3), for a task that exists."""
     from app.ai.service import publish_prompt
 
-    require_known_task(task_key)
+    meta = require_known_task(task_key)
     text = (body or "").strip()
     if not text:
         raise SettingsInvalid("A prompt cannot be empty.")
+    missing = [p for p in meta.placeholders if p not in text]
+    if missing:
+        raise SettingsInvalid(
+            f"The prompt must keep {' and '.join(missing)}: that is where the platform puts "
+            "what the AI works with. Without it, the AI would answer without having seen it.")
     return publish_prompt(db, task_key, text)
 
 

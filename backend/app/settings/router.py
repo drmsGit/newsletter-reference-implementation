@@ -82,7 +82,7 @@ def read_settings(request: Request, db: Session = Depends(get_db)):
             ],
             model=service.get_task_model(db, meta.key),
             approval_mode=service.get_task_approval_mode(db, meta.key),
-            held_form=meta.held_form,
+            held_form=meta.held_form, placeholders=list(meta.placeholders),
         ))
     return Settings(
         signals=SignalTuning(

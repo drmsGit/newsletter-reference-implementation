@@ -71,7 +71,11 @@ function Keys({ integration }: { integration: Integration }) {
   const revoke = useRevokeKey(integration.id)
   const [label, setLabel] = useState('')
   const [days, setDays] = useState(integration.suggested_expiry_days ? String(integration.suggested_expiry_days) : '')
-  const live = integration.credentials.filter((c) => !c.revoked_at)
+  // "Live" is neither revoked nor expired, as the server counts it (ADR-166).
+  const [openedAt] = useState(() => Date.now())
+  const kept = integration.credentials.filter((c) => !c.revoked_at)
+  const expired = kept.filter((c) => c.expires_at && new Date(c.expires_at).getTime() <= openedAt)
+  const live = kept.filter((c) => !expired.includes(c))
   return (
     <DetailSection id="integration-keys" title="Keys">
       {live.length === 0 ? (
@@ -88,6 +92,17 @@ function Keys({ integration }: { integration: Integration }) {
               <Button className="btn-plain btn-sm" onPress={() => revoke.mutate(c.id)}>
                 Revoke
               </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {expired.length > 0 && (
+        <ul aria-label="Expired keys" className="link-list">
+          {expired.map((c) => (
+            <li key={c.id} className="muted">
+              <span>
+                <code>{c.key_id}</code> {c.label && <strong>{c.label}</strong>} · expired {formatDate(c.expires_at!)}, no longer works
+              </span>
             </li>
           ))}
         </ul>

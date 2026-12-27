@@ -3544,6 +3544,11 @@ export interface components {
             /** Approval Mode */
             approval_mode: string;
             /**
+             * Placeholders
+             * @description What a published prompt must keep
+             */
+            placeholders: string[];
+            /**
              * Held Form
              * @description False: no approval step; the output appears only where a person takes it
              * @default true

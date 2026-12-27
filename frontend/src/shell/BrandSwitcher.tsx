@@ -7,9 +7,28 @@ import {
   Select,
   SelectValue,
 } from 'react-aria-components'
+import { useLocation, useNavigate } from 'react-router'
 
 import { useSwitchBrand, type SessionContext } from '../api/session'
 import { avatarHue, initials } from './avatar'
+
+/**
+ * The lists whose rows belong to one brand. A row left open would be "not
+ * found" in the new brand, for something entirely reasonable (task-36,
+ * task-440), so the switch shows its list instead. A person and a category
+ * belong to no brand (ADR-150 point 9) and stay open. **A new screen for one
+ * row of a brand gets a line here.**
+ */
+const ROWS_OF_A_BRAND: [row: RegExp, list: string][] = [
+  [/^\/campaigns\/\d+/, '/campaigns'],
+  [/^\/content\/\d+/, '/content/records'],
+  [/^\/audiences\/\d+/, '/audiences'],
+  [/^\/deliveries\/\d+/, '/deliveries'],
+  [/^\/decision-slots\/\d+/, '/decision-slots'],
+  [/^\/approvals\/\d+/, '/approvals'],
+  [/^\/settings\/brand-profiles\/\d+/, '/settings/brand-profiles'],
+  [/^\/settings\/personalisation\/\d+/, '/settings/personalisation'],
+]
 
 /**
  * Change the brand this session is working in.
@@ -38,7 +57,12 @@ export default function BrandSwitcher({
   collapsed?: boolean
   onExpand?: () => void
 }) {
-  const switchBrand = useSwitchBrand()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const switchBrand = useSwitchBrand(() => {
+    const list = ROWS_OF_A_BRAND.find(([row]) => row.test(pathname))?.[1]
+    if (list) void navigate(list)
+  })
   const brand = session.brand
 
   if (!brand?.switchable) return null

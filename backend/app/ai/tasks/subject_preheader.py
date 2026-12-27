@@ -81,6 +81,7 @@ META = TaskMeta(
         "automatically."
     ),
     default_prompt=DEFAULT_PROMPT,
+    placeholders=("{content}",),
     max_output_tokens=MAX_OUTPUT_TOKENS,
 )
 

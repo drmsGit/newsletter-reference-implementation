@@ -63,6 +63,7 @@ const SETTINGS = {
       model: null,
       approval_mode: 'require_approval',
       held_form: true,
+      placeholders: ['{content}'],
     },
   ],
   governed_models: ['claude-opus-5'],

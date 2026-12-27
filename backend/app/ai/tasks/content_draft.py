@@ -68,6 +68,7 @@ META = TaskMeta(
         "person takes what they want on the record's page; nothing is saved by itself."
     ),
     default_prompt=DEFAULT_PROMPT,
+    placeholders=("{source}", "{fields}"),
     max_output_tokens=MAX_OUTPUT_TOKENS,
     held_form=False,
 )

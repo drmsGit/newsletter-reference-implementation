@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { AlertTriangle } from 'lucide-react'
-import { Button, Checkbox, Input, Label, TextField } from 'react-aria-components'
+import { Button, Checkbox, Input, Label, Text, TextField } from 'react-aria-components'
 import { Link, useParams, useSearchParams } from 'react-router'
 
 import {
@@ -178,6 +178,11 @@ function WhatGoesOut({ variantId }: { variantId: number }) {
           </p>
         )}
       </div>
+      {preview.data?.html && !preview.data.subject?.trim() && (
+        <p role="alert">
+          This email has no subject. Add one before you plan: without it, the email goes out under the name of the send.
+        </p>
+      )}
       {preview.isError && <p role="alert">Cannot be sent yet: {refused(preview.error, 'see it')}</p>}
       {preview.data &&
         (preview.data.html ? (
@@ -310,10 +315,13 @@ function PlanStep({
   defaultName: string
   onPlanned: (id: number) => void
 }) {
-  const groups = useAudienceGroups()
+  const [find, setFind] = useState('')
+  const groups = useAudienceGroups(0, find.trim())
   const plan = usePlanVariantSend(variantId)
   const [name, setName] = useState(defaultName)
-  const [groupId, setGroupId] = useState('')
+  // The whole choice, not only its id: a new search must not lose its name.
+  const [group, setGroup] = useState<{ id: string; name: string } | null>(null)
+  const groupId = group?.id ?? ''
   const [provider, setProvider] = useState('mock')
   const [sender, setSender] = useState<string | null>(null)
   const [timing, setTiming] = useState('now')
@@ -321,6 +329,9 @@ function PlanStep({
   const [skip, setSkip] = useState(false)
   const [missing, setMissing] = useState<string[]>([])
   const from = useSender(channel, provider, sender)
+  const listed = (groups.data?.items ?? []).map((g) => ({ id: String(g.id), name: g.name }))
+  const more = groups.data != null && groups.data.total > listed.length
+  const options = group && !listed.some((g) => g.id === group.id) ? [group, ...listed] : listed
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -354,14 +365,22 @@ function PlanStep({
         </TextField>
         {/* The reach sits under its audience (render 25). */}
         <div>
+          {(find !== '' || more) && (
+            <TextField value={find} onChange={setFind}>
+              <Label>Find an audience</Label>
+              <Input />
+              {more && (
+                <Text slot="description">
+                  The list shows {listed.length} of {groups.data?.total}.
+                </Text>
+              )}
+            </TextField>
+          )}
           <Choice
             label="Audience"
-            options={[
-              { id: '', name: 'Choose an audience group' },
-              ...(groups.data?.items ?? []).map((g) => ({ id: String(g.id), name: g.name })),
-            ]}
+            options={[{ id: '', name: 'Choose an audience group' }, ...options]}
             selected={groupId}
-            onChange={setGroupId}
+            onChange={(id) => setGroup(options.find((g) => g.id === id) ?? null)}
           />
           {groupId && <Reachable groupId={Number(groupId)} channel={channel} />}
         </div>

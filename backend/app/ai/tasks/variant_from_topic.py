@@ -76,6 +76,7 @@ META = TaskMeta(
         "A person reviews it and builds what they tick."
     ),
     default_prompt=DEFAULT_PROMPT,
+    placeholders=("{topic}", "{records}"),
     max_output_tokens=MAX_OUTPUT_TOKENS,
     held_form=False,
 )

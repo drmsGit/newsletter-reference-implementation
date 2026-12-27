@@ -10,7 +10,7 @@ afterEach(() => vi.unstubAllGlobals())
 function task(key: string, label: string, extra: object = {}) {
   return {
     key, label, description: `${label} does its job.`, prompt_body: 'Write well.', prompt_version: null,
-    versions: [], model: null, approval_mode: 'require_approval', held_form: true, ...extra,
+    versions: [], model: null, approval_mode: 'require_approval', held_form: true, placeholders: ['{content}'], ...extra,
   }
 }
 
@@ -54,6 +54,17 @@ describe('the AI prompts (task-372, decision 23)', () => {
     fireEvent.click(within(list).getByText('Subject & preheader'))
     expect(await screen.findByRole('heading', { name: 'Subject & preheader', level: 2 })).toBeInTheDocument()
     expect(subject).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('says which placeholders a prompt must keep (task-440)', async () => {
+    const mine = { ...SETTINGS, may_configure_ai: true, ai_tasks: [
+      task('content_translate', 'Content translation', { placeholders: ['{fields}', '{target_language}'] })] }
+    stubFetch({ 'GET /settings': () => jsonResponse(mine) })
+    renderWithProviders(
+      <Routes><Route path={`${AI_PROMPTS}/:key`} element={<AiPromptDetail />} /></Routes>,
+      { route: `${AI_PROMPTS}/content_translate` },
+    )
+    expect(await screen.findByText(/^Keep {fields} and {target_language}:/)).toBeInTheDocument()
   })
 
   it('does not carry an output mode chosen on one task to the next', async () => {

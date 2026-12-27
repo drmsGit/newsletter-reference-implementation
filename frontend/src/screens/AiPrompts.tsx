@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { GridList, GridListItem, Label, TextArea, TextField } from 'react-aria-components'
+import { GridList, GridListItem, Label, Text, TextArea, TextField } from 'react-aria-components'
 import { useMatch, useNavigate, useParams } from 'react-router'
 
 import {
@@ -245,6 +245,11 @@ function PromptEditor({ task }: { task: Task }) {
       <TextField value={body} onChange={setBody}>
         <Label>Prompt for {task.label}</Label>
         <TextArea rows={10} />
+        {task.placeholders.length > 0 && (
+          <Text slot="description">
+            Keep {task.placeholders.join(' and ')}: that is where the platform puts what the AI works with.
+          </Text>
+        )}
       </TextField>
       {publish.isSuccess ? (
         <p role="status">

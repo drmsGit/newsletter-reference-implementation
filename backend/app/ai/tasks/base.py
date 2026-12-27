@@ -49,6 +49,10 @@ class TaskMeta:
     #: offering the switch, and the server refuses `require_approval` for it
     #: (ADR-140 addendum 2026-10-16).
     held_form: bool = True
+    #: What a published prompt must keep: where the platform puts the text the
+    #: task works on. Without one the model answers without having seen it, and
+    #: nothing says so (task-440).
+    placeholders: tuple[str, ...] = ()
 
 
 def json_object(text: str) -> dict | None:

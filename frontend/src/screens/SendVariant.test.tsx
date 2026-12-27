@@ -91,6 +91,56 @@ describe('sending a variant (task-67; ADR-183 addendum 2026-10-13)', () => {
     expect(screen.queryByRole('button', { name: /Freeze/ })).not.toBeInTheDocument()
   })
 
+  it.each(['', '   ', null])('warns that an email without a subject (%j) goes out under the name of the send', async (subject) => {
+    const { handlers } = server()
+    open({
+      ...handlers,
+      'GET /snapshots/variants/3/preview': () =>
+        jsonResponse({ channel: 'email', subject, preheader: null, html: '<p>Hello</p>', fields: null }),
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('This email has no subject.')
+  })
+
+  it('does not warn about a subject that is there', async () => {
+    open(server().handlers)
+    await screen.findByTitle('What goes out')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('finds an audience beyond the first page, and keeps it chosen', async () => {
+    const { handlers, writes } = server()
+    const asked: (string | null)[] = []
+    open({
+      ...handlers,
+      'GET /api/audience-groups/': (request: Request) => {
+        const q = new URL(request.url).searchParams.get('q')
+        asked.push(q)
+        const items = q === 'far' ? [{ id: 77, name: 'Far away', created_at: T }]
+          : q ? [] : [{ id: 5, name: 'Newsletter', created_at: T }]
+        return jsonResponse({ items, total: q ? items.length : 120, limit: 50, offset: 0 })
+      },
+      'GET /api/audience-groups/77/preview': () =>
+        jsonResponse({ resolved_count: 3, reachable_count: 2, dropped_by_stage: {}, items: [], total: 0 }),
+    })
+    const search = await screen.findByLabelText('Find an audience')
+    expect(screen.getByText('The list shows 1 of 120.')).toBeInTheDocument()
+    fireEvent.change(search, { target: { value: 'far' } })
+    await waitFor(() => expect(asked).toContain('far'))
+    await choose(/^(?!Find).*Audience/, 'Far away')
+    fireEvent.change(search, { target: { value: 'nothing like it' } })
+    await waitFor(() => expect(asked).toContain('nothing like it'))
+    expect(await screen.findByRole('button', { name: /Audience/ })).toHaveTextContent('Far away')
+    fireEvent.click(screen.getByRole('button', { name: 'Plan the send' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(await writes[0].json()).toMatchObject({ audience_group_id: 77 })
+  })
+
+  it('offers no search while every audience fits in the list', async () => {
+    open(server().handlers)
+    await screen.findByRole('button', { name: /Audience/ })
+    expect(screen.queryByLabelText('Find an audience')).not.toBeInTheDocument()
+  })
+
   it('sends a test any time, before planning, through the chosen provider', async () => {
     const { handlers, writes } = server()
     open(handlers)

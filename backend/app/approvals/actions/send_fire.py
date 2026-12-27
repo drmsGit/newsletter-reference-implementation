@@ -163,6 +163,11 @@ def describe(db: Session, payload: dict, *, brand_id: int) -> ActionDescription:
 
         if is_frame(snapshot.render_context) and (refusal := profile_refusal(snapshot.render_context)):
             blocked_reason = refusal
+        # The send then uses its own, internal name as the subject (task-440).
+        if snapshot.render_context.get("channel") == "email" and not str(
+                (snapshot.render_context.get("envelope") or {}).get("subject") or "").strip():
+            warnings.append(
+                f"This email has no subject. It would go out as \u201c{send_instance.name}\u201d, the name of the send.")
 
     from app.delivery.service import STOPPED, UNDER_WAY
 

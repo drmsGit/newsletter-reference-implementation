@@ -170,7 +170,7 @@ export function useVerifyCode() {
  * nothing to read from the response. Re-reading the session is how the client
  * learns where it ended up, which is what the backend's own description says.
  */
-export function useSwitchBrand() {
+export function useSwitchBrand(onSwitched?: () => void) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (brandId: number) => {
@@ -178,7 +178,11 @@ export function useSwitchBrand() {
         await api.POST('/auth/session/brand', { body: { brand_id: brandId } }),
       )
     },
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      // First, so an open row of the old brand is not asked for in the new one.
+      onSwitched?.()
+      return queryClient.invalidateQueries()
+    },
   })
 }
 

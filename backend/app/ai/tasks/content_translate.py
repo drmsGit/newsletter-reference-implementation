@@ -70,6 +70,7 @@ META = TaskMeta(
         "changes, a fresh translation is proposed field by field."
     ),
     default_prompt=DEFAULT_PROMPT,
+    placeholders=("{fields}", "{target_language}"),
     max_output_tokens=MAX_OUTPUT_TOKENS,
     held_form=False,
 )
