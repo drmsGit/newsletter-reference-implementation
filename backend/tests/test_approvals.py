@@ -382,6 +382,9 @@ class TestOneOpenRequestPerSubject:
         new = _request(db, planted_action, subject_id=subject_id)
         db.expire_all()
         assert (new.status, lapsed.status, other.status) == (PENDING, EXPIRED, PENDING)
+        from app.audit.db_models import AuditEventDB
+        assert [e.subject_id for e in db.query(AuditEventDB).filter(
+            AuditEventDB.action == approvals.LAPSED, AuditEventDB.subject_id.in_([lapsed.id, other.id]))] == [lapsed.id]
 
     def test_the_database_refuses_it_too(self, db, planted_action):
         """Straight past the service, the way a second process would arrive."""

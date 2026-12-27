@@ -19,7 +19,7 @@ import inspect
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -159,7 +159,7 @@ def request_approval(
             f"parameter named '{meta.subject_scope_param}'."
         )
 
-    retire_lapsed(db, action_key, meta.subject_type, subject_id, subject_scope or "")
+    lapsed = _retire_lapsed(db, action_key, meta.subject_type, subject_id, subject_scope or "")
     ttl = ttl_seconds if ttl_seconds is not None else meta.default_ttl_seconds
     row = PendingActionDB(
         action_key=action_key,
@@ -196,6 +196,12 @@ def request_approval(
         )
     db.refresh(row)
 
+    for lapsed_id, lapsed_brand in lapsed:
+        audit.record(
+            db, LAPSED, actor_type=ACTOR_SYSTEM, actor_id=None,
+            subject_type=SUBJECT, subject_id=lapsed_id, brand_id=lapsed_brand,
+            detail={"action_key": action_key},
+        )
     audit.record(
         db, REQUESTED,
         actor_type=requested_by_type, actor_id=requested_by_id,
@@ -547,19 +553,21 @@ def _expire(db: Session, row: PendingActionDB) -> bool:
     return expired
 
 
-def retire_lapsed(db: Session, action_key: str, subject_type: str, subject_id: int, subject_scope: str = "") -> None:
+def _retire_lapsed(db: Session, action_key: str, subject_type: str, subject_id: int, subject_scope: str) -> list:
     """Close this subject's request if its deadline has passed. Its status still
     says `pending`, so it would refuse the next one as a duplicate of a request
-    nobody can answer any more. Commits, but only when there is one."""
-    for row in db.query(PendingActionDB).filter(
-        PendingActionDB.action_key == action_key,
-        PendingActionDB.subject_type == subject_type,
-        PendingActionDB.subject_id == subject_id,
-        PendingActionDB.subject_scope == subject_scope,
-        PendingActionDB.status == PENDING,
-        PendingActionDB.expires_at <= func.now(),
-    ).all():
-        _expire(db, row)
+    nobody can answer any more. WITHOUT committing: the caller saves it together
+    with the new request. Returns (id, brand id) of each, for the caller to audit."""
+    return db.execute(
+        update(PendingActionDB).where(
+            PendingActionDB.action_key == action_key,
+            PendingActionDB.subject_type == subject_type,
+            PendingActionDB.subject_id == subject_id,
+            PendingActionDB.subject_scope == subject_scope,
+            PendingActionDB.status == PENDING,
+            PendingActionDB.expires_at <= func.now(),
+        ).values(status=EXPIRED, decided_at=func.now()).returning(PendingActionDB.id, PendingActionDB.brand_id)
+        .execution_options(synchronize_session=False)).all()
 
 
 def expire_due_pending_actions(db: Session) -> list[int]:
