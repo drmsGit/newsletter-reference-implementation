@@ -1,0 +1,46 @@
+---
+id: TASK-459
+title: Two people signing up for push in one browser at the same moment both keep it
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-27T18:22:55Z'
+labels:
+  - backend
+dependencies: []
+type: bug
+ordinal: 100100
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Found by Codex (commit 8a33cbf, a follow-up to task-448) and confirmed on 2026-12-27 on `origin/main` 19a3c0a5: the test fails with both people's addresses active, where the earlier one should be invalid.
+
+**The defect.** `subscribe` (`backend/app/recipients/push.py`) reads the rows for the browser's endpoint, decides who takes the browser, and then writes. Nothing makes a second request wait. When two sign-ups for one browser overlap, neither sees the other's row, `_takes_browser` says yes to both, and both are stored active. No unique rule in `AddressabilityDB` refuses the second one.
+
+**Why it matters.** The browser then shows both people's notifications to whoever uses it. ADR-205 (second addendum of 2026-12-26) rules that out: a browser belongs to the person with the latest yes. Repeating the same requests does not repair it, because an equal time does not take the browser. Only a still later yes does.
+
+**How likely.** Rare: two requests for one browser within a fraction of a second, for example a website that sends queued sign-ups in parallel.
+
+**`unsubscribe` has the same gap.** It reads the active rows and then marks them expired. If a sign-up moves the browser to someone else in between, the browser the visitor turned off stays on for the new holder.
+
+**Decided with the user on 2026-12-27:** requests for the same browser wait for each other, in both functions, through a PostgreSQL advisory lock per browser. No migration. A unique index on active endpoints would also cover other writers, but needs a migration and a clean-up of existing duplicates.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Two overlapping sign-ups for one browser leave it with the person whose yes is later, and the other address invalid
+- [ ] #2 A browser turned off while another person's sign-up for it is being saved ends with no active holder
+- [ ] #3 Sign-ups for different browsers do not wait for each other
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Bring in Codex's test unchanged and commit it failing.
+2. backend/app/recipients/push.py: a small helper takes a transaction-level advisory lock keyed on the endpoint. subscribe and unsubscribe call it before they read the rows.
+3. Add a test for the unsubscribe overlap and one for two different browsers.
+4. docs/implementation/WebPush.md: one sentence. ADR-205's rule does not change, so no addendum.
+5. Full backend suite.
+<!-- SECTION:PLAN:END -->

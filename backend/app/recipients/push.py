@@ -38,10 +38,11 @@ other devices keep their push, the same reading as a push service's 410
 (ADR-205 point 5).
 """
 import base64
+import hashlib
 import os
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.recipients.consent import (
@@ -56,6 +57,9 @@ SOURCE = "web_push"
 #: How far ahead of ours the website's clock may be. Small on purpose: within
 #: it, a repeat could still beat an unsubscribe made in the same minute.
 CLOCK_TOLERANCE = timedelta(minutes=1)
+#: The first of an advisory lock's two numbers, as in `delivery/queue.py`; the
+#: second stands for the browser. Any number works that nothing else here uses.
+BROWSER_LOCK = 20501
 
 
 class PushIntakeError(ValueError):
@@ -121,6 +125,15 @@ def find_person(db: Session, *, external_id: str | None, email: str | None) -> R
     return person
 
 
+def _one_at_a_time_per_browser(db: Session, endpoint: str) -> None:
+    """Hold this browser until the transaction ends: whoever signs up or
+    unsubscribes in it next waits, and then sees who has it (task-459). A lock
+    on the rows would not do, because a new browser has none yet. Two browsers
+    that share a number only wait for each other."""
+    number = int.from_bytes(hashlib.sha256(endpoint.encode()).digest()[:4], signed=True)
+    db.execute(text("SELECT pg_advisory_xact_lock(:kind, :browser)"), {"kind": BROWSER_LOCK, "browser": number})
+
+
 def _rows_for_endpoint(db: Session, endpoint: str) -> list[AddressabilityDB]:
     return (
         db.query(AddressabilityDB)
@@ -180,6 +193,9 @@ def subscribe(
     person = find_person(db, external_id=external_id, email=email)
     value = {"token": endpoint, "platform": PLATFORM, "p256dh": p256dh, "auth": auth}
 
+    # Before the person's own lock below, always in this order, so two requests
+    # never hold what the other one needs.
+    _one_at_a_time_per_browser(db, endpoint)
     rows = _rows_for_endpoint(db, endpoint)
     mine = next((row for row in rows if row.recipient_id == person.id), None)
     takes = _takes_browser(rows, accepted_at)
@@ -224,6 +240,7 @@ def unsubscribe(db: Session, *, endpoint: str) -> list[AddressabilityDB]:
     """Mark every active row for this endpoint expired. Nothing found is not
     an error: the browser may unsubscribe a subscription that was never handed
     in, or already expired at a send."""
+    _one_at_a_time_per_browser(db, endpoint)
     rows = [row for row in _rows_for_endpoint(db, endpoint) if row.status == "active"]
     for row in rows:
         row.status = "expired"
