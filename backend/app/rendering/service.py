@@ -59,7 +59,9 @@ def _template(source: str):
     return _jinja.from_string(source)
 
 
-_inliner = css_inline.CSSInliner()
+#: A mail carries its own styles. Left on, this fetches every stylesheet a
+#: template links to, from the web and from the server's disk.
+_inliner = css_inline.CSSInliner(load_remote_stylesheets=False)
 
 _BRAND_CSS_PATH = (
     Path(__file__).parent.parent.parent.parent / "storage" / "modules" / "email" / "brand.css"
