@@ -310,6 +310,7 @@ def test_an_audience_that_emptied_mails_nobody(db, world, planned):
 
 # --- an error ----------------------------------------------------------------------------
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_an_error_stops_the_send_and_a_retry_mails_the_rest(db, world, planned, monkeypatch):
     send, _, _ = planned(5)
 
@@ -337,9 +338,9 @@ def worker(tmp_path):
     log.touch()
     running = []
 
-    def start(hang_after=0):
+    def start(hang_after=0, batch=1):
         process = subprocess.Popen(
-            [sys.executable, "-m", "tests.queue_worker", str(log), str(hang_after)],
+            [sys.executable, "-m", "tests.queue_worker", str(log), str(hang_after), str(batch)],
             cwd=Path(__file__).parents[1], env={**os.environ, "DATABASE_URL": engine.url.render_as_string(False)},
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         running.append(process)
@@ -361,23 +362,28 @@ def _until(check, seconds=20):
     raise AssertionError("it did not happen in time")
 
 
+@pytest.mark.parametrize("batch, left", [
+    (1, ["sent", "sent", "uncertain", "sent", "sent", "sent"]),
+    # Killed in the middle of a call for three: all of them may have been mailed.
+    (3, ["uncertain"] * 3 + ["sent"] * 3),
+])
 def test_a_killed_workers_portion_is_finished_by_another_and_nobody_is_mailed_twice(
-        db, world, planned, worker, monkeypatch):
+        db, world, planned, worker, monkeypatch, batch, left):
     monkeypatch.setattr(queue, "SEND_PORTION", 4)
     send, people, _ = planned(6)
     addresses = [_address(db, p) for p in people]
     _accept(db, send)
     with queue.worker_session() as own:
         queue.Worker(own).work_once(only=send.id)       # portions of four, made here
-    dying = worker(hang_after=2)
+    dying = worker(2, batch)
     _until(lambda: len(worker.handed()) == 3)
     with pytest.raises(ValueError, match="still working|not stranded"):
         delivery.release_send_instance(db, send.id, brand_id=send.brand_id)
     os.kill(dying.pid, signal.SIGKILL)
     dying.wait()
-    worker()
+    worker(batch=batch)
     _until(lambda: _status(send.id) not in ("queued", "sending"))
-    assert _statuses(db, send) == ["sent", "sent", "uncertain", "sent", "sent", "sent"]
+    assert _statuses(db, send) == left
     assert sorted(worker.handed()) == sorted(addresses), "everyone was handed over exactly once"
     assert _status(send.id) == "partial_failed"
 
@@ -387,12 +393,18 @@ def _status(send_id):
         return other.get(SendInstanceDB, send_id).status
 
 
-def test_a_worker_that_loses_its_connection_mails_nobody_more(db, world, planned, monkeypatch):
+@pytest.mark.parametrize("batch, delivered, left", [
+    (1, 2, ["sent", "uncertain", "sent", "sent"]),
+    (2, 2, ["uncertain", "uncertain", "sent", "sent"]),
+])
+def test_a_worker_that_loses_its_connection_mails_nobody_more(
+        db, world, planned, monkeypatch, batch, delivered, left):
     """The other half of taking over: the first worker is still running, only its
     lock is gone. SQLAlchemy would reconnect and carry on beside the second."""
     monkeypatch.setattr(queue, "SEND_PORTION", 4)
     send, _, _ = planned(4)
     _accept(db, send)
+    monkeypatch.setattr(mock_module.MockProvider, "batch_size", batch)
     pids = {}
 
     def cut(n, _):
@@ -406,9 +418,9 @@ def test_a_worker_that_loses_its_connection_mails_nobody_more(db, world, planned
         first = queue.Worker(own)
         first.work_once(only=send.id)
         first.work_once(only=send.id)
-    assert len(world["delivered"]) == 2
+    assert len(world["delivered"]) == delivered
     queue.work_off(send.id)
-    assert _statuses(db, send) == ["sent", "uncertain", "sent", "sent"]
+    assert _statuses(db, send) == left
     assert len(world["delivered"]) == 4
 
 
@@ -424,6 +436,7 @@ def test_a_session_never_moves_to_another_connection():
             own.rollback()
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_a_worker_asked_to_stop_leaves_nobody_uncertain(db, world, planned, monkeypatch):
     monkeypatch.setattr(queue, "SEND_PORTION", 4)
     send, _, _ = planned(4)

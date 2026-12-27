@@ -175,3 +175,19 @@ def test_an_email_send_still_makes_one_call_with_the_execution_key(db, world, mo
     assert rows[person.id] == ("sent", None)
     [(address, key)] = handed
     assert set(address) == {"email"} and "-address-" not in key
+
+
+def test_people_with_several_addresses_go_one_at_a_time_whatever_the_provider_takes(db, world, monkeypatch):
+    """The mock takes batches, but one person's outcome here is several answers (task-127.3)."""
+    from app.delivery.providers import mock as mock_module
+
+    anna, ben = world["person"]("push", picks=True), world["person"]("push", picks=True)
+    _subscription(db, anna, "laptop")
+    handed, batches = [], []
+    original = mock_module.MockProvider.send
+    monkeypatch.setattr(mock_module.MockProvider, "send", lambda self, address, artifact: (
+        handed.append(artifact.idempotency_key), original(self, address, artifact))[1])
+    monkeypatch.setattr(mock_module.MockProvider, "send_batch", lambda self, mails, key: batches.append(mails))
+    _, rows = world["send"](world["variant"]("push"), [anna, ben])
+    assert {rows[anna.id][0], rows[ben.id][0]} == {"sent"} and batches == []
+    assert len(handed) == len(set(handed)) == 3

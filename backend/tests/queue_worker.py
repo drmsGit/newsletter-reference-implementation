@@ -1,6 +1,6 @@
 """A real send worker in a process of its own, for tests/test_send_queue.py.
 
-    python -m tests.queue_worker <log file> <hang after n people, or 0>
+    python -m tests.queue_worker <log file> <hang after n people, or 0> <mails per call>
 
 The mock provider writes every address it is handed to the log file, and after
 `n` of them hangs in the middle of the next hand-over, which is where a test
@@ -15,6 +15,7 @@ from app.send_worker import run_worker
 
 def main() -> None:
     log, hang_after = sys.argv[1], int(sys.argv[2])
+    mock.MockProvider.batch_size = int(sys.argv[3])
     capture = mock.MockProvider.send
     handed = 0
 

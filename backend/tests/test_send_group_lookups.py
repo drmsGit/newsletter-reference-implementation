@@ -167,6 +167,7 @@ def test_a_template_is_compiled_once_per_text(slot_send, monkeypatch):
 
 # --- and never older than a group -------------------------------------------------------
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_content_withdrawn_during_a_send_drops_out_at_the_next_group(db, slot_send, monkeypatch):
     monkeypatch.setattr(delivery, "SEND_GROUP", 2, raising=False)
     withdrawn = {}
@@ -185,6 +186,7 @@ def test_content_withdrawn_during_a_send_drops_out_at_the_next_group(db, slot_se
 
 # --- what protects a person is read for each of them ------------------------------------
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_someone_another_run_has_sent_to_meanwhile_is_not_mailed(db, world, slot_send, monkeypatch):
     """Two runs of one send are not meant to happen, but a person can release a
     send that is slow rather than dead (ADR-192). The status read right before

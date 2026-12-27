@@ -15,18 +15,20 @@ import json
 import logging
 import uuid
 
-from app.delivery.providers.base import DeliveryProvider, SendResult
+from app.delivery.providers.base import BatchAnswer, BatchMail, BatchSending, DeliveryProvider, SendResult
 from app.rendering.renderers.base import RenderedArtifact
 
 logger = logging.getLogger(__name__)
 
 
-class MockProvider(DeliveryProvider):
+class MockProvider(DeliveryProvider, BatchSending):
 
     #: Empty = every channel. See the module docstring.
     channels = frozenset()
     #: Nothing leaves this machine, so the development address is fine here.
     reaches_real_inboxes = False
+    batch_size = 100
+    repeat_is_safe = False
 
     def send(self, address: dict, artifact: RenderedArtifact) -> SendResult:
         # Logged rather than discarded: with no app and no device, this line is
@@ -48,3 +50,6 @@ class MockProvider(DeliveryProvider):
             provider_message_id=f"mock-{uuid.uuid4()}",
             message="accepted",
         )
+
+    def send_batch(self, mails: list[BatchMail], key: str) -> BatchAnswer:
+        return BatchAnswer(results=[self.send(mail.address, mail.artifact) for mail in mails])

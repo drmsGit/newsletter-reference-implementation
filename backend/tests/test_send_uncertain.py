@@ -64,6 +64,7 @@ def second_provider_call_raises(monkeypatch):
     return lambda: monkeypatch.setattr(mock_module.MockProvider, "send", capture)
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_a_recipient_whose_provider_call_raised_is_never_sent_again(db, world, second_provider_call_raises):
     people = [world["person"](), world["person"]()]
     send = _planned(db, world, people)
@@ -88,6 +89,7 @@ def test_a_recipient_whose_provider_call_raised_is_never_sent_again(db, world, s
     assert (parent.sent_count, parent.failed_count) == (1, 1)
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_work_never_attempted_is_still_sent_on_retry(db, world, monkeypatch):
     """The failure comes before the provider call, so nothing could have left."""
     import app.rendering.frame as frame
@@ -114,6 +116,7 @@ def test_work_never_attempted_is_still_sent_on_retry(db, world, monkeypatch):
     assert len(world["delivered"]) == 1
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_the_executions_list_finds_the_uncertain_ones(db, world, second_provider_call_raises):
     people = [world["person"](), world["person"]()]
     send = _planned(db, world, people)

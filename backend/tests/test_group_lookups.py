@@ -186,6 +186,7 @@ def test_remembering_changes_no_pick_and_no_mail(db, world, liking, monkeypatch)
             for p in people for e in [picks._execution(db, p)]] == made
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_consent_withdrawn_inside_a_group_still_stops_that_person(db, world, liking, monkeypatch):
     """The gate ran for everyone at the start; the check before each decision
     is what sees this, and it refuses loudly (ADR-163 point 8)."""
@@ -203,6 +204,7 @@ def test_consent_withdrawn_inside_a_group_still_stops_that_person(db, world, lik
 
 # --- and never older than a group -------------------------------------------------------
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_content_withdrawn_drops_out_of_a_personalised_slot_at_the_next_group(db, liking, monkeypatch):
     monkeypatch.setattr(delivery, "SEND_GROUP", 2)
     a, _ = liking.records
@@ -216,6 +218,7 @@ def test_content_withdrawn_drops_out_of_a_personalised_slot_at_the_next_group(db
     assert [_picked(db, p) for p in people] == [[a], [a], [], []]
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_content_deleted_inside_a_group_costs_one_person_the_slot_and_never_the_send(db, world, liking, monkeypatch):
     """Only content nobody was ever shown can be deleted, so it is one the
     group has as a candidate and first picks for the third person."""
@@ -231,6 +234,7 @@ def test_content_deleted_inside_a_group_costs_one_person_the_slot_and_never_the_
     assert statuses == ["sent"] * 4, "typed-in content still goes out"
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_after_deleted_content_the_next_person_gets_their_second_choice(db, world, liking, monkeypatch):
     a, b = liking.records
     topic = {r: db.query(ContentCategoryAssignmentDB).filter_by(content_id=r).one().category_id for r in (a, b)}
@@ -245,6 +249,7 @@ def test_after_deleted_content_the_next_person_gets_their_second_choice(db, worl
     assert [_picked(db, p) for p in people] == [[a], [], [a], [a]]
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_an_address_changed_during_a_send_counts_from_the_next_group(db, world, liking, monkeypatch):
     monkeypatch.setattr(delivery, "SEND_GROUP", 2)
     before = {}

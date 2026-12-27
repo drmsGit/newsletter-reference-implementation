@@ -28,12 +28,13 @@ stores the results.
 
 - `backend/app/delivery/service.py` — plan, accept, reconcile, schedule, and sending one portion
 - `backend/app/delivery/queue.py` — the queue: portions, the worker, its locks ([[ADR-213 — Large Sends Run in Portions Through a Worker]])
+- `backend/app/delivery/handover.py` — one call to the provider, and what follows from its answer: repeat, wait, one by one, or uncertain
 - `backend/app/delivery/notices.py` — tells people by system mail when a send needs them; the app runs its check every minute
 - `backend/app/send_worker.py` — the worker program, `python -m app.send_worker`
 - `backend/app/delivery/db_models.py` — the tables: `SendInstanceDB`, `SendPortionDB`, `DeliveryExecutionDB`
 - `backend/app/delivery/models.py` — Pydantic request/response schemas
 - `backend/app/delivery/router.py` — the `/delivery/*` JSON endpoints
-- `backend/app/delivery/providers/` — the **outbound** provider adapters (see [[providers]] for the boundary): `base.py` (the `DeliveryProvider` contract + `SendResult`), `factory.py` (`get_provider`, `AVAILABLE_DELIVERY_PROVIDERS`), `mock.py`, `resend.py`, `webpush.py`
+- `backend/app/delivery/providers/` — the **outbound** provider adapters (see [[providers]] for the boundary): `base.py` (the `DeliveryProvider` contract + `SendResult`, and `BatchSending` for vendors that take many mails per call), `factory.py` (`get_provider`, `AVAILABLE_DELIVERY_PROVIDERS`), `mock.py`, `resend.py`, `webpush.py`
 
 ## Public surface
 

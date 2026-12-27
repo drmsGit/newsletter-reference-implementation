@@ -24,7 +24,7 @@ All under `backend/app/delivery/providers/`:
 
 | File | Role |
 |------|------|
-| [`base.py`](../backend/app/delivery/providers/base.py) | The contract. `DeliveryProvider` ABC with one method: `send(address, artifact) -> SendResult`. `address` is the stored address value — `{"email": …}` for email (ADR-205 point 3); `artifact` carries the rendered body and its envelope (subject, unsubscribe header). `SendResult` = `{success, provider_message_id, message, uncertain, address_gone}`. |
+| [`base.py`](../backend/app/delivery/providers/base.py) | The contract. `DeliveryProvider` ABC with one method: `send(address, artifact) -> SendResult`. `address` is the stored address value — `{"email": …}` for email (ADR-205 point 3); `artifact` carries the rendered body and its envelope (subject, unsubscribe header). `SendResult` = `{success, provider_message_id, message, uncertain, address_gone, wait_seconds}`. `BatchSending` is a second, optional interface for ESPs that take many mails per call. |
 | [`resend.py`](../backend/app/delivery/providers/resend.py) | The real worked example — httpx POST to Resend's API, credentials from env, maps the HTTP response to `SendResult`. Never raises on a send failure; returns `success=False` with the provider's message. |
 | [`mock.py`](../backend/app/delivery/providers/mock.py) | No-op provider that always "succeeds" with a fake id. Default when no provider is set. |
 | [`factory.py`](../backend/app/delivery/providers/factory.py) | Maps a provider **name string** → provider instance. This is the only place names are wired up. |
@@ -52,8 +52,8 @@ Campaign → Variant → Snapshot → SendInstance ──(provider="resend")─�
 - Starting a send only queues it. A worker ([`delivery/queue.py`](../backend/app/delivery/queue.py),
   ADR-213) takes it in portions; `_deliver_claimed()` in
   [`delivery/service.py`](../backend/app/delivery/service.py) sends one portion: it
-  loops over the portion's `DeliveryExecution` rows, renders each recipient's HTML, calls
-  `provider.send(...)`, and writes `sent`/`failed` + the provider's message id back
+  loops over the portion's `DeliveryExecution` rows, renders each recipient's HTML, hands
+  a batch of them to the provider ([`handover.py`](../backend/app/delivery/handover.py)), and writes `sent`/`failed` + the provider's message id back
   to each execution.
 - The UI live-send ([`/ui/send-test`](../backend/app/frontend/router.py)) calls the
   same `get_provider(name).send(...)` directly, defaulting to `"resend"`.
@@ -83,6 +83,20 @@ factory changes when you swap ESPs.**
 
 4. **Add credentials to `backend/.env`** (gitignored): the API key and verified from
    address for the new ESP. Never hard-code secrets.
+
+5. **For large sends: implement `BatchSending` as well,** if the ESP takes many mails
+   in one call *and each may have its own content*. Without it mails go out one at a
+   time, which works but is slow. The adapter states:
+   - `batch_size`: the most mails per call.
+   - `repeat_is_safe`: `True` only if the ESP's documentation promises that a
+     repeated call with the same key mails nobody again. If in doubt, `False`: the
+     cost is some people marked "uncertain", not some people mailed twice.
+   - `send_batch(mails, key)`: one call, answered with a `BatchAnswer`: a result per
+     mail, or what the refusal means for all of them (`INVALID`, `SLOW_DOWN`,
+     `REFUSED`, `UNCLEAR`; explained in `base.py`).
+
+   What follows from each answer (repeating, waiting, one by one) is in
+   [`handover.py`](../backend/app/delivery/handover.py) and the same for every ESP.
 
 That's the whole outbound swap. No migrations, no changes to rendering, delivery
 tracking, or the UI.

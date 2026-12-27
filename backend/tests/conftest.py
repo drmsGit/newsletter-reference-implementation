@@ -515,3 +515,12 @@ def _no_real_vendor_calls(monkeypatch):
         return real_post(url, *args, **kwargs)
 
     monkeypatch.setattr(httpx, "post", guarded)
+
+
+@pytest.fixture
+def one_mail_per_call(monkeypatch):
+    """For a test that acts between two people of a send: with batches the
+    provider is called for many at once (task-127.3), so there is no between."""
+    from app.delivery.providers.mock import MockProvider
+
+    monkeypatch.setattr(MockProvider, "batch_size", 1)

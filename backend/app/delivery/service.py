@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
 import logging
+from copy import copy
 
 from sqlalchemy import func, insert, update
 from sqlalchemy.exc import IntegrityError
@@ -1292,7 +1293,7 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
     from app.decision.service import execute_decision_slot
 
     from app.decision.sets import latest_pick_set
-    from app.rendering.frame import render_frame, slot_ids, artifact_hash, hand_bound_ids, what_rendered
+    from app.rendering.frame import render_frame, slot_ids, hand_bound_ids, what_rendered
     from app.rendering.shared_mail import SharedMails
 
     # The frame's slots, not the variant's: a slot added after the snapshot is
@@ -1357,6 +1358,13 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
     # Each distinct email built once and filled in per person (task-127.8).
     if mails is None:
         mails = SharedMails(send_channel)
+    # Finished mails wait here until a batch is full (task-127.3). On a fan-out
+    # channel a person has several addresses, so people go one at a time.
+    from app.delivery import handover
+
+    fan_out = send_channel in FAN_OUT_CHANNELS
+    size = 1 if fan_out else handover.batch_size(provider)
+    prepared: list[_Prepared] = []
     for execution in _in_groups(db, executions, shared_rankings, mails, gate.targets):
         if stopping is not None and stopping():
             raise Stopping
@@ -1505,99 +1513,158 @@ def _deliver_claimed(db: Session, send_instance, snapshot, variant, subject, pro
         # address that is *used*. One row on a pick-one channel, every live
         # one on a fan-out channel (ADR-205 point 4).
         targets = gate.targets[execution.recipient_id]
-        fan_out = send_channel in FAN_OUT_CHANNELS
+        prepared.append(_Prepared(
+            execution=execution, execution_id=execution.id, recipient_id=execution.recipient_id,
+            unsubscribe_token=execution.unsubscribe_token, targets=targets,
+            addresses=[(target.id, target.value) for target in targets],
+            artifact=artifact, picks=picks, unsubscribe=unsubscribe,
+            # Stable across retries and practically unique across deployments
+            # sharing one provider account (task-327).
+            key=f"delivery-execution-{execution.id}-{execution.created_at:%Y%m%dT%H%M%S%f}",
+        ))
+        if len(prepared) >= size:
+            _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping)
+            prepared = []
+    if prepared:
+        _hand_over_batch(db, provider, prepared, snapshot, fan_out, stopping)
 
-        # Marked and committed before the call (task-318): if the call raises or
-        # the process dies, a later run knows this person may have been sent
-        # to. Committing here also stores the unsubscribe token before the
-        # mail carrying it can leave. An exclusion from an earlier run no longer
-        # describes this row — say, someone who left the audience and rejoined
-        # (task-328) — so its reason goes with it.
-        execution.status = "sending"
-        execution.exclusion_reason = None
-        db.commit()
-        # Stable across retries and practically unique across deployments
-        # sharing one provider account (task-327). On a fan-out channel each
-        # address is its own delivery, so each gets its own key.
-        execution_key = f"delivery-execution-{execution.id}-{execution.created_at:%Y%m%dT%H%M%S%f}"
-        outcomes = []
-        for target in targets:
-            artifact.idempotency_key = f"{execution_key}-address-{target.id}" if fan_out else execution_key
-            sent = provider.send(target.value, artifact)
-            logger.info(
-                "send result: execution_id=%s recipient_id=%s address_id=%s success=%s "
-                "provider_message_id=%s message=%s",
-                execution.id, execution.recipient_id, target.id, sent.success,
-                sent.provider_message_id, sent.message,
-            )
-            if sent.address_gone:
-                # The vendor says this address no longer exists (ADR-205
-                # point 5): marked, not deleted, and not a suppression of the
-                # person — their other addresses stay live.
-                target.status = "expired"
-            outcomes.append((target, sent))
-        result = _combined_result([sent for _, sent in outcomes])
-        # Which of the person's addresses took it (ADR-205 point 4), whatever
-        # the execution's outcome: a sent execution carries it in its full
-        # record below; one nobody received keeps only this list (task-431),
-        # so it never reads as a record of what the person got (ADR-183).
-        addresses = [
-            {
-                "address_id": target.id,
-                "outcome": (
-                    "sent" if sent.success else "gone" if sent.address_gone
-                    else UNCERTAIN if sent.uncertain else "failed"
-                ),
-                "provider_message_id": sent.provider_message_id,
-                "message": sent.message,
-            }
-            for target, sent in outcomes
-        ] if fan_out else None
 
-        if result.uncertain:
-            # The provider may have accepted it (task-327): recorded as maybe
-            # sent, and like every uncertain execution never sent again.
-            execution.status = UNCERTAIN
-            execution.exclusion_reason = (
-                f"provider outcome unknown ({result.message or 'no answer'}), "
-                "so this person was not sent again"
-            )
-            if addresses:
-                execution.delivery_record = {"addresses": addresses}
-            db.commit()
-            continue
-        execution.status = "sent" if result.success else "failed"
-        if not result.success and addresses:
-            # Replaced whole: a retry's record describes its own attempt.
-            execution.delivery_record = {"addresses": addresses}
-        execution.provider_message_id = (
-            result.provider_message_id
+@dataclass
+class _Prepared:
+    """One person's finished mail, waiting for its batch to be full. What the
+    session knows about the execution can be forgotten meanwhile, so what is
+    needed later is kept here."""
+    execution: DeliveryExecutionDB
+    execution_id: int
+    recipient_id: int
+    unsubscribe_token: str | None
+    targets: list
+    addresses: list[tuple[int, dict]]
+    artifact: object
+    picks: list
+    unsubscribe: dict | None
+    key: str
+
+
+def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot, fan_out: bool, stopping) -> None:
+    """One call to the provider for these people, and what came of it for each."""
+    from app.delivery import handover
+    from app.delivery.providers.base import BatchMail
+
+    # Marked and committed before the call (task-318): if the call raises or
+    # the process dies, a later run knows these people may have been sent to.
+    # Only this batch, so nobody else can become uncertain. Asked once more who
+    # is still to be mailed: another run may have reached somebody meanwhile
+    # (ADR-192).
+    open_ids = {row.id for row in db.query(DeliveryExecutionDB.id).filter(
+        DeliveryExecutionDB.id.in_([p.execution_id for p in prepared]), DeliveryExecutionDB.status == "created",
+    ).with_for_update()}
+    prepared = [p for p in prepared if p.execution_id in open_ids]
+    for p in prepared:
+        p.execution.status = "sending"
+        # Saved before the mail carrying the link can leave. Written again: the
+        # session may have forgotten it at the start of a group.
+        p.execution.unsubscribe_token = p.unsubscribe_token
+    db.commit()
+    if not prepared:
+        return
+
+    if fan_out:
+        # Each address is its own delivery, so each gets its own key (ADR-205
+        # point 4), and one person's are not split by a stop.
+        [p] = prepared
+        mails = []
+        for address_id, value in p.addresses:
+            artifact = copy(p.artifact)
+            artifact.idempotency_key = f"{p.key}-address-{address_id}"
+            mails.append(BatchMail(address=value, artifact=artifact))
+        answers = [handover.one_by_one(provider, mails, None)]
+    else:
+        mails = []
+        for p in prepared:
+            p.artifact.idempotency_key = p.key
+            mails.append(BatchMail(address=p.addresses[0][1], artifact=p.artifact))
+        answers = [[result] for result in handover.hand_over(provider, mails, stopping)]
+
+    for p, results in zip(prepared, answers):
+        if results[0] is None:
+            p.execution.status = "created"      # not handed over: the next worker does it
+        else:
+            _record_outcome(p, results, snapshot, fan_out)
+    # One commit for the batch: its outcomes are known together.
+    db.commit()
+    if any(results[0] is None for results in answers):
+        raise Stopping
+
+
+def _record_outcome(p: _Prepared, results: list[SendResult], snapshot, fan_out: bool) -> None:
+    from app.rendering.frame import artifact_hash
+
+    execution = p.execution
+    for target, (address_id, _), sent in zip(p.targets, p.addresses, results):
+        logger.info(
+            "send result: execution_id=%s recipient_id=%s address_id=%s success=%s provider_message_id=%s message=%s",
+            p.execution_id, p.recipient_id, address_id, sent.success, sent.provider_message_id, sent.message,
         )
-        if result.success:
-            # The delivery record (ADR-183): with the frame, enough to say
-            # exactly what this recipient got. The frame is the snapshot's,
-            # so it is referenced; the picks are this recipient's, so they are
-            # copied. The hash lets a reconstruction say whether it matches.
-            execution.sent_at = datetime.now(timezone.utc)
-            execution.delivery_record = {
-                "snapshot_id": snapshot.id,
-                "templates_fingerprint": snapshot.render_context["templates_fingerprint"],
-                "picks": picks,
-            }
-            if unsubscribe:
-                execution.delivery_record["unsubscribe"] = unsubscribe
-            # The recipient's entries as they read (ADR-199, ADR-183 point 7):
-            # a rebuild uses these and never this person's data as it is now.
-            if artifact.personal:
-                execution.delivery_record["personal"] = artifact.personal
-            if addresses:
-                execution.delivery_record["addresses"] = addresses
-            execution.artifact_hash = artifact_hash(artifact)
+        if sent.address_gone:
+            # The vendor says this address no longer exists (ADR-205
+            # point 5): marked, not deleted, and not a suppression of the
+            # person — their other addresses stay live.
+            target.status = "expired"
+    result = _combined_result(results)
+    # Which of the person's addresses took it (ADR-205 point 4), whatever
+    # the execution's outcome: a sent execution carries it in its full
+    # record below; one nobody received keeps only this list (task-431),
+    # so it never reads as a record of what the person got (ADR-183).
+    addresses = [
+        {
+            "address_id": address_id,
+            "outcome": (
+                "sent" if sent.success else "gone" if sent.address_gone
+                else UNCERTAIN if sent.uncertain else "failed"
+            ),
+            "provider_message_id": sent.provider_message_id,
+            "message": sent.message,
+        }
+        for (address_id, _), sent in zip(p.addresses, results)
+    ] if fan_out else None
 
-        # Commit after each execution — if provider.send() raises mid-batch,
-        # executions already sent must not lose their persisted status just
-        # because a later one in the loop failed.
-        db.commit()
+    if result.uncertain:
+        # The provider may have accepted it (task-327): recorded as maybe
+        # sent, and like every uncertain execution never sent again.
+        execution.status = UNCERTAIN
+        execution.exclusion_reason = (
+            f"provider outcome unknown ({result.message or 'no answer'}), "
+            "so this person was not sent again"
+        )
+        if addresses:
+            execution.delivery_record = {"addresses": addresses}
+        return
+    execution.status = "sent" if result.success else "failed"
+    if not result.success and addresses:
+        # Replaced whole: a retry's record describes its own attempt.
+        execution.delivery_record = {"addresses": addresses}
+    execution.provider_message_id = result.provider_message_id
+    if result.success:
+        # The delivery record (ADR-183): with the frame, enough to say
+        # exactly what this recipient got. The frame is the snapshot's,
+        # so it is referenced; the picks are this recipient's, so they are
+        # copied. The hash lets a reconstruction say whether it matches.
+        execution.sent_at = datetime.now(timezone.utc)
+        execution.delivery_record = {
+            "snapshot_id": snapshot.id,
+            "templates_fingerprint": snapshot.render_context["templates_fingerprint"],
+            "picks": p.picks,
+        }
+        if p.unsubscribe:
+            execution.delivery_record["unsubscribe"] = p.unsubscribe
+        # The recipient's entries as they read (ADR-199, ADR-183 point 7):
+        # a rebuild uses these and never this person's data as it is now.
+        if p.artifact.personal:
+            execution.delivery_record["personal"] = p.artifact.personal
+        if addresses:
+            execution.delivery_record["addresses"] = addresses
+        execution.artifact_hash = artifact_hash(p.artifact)
 
 
 def _claim_addresses(db: Session, send_instance_id: int, executions: list, gate, channel: str) -> None:

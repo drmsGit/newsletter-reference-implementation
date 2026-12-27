@@ -3,11 +3,10 @@
 *How to get a newsletter to 10,000, 500,000 or over a million people in the time you
 need: what limits the speed, how the standard engine works, and what you can change.*
 
-> **Partly built** (as of 2026-12-26). The queue and the workers run. Handing mails
-> over in batches, stopping and continuing a send, and a highest speed are still
-> being built under task-127. Until batches are in, each worker mails one person
-> after another, so the times below are not reached yet. They are estimates; see
-> "Where the figures come from".
+> **Partly built** (as of 2026-12-27). The queue, the workers and handing mails over
+> in batches run. Stopping and continuing a send and a highest speed are still being
+> built under task-127. The times below are estimates; see "Where the figures come
+> from". Batches have not been tried with a real provider yet.
 
 ## In short
 
@@ -190,10 +189,12 @@ You do not have to prepare for every case, but you should know them.
 
 | Case | What happens | What to do |
 |---|---|---|
-| **The connection breaks during a call** | Mails go out in batches, so one lost answer leaves a whole batch (100 with Resend, 500 with Postmark) of people who may or may not have received the mail | Ask your provider for a unique key per call. With it, the engine repeats the call safely. Without it, these people are marked "uncertain" and not mailed again |
+| **The connection breaks during a call** | Mails go out in batches, so one lost answer leaves a whole batch (100 with Resend, 500 with Postmark) of people who may or may not have received the mail | Ask your provider for a unique key per call. With it, the engine repeats the identical call up to three times. Without it, or if no answer comes, these people are marked "uncertain" and not mailed again |
+| **One mail in a batch is not valid** | Some providers refuse the whole batch | Nothing. The engine sends that batch one by one, and only the bad mail fails |
 | **A worker crashes** | Another takes over. The batch it was handing over becomes "uncertain" | Nothing, but look at the uncertain ones after a large send |
 | **All workers are down** | Sends are accepted and wait, running ones stand still. After 10 minutes the platform sends an email about it. They continue when a worker is back | Start the workers again |
-| **The provider refuses because of its limit** | Mails fail or wait | Set the highest speed below the provider's limit |
+| **The provider says "too fast"** | The batch waits as long as the provider asks, up to five minutes. After that it counts as failed | Start the send again: only those missing are mailed. If it happens often, use fewer workers or ask for a higher limit |
+| **The provider's allowance is used up** | The remaining mails fail right away, and an email says the send finished with errors | See step 2. Then start the send again: only those missing are mailed |
 | **The website cannot hold the visitors** | Slow or failing pages, right after the send | Set a lower speed, or stop the send and continue later |
 | **A mistake is found during the send** | Everyone reached so far has the wrong mail | Stop it. The content of a running send cannot be changed; a corrected mail is a new send that leaves out those already reached |
 | **A new domain sends too much at once** | Mails land in spam or are turned away | Build up the volume over weeks |

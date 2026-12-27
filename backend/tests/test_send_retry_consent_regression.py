@@ -11,6 +11,7 @@ db = fixtures.db
 world = fixtures.world
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_retry_after_unfinished_recipient_opts_out_sends_nobody(db, world, monkeypatch):
     people = [world["person"](), world["person"]()]
     brand_id = world["brand"].id

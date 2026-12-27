@@ -3,10 +3,10 @@ id: TASK-127.3
 title: >-
   Send engine: hand mails over in batches, and repeat a call only where that is
   safe
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-26 16:52'
-updated_date: '2026-12-27 10:03'
+updated_date: '2026-12-27 10:24'
 labels:
   - backend
 dependencies:
@@ -30,11 +30,11 @@ A separate interface for providers that take many mails per call, as ADR-161 poi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A provider without batches still works, one mail at a time
-- [ ] #2 No answer, repeat safe: the identical call with the same key is repeated and nobody is mailed twice
-- [ ] #3 No answer, repeat not safe or still none: the whole batch is uncertain and never sent again
-- [ ] #4 A partial answer records each person's own outcome
-- [ ] #5 A rate-limit refusal is waited out
+- [x] #1 A provider without batches still works, one mail at a time
+- [x] #2 No answer, repeat safe: the identical call with the same key is repeated and nobody is mailed twice
+- [x] #3 No answer, repeat not safe or still none: the whole batch is uncertain and never sent again
+- [x] #4 A partial answer records each person's own outcome
+- [x] #5 A rate-limit refusal is waited out
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -66,4 +66,14 @@ Settle these before writing code (found while writing ADR-213, 2026-12-26):
 2. Today's unique key is per person; a batch call needs one per call. A later run that puts people into a different batch gets no protection from the old key.
 
 2026-12-27, decided by the user: no count of the provider's allowance and no warning before a send. Companies know their contract, extra mails cost little, and Resend tells only the used number. Can be built when several companies ask, the way the monthly AI token limit works. The guide says what the providers do and names that model.
+
+Built 2026-12-27. Differs from the plan: the key of a batch is new for every hand-over instead of made from its executions; it only has to connect a call with its own repeats. A server error on a single mail through Resend counts as uncertain now, because a later batch does not carry the person's key.
+
+Verified: tests before code; 33 deliberate breaks, 29 caught in the first round, three got tests, one line was redundant and removed; full suite in parts and in one database; as-sent records compared between single mails and batches. Real worker and real Resend adapter against a local stand-in server built from the documentation (lost answer, too fast, one bad mail): 700 people, 699 mailed exactly once, the bad address failed. Speed with the mock: 1.85 ms per person instead of 2.32; with a provider that takes 50 ms to answer, 2.5 instead of 72. Not tried with the real provider.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Mails go to the provider in batches where its adapter implements BatchSending (Resend 100, mock), one at a time elsewhere. A call is repeated only where nobody can be mailed twice; one bad mail no longer stops the others; too fast is waited out; a used-up allowance fails at once. Only the batch being handed over can become uncertain. Rules in backend/app/delivery/handover.py; ADR-213, addendum 2026-12-27; guides updated.
+<!-- SECTION:FINAL_SUMMARY:END -->

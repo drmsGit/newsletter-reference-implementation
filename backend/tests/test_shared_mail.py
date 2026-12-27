@@ -228,6 +228,7 @@ def test_a_missing_entry_still_excludes_everyone_whose_pick_uses_it(db, world, s
     assert world["delivered"] == []
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_a_template_changed_during_a_send_counts_from_the_next_group(world, setup, monkeypatch):  # noqa: F811
     monkeypatch.setattr(delivery, "SEND_GROUP", 3)
     state = {"print": "one", "text": ""}

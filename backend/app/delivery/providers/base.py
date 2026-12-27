@@ -30,6 +30,8 @@ builds an email by hand (a test send, the sign-in code) passes
 """
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from typing import ClassVar
 
 from pydantic import BaseModel
 
@@ -53,6 +55,9 @@ class SendResult(BaseModel):
     #: `expired`; it is not a suppression of the person, whose other addresses
     #: stay live.
     address_gone: bool = False
+    #: Certainly not accepted, and worth trying again after so many seconds:
+    #: the provider says "too fast" (task-127.3). None otherwise.
+    wait_seconds: float | None = None
 
 
 class DeliveryProvider(ABC):
@@ -90,3 +95,50 @@ class DeliveryProvider(ABC):
     @abstractmethod
     def send(self, address: dict, artifact: RenderedArtifact) -> SendResult:
         ...
+
+
+@dataclass
+class BatchMail:
+    address: dict
+    artifact: RenderedArtifact
+
+
+@dataclass
+class BatchAnswer:
+    """What came of one call with many mails. `results`, one per mail in the
+    order given, only with ANSWERED; every other outcome is about all of them."""
+
+    ANSWERED: ClassVar[str] = "answered"
+    #: Nobody accepted, because at least one mail is not valid.
+    INVALID: ClassVar[str] = "invalid"
+    #: Nobody accepted for now: too fast, or the provider was not reached.
+    SLOW_DOWN: ClassVar[str] = "slow_down"
+    #: Nobody accepted, and trying again does not help: a wrong key, or the
+    #: account's allowance is used up.
+    REFUSED: ClassVar[str] = "refused"
+    #: Everybody may have been accepted: the answer was lost or makes no sense.
+    UNCLEAR: ClassVar[str] = "unclear"
+
+    outcome: str = ANSWERED
+    results: list[SendResult] = field(default_factory=list)
+    wait_seconds: float | None = None
+    message: str | None = None
+
+
+class BatchSending(ABC):
+    """An adapter whose vendor takes many mails in one call, each with its own
+    content, implements this beside `DeliveryProvider` (ADR-213 point 6). A
+    second interface and not an optional method (ADR-161 point 1): without it
+    mails go out one at a time. A vendor that takes one template with values per
+    call does not fit: people in one send can get different content.
+    """
+
+    #: The most mails one call takes.
+    batch_size: int
+    #: Whether the vendor recognises a repeated call by its key and mails nobody
+    #: again. False if its documentation does not promise it.
+    repeat_is_safe: bool
+
+    @abstractmethod
+    def send_batch(self, mails: list[BatchMail], key: str) -> BatchAnswer:
+        """Never raises for what the vendor or the network does."""

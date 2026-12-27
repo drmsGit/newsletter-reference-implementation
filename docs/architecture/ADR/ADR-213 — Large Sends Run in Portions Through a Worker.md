@@ -246,6 +246,52 @@ A shared mail is built once and filled in per person. What each person got is st
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-27 — batches as built (task-127.3)
+
+Prompted by the build of point 6: mails now go to the provider in batches. The user approved the plan on 2026-12-27.
+
+**What an adapter states**
+
+- **`BatchSending` is a second interface beside `DeliveryProvider`** ([[ADR-161 — Channel Execution Shapes]] point 1). An adapter without it sends one mail at a time.
+- **It states two things:** its batch size, and whether a repeated call with the same key is safe.
+- **It does not state its rate limit as a number.** The provider's own answer "too fast" is followed. A highest speed shared by the workers stays with task-127.6. This narrows "states three things" in point 6.
+- **Resend and the mock have it.** Web Push does not. A channel where one person has several addresses always goes one person at a time.
+
+**Who is marked "sending", and the key**
+
+- **Only the batch being handed over is marked "sending",** in one commit, never the portion. A crash leaves at most one batch per worker "uncertain". This replaces "one person at a time" in the addendum on the queue and the worker.
+- **Right before marking, the state is asked again.** Someone another run has reached meanwhile is left out.
+- **The key of a batch is new for every hand-over.** It only connects a call with its own repeats. A later run mails only people who were certainly not accepted, so it needs no old key.
+- **Mails sent alone keep the key per person.**
+
+**What each answer to a batch leads to**
+
+- **No clear answer:** where a repeat is safe, the identical call is made up to three more times, then the people are "uncertain". Where it is not safe, they are "uncertain" at once.
+- **One mail is not valid and the provider refuses the batch:** the mails go out one by one, and only that one fails.
+- **Too fast, or no connection could be opened:** the worker waits as long as the provider says, or a second if it says nothing, and tries again. After at most five minutes of waiting, the people are "failed".
+- **The allowance is used up, or the key to the provider is wrong:** "failed" at once.
+- **After a lost answer, a later refusal proves nothing.** The first call may have been accepted, so the people are "uncertain".
+
+**A single mail with Resend**
+
+- **A server error (5xx) or a conflict (409) now counts as "uncertain" too.** Before, it was "failed" and relied on the key per person, which a later batch does not carry.
+
+**Stopping a worker, and saving**
+
+- **A worker asked to stop does not wait.** People who were certainly not accepted go back to open, and the next worker mails them.
+- **Outcomes are saved per batch, not per person.** What is recorded for each person is unchanged ([[ADR-183 — A Snapshot Freezes the Composition and Every Delivery Records What It Got]]).
+
+**The provider's allowance**
+
+- **Decided by the user on 2026-12-27: the platform does not count a provider's allowance and does not warn before a send.** The guide `docs/how-to-choose-your-send-engine.md` says what providers do when it is used up.
+- **It can be added when several companies ask,** on the model of the AI token limit.
+
+**Not verified**
+
+- **Batches were not tried with the real provider.** The Resend adapter is built from its documentation as read on 2026-12-27.
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

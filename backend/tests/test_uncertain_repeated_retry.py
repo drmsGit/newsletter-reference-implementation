@@ -10,6 +10,7 @@ db = fixtures.db
 world = fixtures.world
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 @pytest.mark.parametrize("known_success", [False, True])
 def test_uncertain_delivery_is_never_retried_on_later_runs(db, world, monkeypatch, known_success):
     people = [world["person"]() for _ in range(2 if known_success else 1)]

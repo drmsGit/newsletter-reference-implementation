@@ -43,6 +43,7 @@ def _executions(db, send_id):
     return {e.recipient_id: e for e in db.query(DeliveryExecutionDB).filter_by(send_instance_id=send_id)}
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_a_retry_after_a_mid_batch_failure_does_not_resend_the_successes(db, world, monkeypatch):
     """The batch fails before the second recipient's provider call (in its
     render), so that person was never attempted and the retry sends them. A
@@ -84,6 +85,7 @@ def test_a_retry_after_a_mid_batch_failure_does_not_resend_the_successes(db, wor
     assert db.get(SendInstanceDB, send.id).sent_count == 2
 
 
+@pytest.mark.usefixtures("one_mail_per_call")
 def test_a_later_exclusion_does_not_overwrite_what_was_sent(db, world, monkeypatch):
     """A person sent to, then opted out before the retry, stays `sent`: the
     opt-out stops future mail, it does not rewrite the past."""
