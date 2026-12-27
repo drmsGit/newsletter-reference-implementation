@@ -3,10 +3,11 @@ id: TASK-440
 title: >-
   Retire the Jinja UI: inventory every frozen screen, then remove them one by
   one
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T16:39:38Z'
-updated_date: '2026-12-25T16:42:20Z'
+updated_date: '2026-12-27 16:43'
 labels:
   - backend
   - frontend
@@ -27,7 +28,7 @@ Decided 2026-12-25 (ADR-210, from task-312). A package someone else runs should 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A table lists every route in backend/tests/test_jinja_freeze.py with its React equivalent, or says there is none
+- [x] #1 A table lists every route in backend/tests/test_jinja_freeze.py with its React equivalent, or says there is none
 - [ ] #2 Each route without an equivalent has a decision: build it, or a note that says what is to be built in its place
 - [ ] #3 Every covered screen is removed and the freeze list is shorter by it
 - [ ] #4 When the last screen is gone, the Jinja router, its templates and the freeze test are gone too
@@ -37,4 +38,12 @@ Decided 2026-12-25 (ADR-210, from task-312). A package someone else runs should 
 
 <!-- SECTION:NOTES:BEGIN -->
 ADR-210: the access-control switch lives only on the old users page on purpose (ADR-150), so the inventory has to place it. The docstring of test_jinja_freeze.py says no ADR records the retirement, which is out of date since 2026-12-25.
+
+2026-12-27: the inventory is in docs/react-migration-inventory.md, section Checked again 2026-12-27. The code was read, not tried in a browser. Proposed to the user, waiting for the yes:
+A. Fix in the new client first: switching brand leaves a dead record open; an email without a subject goes out under the internal name of the send, without a warning; the audience choice stops at 50; an expired key is listed as live; a prompt saved without its content placeholder runs without the content.
+B. Build small: a link to the record and who asked, on an approval; the frozen mail of a planned send; earlier subject suggestions; matches per rule and people per group; address, language, status, opens and clicks on the person page; back to the asked page after sign-in.
+C. task-408 before the duplicate page goes.
+D. Drop: dashboard counts, test mail without a campaign (API stays), the two run-now buttons (process-expired joins the scheduler), content delete, adding by criteria, raw JSON fields, hand-made snapshots, single signal and decision tables, the brand's list of AI runs.
+E. The access-control switch becomes a command on the server. This needs an ADR-150 addendum, because point 5 of its addendum keeps it on the old page.
+Order: A, the screens without gaps, B with its screens, C, then sign-in and the redirects last, when / leads to the new client.
 <!-- SECTION:NOTES:END -->

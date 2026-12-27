@@ -18,6 +18,47 @@ rather than *replaced* when the SPA lands.
 
 ---
 
+## Checked again 2026-12-27 (task-440)
+
+Every route in `backend/tests/test_jinja_freeze.py` against the React client, for
+[[ADR-210 — The Jinja UI Is Retired Screen by Screen]]. The sections below are
+the sweep of 2026-09-19 and stay as they were written. Read in the code, not
+tried in a browser. **What to do with each gap is proposed, not decided**, unless
+a record is named.
+
+| Old screen | Its routes under `/ui` | In React | What React does not have |
+|---|---|---|---|
+| Dashboard | `GET /` (outside `/ui`) | Approvals, Monitoring | six counts; a dashboard was rejected in the manager interview |
+| Sign-in | `GET /login`, `POST /login`, `GET /login/verify`, `POST /login/verify`, `POST /logout` | `/sign-in`, sign-out in the shell | going back to the page that was asked for |
+| Brand switch | `POST /brand` | the switcher in the shell | landing on the section's list; the open record stays and is "not found" in the new brand (task-36 had fixed this) |
+| Campaigns | `GET /campaigns`, `POST /campaigns` | `/campaigns` | nothing |
+| Campaign | `GET /campaigns/{campaign_id}`, `POST /campaigns/{campaign_id}/variants`, `POST /campaigns/{campaign_id}/variants/{variant_id}/edit`, `POST /campaigns/{campaign_id}/variants/{variant_id}/modules`, `POST /campaigns/{campaign_id}/variants/{variant_id}/modules/{module_id}/edit`, `POST /campaigns/{campaign_id}/variants/{variant_id}/modules/{module_id}/delete`, `POST /campaigns/{campaign_id}/variants/{variant_id}/modules/{module_id}/move`, `POST /campaigns/{campaign_id}/variants/{variant_id}/decision-slots`, `POST /campaigns/{campaign_id}/variants/{variant_id}/overrides`, `POST /campaigns/{campaign_id}/overrides/{override_id}/reset` | `/campaigns/:id`, `/campaigns/:id/variants/:variantId` | renaming a variant (task-408); reusing a slot on a second module |
+| Planning and sending | `POST /campaigns/{campaign_id}/variants/{variant_id}/snapshots`, `POST /campaigns/{campaign_id}/snapshots/{snapshot_id}/send-instances`, `POST /send-instances/{send_instance_id}/send` | `/campaigns/:id/variants/:variantId/send`, `/deliveries/:id` | the warning that a mail without a subject goes out under the send's internal name; audiences after the first 50; the frozen mail of a planned send. A separate snapshot step is replaced (ADR-183, addendum 2026-10-13) |
+| Duplicate a campaign | `GET /campaigns/{campaign_id}/duplicate`, `POST /campaigns/{campaign_id}/duplicate` | none | all of it (task-408) |
+| Subject suggestions | `GET /campaigns/{campaign_id}/variants/{variant_id}/suggestions`, `POST /campaigns/{campaign_id}/variants/{variant_id}/suggest-subject`, `POST /campaigns/{campaign_id}/variants/{variant_id}/apply-subject` | the variant editor | earlier suggestions; only the newest run is shown |
+| Suggested audience | `POST /campaigns/{campaign_id}/suggest-audience` | `/audiences` | nothing |
+| Decision slots | `GET /decisions`, `GET /decisions/slots/{decision_slot_id}`, `POST /decisions/slots/{slot_id}/edit` | `/decision-slots`, `/decision-slots/:id`; settings on the module (task-264) | category names and links on the latest picks |
+| Deliveries | `GET /deliveries`, `GET /deliveries/send-instances/{send_instance_id}`, `POST /deliveries/process-due` | `/deliveries`, `/deliveries/:id`, `/deliveries/:id/executions/:executionId` | what a person opened and clicked, and the signals from it. The button is the scheduler's (task-119) |
+| Test mail | `GET /send-test`, `POST /send-test` | the test step before a send | a test without a campaign; `POST /delivery/send-test` does it |
+| Approvals | `GET /approvals`, `GET /approvals/{pending_id}`, `POST /approvals/{pending_id}/approve`, `POST /approvals/{pending_id}/reject`, `POST /approvals/process-expired` | `/approvals`, `/approvals/:id`, `/approvals/history` | a link to the record before deciding, which the manager interview asked for; who asked, on the detail; the log of one request; all AI runs of a brand (no API). Nothing in the repository calls `process-expired` |
+| Content | `GET /content`, `POST /content`, `GET /content/{content_record_id}`, `POST /content/{content_record_id}/edit`, `POST /content/{content_record_id}/set-status`, `POST /content/{content_record_id}/publish-version`, `POST /content/{content_record_id}/duplicate`, `POST /content/{content_record_id}/assign-category`, `POST /content/{content_record_id}/categories/{assignment_id}/delete`, `POST /content/{content_record_id}/delete` | `/content/records`, `/content/:id` | deleting, which goes everywhere (ADR-209, task-439); the tables of single decisions and signals |
+| Categories | `GET /categories`, `POST /categories`, `GET /categories/{category_id}`, `POST /categories/{category_id}/delete`, `POST /categories/relations`, `POST /categories/{category_id}/relations/{relation_id}/delete` | `/content/categories`, `/content/categories/:id` | the 50 people with the strongest interest |
+| Graph | `GET /graph` | `/content/graph` | totals and two ranking tables |
+| Audiences | `GET /audience-groups`, `POST /audience-groups`, `GET /audience-groups/{group_id}`, `GET /audience-groups/{group_id}/criteria-preview`, `POST /audience-groups/{group_id}/edit`, `POST /audience-groups/{group_id}/delete`, `POST /audience-groups/{group_id}/blocks`, `POST /audience-groups/{group_id}/blocks/{block_id}/edit`, `POST /audience-groups/{group_id}/blocks/{block_id}/delete`, `POST /audience-groups/{group_id}/members`, `POST /audience-groups/{group_id}/members/{recipient_id}/remove`, `POST /audience-groups/{group_id}/bulk-add`, `POST /audience-groups/{group_id}/recalculate` | `/audiences`, `/audiences/:id` | people per group in the list; matches per rule; the campaign a suggested group came from. Adding by criteria is dropped (task-293) |
+| Recipients | `GET /recipients`, `GET /recipients/{recipient_id}` | `/recipients`, `/recipients/:id` | address, language and status; what a person opened and clicked; the reason of an opt-out (no API) |
+| Settings | `GET /settings`, `POST /settings`, `POST /settings/ai`, `POST /settings/ai-prompt`, `POST /settings/ai-provider`, `POST /settings/ai-task-approval`, `POST /settings/ai-task-model` | `/settings` and its AI prompts | the hint to keep `{content}` in a prompt; the warning about a missing API key; the text of older prompts |
+| Integrations | `GET /integrations`, `POST /integrations`, `POST /integrations/{integration_id}/keys`, `POST /integrations/{integration_id}/keys/{credential_id}/revoke`, `POST /integrations/{integration_id}/grants`, `POST /integrations/{integration_id}/grants/remove`, `POST /integrations/{integration_id}/unattended`, `POST /integrations/{integration_id}/deactivate` | Settings, Integrations | an expired key is listed as live; revoked keys |
+| Users | `GET /users`, `POST /users`, `POST /users/{user_id}/active`, `POST /users/{user_id}/roles`, `POST /users/assignments/{assignment_id}/remove`, `POST /users/enforcement` | Settings, Users | the access-control switch, on purpose (ADR-150) |
+| Brands | `POST /brands`, `POST /brands/{brand_id}/rename`, `POST /brands/{brand_id}/delete` | Settings, Brands | nothing |
+| Roles | `GET /roles`, `POST /roles`, `POST /roles/{role_id}/permissions`, `POST /roles/{role_id}/delete` | Settings, Roles | the role's description |
+
+**Still pointing at the old pages:** the links in `send_fire.py` and
+`ai_subject_apply.py` (`backend/app/approvals/actions/`), the `review` address in
+the "pending approval" answer and the redirect to `/ui/login` in
+`backend/main.py`, and `forbidden.html`, which the permission and CSRF answers use.
+
+---
+
 ## The count
 
 | Category | Routes | Meaning |
