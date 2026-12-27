@@ -34,7 +34,7 @@ from app.recipients.models import (
     RecipientSaved,
     RecipientSignal,
 )
-from app.recipients.reasons import provider_reason, reason_from_outside
+from app.recipients.reasons import provider_reason, reason_from_outside, source_from_outside
 
 # Re-exported for callers that imported it from here before consent moved into
 # its own module. The gates now use app.recipients.consent directly.
@@ -422,7 +422,7 @@ def sync_consent_from_crm(
     external_id: str,
     crm_consent_status: str,
     brand_id: int,
-    source: str = "crm",
+    source: Any = "crm",
     *,
     reason: Any = None,
     channel: str = DEFAULT_CHANNEL,
@@ -446,7 +446,9 @@ def sync_consent_from_crm(
         db, recipient.id, brand_id, channel=channel, purpose=purpose
     )
     changed = before != crm_consent_status
-    code, used = reason_from_outside(reason, opted_out=crm_consent_status == "opted_out")
+    code, reason_used = reason_from_outside(reason, opted_out=crm_consent_status == "opted_out")
+    source, source_used = source_from_outside(source)
+    ignored = [name for name, used in (("source", source_used), ("reason", reason_used)) if not used]
 
     # The assertion is ALWAYS recorded, even when it matches what is already in
     # force. Two reasons, and the first is not an optimisation question:
@@ -493,7 +495,7 @@ def sync_consent_from_crm(
     db.refresh(recipient)
 
     return RecipientSaved(**to_recipient(db, recipient, brand_id).model_dump(),
-                          ignored_fields=[] if used else ["reason"])
+                          ignored_fields=ignored)
 
 
 def page_consent_sync_logs(db: Session, params, recipient_id: int | None = None):

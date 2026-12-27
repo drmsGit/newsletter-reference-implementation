@@ -148,3 +148,34 @@ def test_the_migration_keeps_the_push_proof_and_drops_every_other_text():
                 assert "note" not in names
         finally:
             work.rollback()
+
+
+@pytest.mark.parametrize("sent, kept, ignored", [
+    ("crm", "crm", []),
+    (" Form ", "form", []),
+    ("import", "import", []),
+    ("manual", "manual", []),
+    ("provider", "crm", ["source"]),
+    ("unsubscribe", "crm", ["source"]),
+    ("web_push", "crm", ["source"]),
+    (TEXT, "crm", ["source"]),
+    ("x" * 500, "crm", ["source"]),
+    (["a", "list"], "crm", ["source"]),
+    ("", "crm", []),
+    (None, "crm", []),
+])
+def test_a_crm_names_only_a_source_it_can_speak_for(db, person, sent, kept, ignored):
+    """`provider` would stop order mails too, and nobody could lift it (ADR-195
+    point 2; task-454). The opt-out itself always counts."""
+    response, events = _sync(db, person, source=sent)
+    assert response.status_code == 200, response.text
+    assert [(e.status, e.source) for e in events] == [("opted_out", kept)]
+    assert [log.source for log in db.query(ConsentSyncLogDB).filter_by(recipient_id=person.id)] == [kept]
+    assert response.json()["ignored_fields"] == ignored
+
+
+def test_left_out_the_source_is_the_crm_and_both_mistakes_are_named(db, person):
+    response, events = _sync(db, person)
+    assert [e.source for e in events] == ["crm"]
+    response, _ = _sync(db, person, source="provider", reason=TEXT)
+    assert sorted(response.json()["ignored_fields"]) == ["reason", "source"]

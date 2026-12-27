@@ -4,7 +4,7 @@ from typing import Annotated, Any
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, WithJsonSchema
 
-from app.recipients.reasons import OPT_OUT_REASONS
+from app.recipients.reasons import CRM_SOURCES, OPT_OUT_REASONS
 
 
 class Gender(str, Enum):
@@ -24,6 +24,8 @@ _AnyGender = Annotated[Any, WithJsonSchema(
     {"anyOf": [{"type": "string", "enum": [g.value for g in Gender]}, {"type": "null"}]})]
 _AnyReason = Annotated[Any, WithJsonSchema(
     {"anyOf": [{"type": "string", "enum": list(OPT_OUT_REASONS)}, {"type": "null"}]})]
+_AnySource = Annotated[Any, WithJsonSchema(
+    {"anyOf": [{"type": "string", "enum": list(CRM_SOURCES)}, {"type": "null"}]})]
 _AnyName = Annotated[Any, WithJsonSchema({"anyOf": [{"type": "string", "maxLength": 255}, {"type": "null"}]})]
 
 
@@ -157,7 +159,10 @@ class ConsentSyncRequest(BaseModel):
 
     consent_status: ConsentStatus
     brand_id: int
-    source: str = "crm"
+    #: Where the CRM has it from. Only what a CRM can speak for: anything else,
+    #: `provider` above all, is stored as `crm` and named in the answer's
+    #: `ignored_fields` (task-454).
+    source: _AnySource = "crm"
     channel: str = "email"
     purpose: str
     #: Why, on an opt-out: one of the fixed codes, no free text (ADR-163

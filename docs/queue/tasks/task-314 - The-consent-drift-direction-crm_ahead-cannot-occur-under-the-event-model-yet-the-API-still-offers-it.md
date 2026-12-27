@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-09T07:22:00Z'
-updated_date: '2026-12-25T16:40:02Z'
+updated_date: '2026-12-27 15:27'
 labels:
   - backend
   - nice-2027
@@ -51,4 +51,6 @@ Related: task-135 (suppression and opt-out reasons) and task-246 (consent event 
 2026-12-01: tier B (nice to have, along the way) in docs/business/ROADMAP-2027.md; ordinal moved to the 22xxxx range.
 
 2026-12-25, decided by the user: option 1, remove crm_ahead (ADR-163 addendum 2026-12-25). What is left is the build. Open for the final-design pass: whether the direction field goes too.
+
+2026-12-27, seen during task-454, by reading: detect_consent_drift (backend/app/recipients/service.py) takes only source=crm as the CRM's last word, while the CRM sync also accepts form, import and manual. A CRM that sends crm/opted in and later form/opted out is reported as platform ahead, as if it had not been told, and one that only ever sends form has no baseline, so later drift is not seen. The comments there assume that every CRM assertion is stored as crm. It was so before task-454. To settle with this task, because both change the same function.
 <!-- SECTION:NOTES:END -->

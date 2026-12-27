@@ -3,9 +3,11 @@ id: TASK-454
 title: >-
   The CRM consent sync accepts any source, so a caller can write a provider
   suppression
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-27 15:17'
+updated_date: '2026-12-27 15:27'
 labels:
   - backend
 dependencies: []
@@ -23,6 +25,24 @@ Direction, not decided: the route accepts only what a CRM can truthfully say, fo
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A consent sync can no longer write source provider, and an opt-out in the same call still counts
-- [ ] #2 What happens to an unknown source is decided and tested
+- [x] #1 A consent sync can no longer write source provider, and an opt-out in the same call still counts
+- [x] #2 What happens to an unknown source is decided and tested
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Decided by the user 2026-12-27. 1. The sync accepts crm, form, import and manual as source; anything else is stored as crm and named in ignored_fields, and the consent always counts. 2. The same value goes into the sync log. 3. Tests first; generated client refreshed.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-27: built. A source longer than 100 characters used to make the request fail, and the opt-out with it; that is solved with it. Correction to the description: a CRM that sent unsubscribe was never counted in a campaign's results, because those need a delivery.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The CRM sync stores crm, form, import or manual as source; anything else becomes crm and is named in the answer, and the consent always counts. ADR-163 has a second addendum of 2026-12-27. Verified: full suite in six parts and in one database, client tests, all deliberate breaks caught.
+<!-- SECTION:FINAL_SUMMARY:END -->

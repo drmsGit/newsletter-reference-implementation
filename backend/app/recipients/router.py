@@ -252,7 +252,8 @@ def sync_recipient_consent(
     visible.
 
     An opt-out may carry a `reason`, a code from a fixed list. An unknown one
-    never stops it: it is stored as `other`, and `ignored_fields` names it.
+    never stops it: it is stored as `other`, and `ignored_fields` names it. In
+    the same way a `source` the CRM cannot speak for is stored as `crm`.
     """
     if payload.brand_id != brand_id:
         raise HTTPException(

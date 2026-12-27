@@ -295,6 +295,18 @@ Point 1 of the 2026-12-25 addendum is built. The user decided point 1 below on 2
 
 Nothing in the Decision section changes.
 
+## Addendum 2026-12-27 (second) — the CRM names only a source it can speak for (task-454)
+
+Decided by the user on 2026-12-27. This closes the `source` item in point 7 of the addendum above. The list is `CRM_SOURCES` in `backend/app/recipients/reasons.py`.
+
+**1. The CRM consent sync accepts four sources: `crm`, `form`, `import` and `manual`.** Anything else is stored as `crm`, and the answer names `source` in `ignored_fields`. The consent always counts, the same rule as for an unknown reason. The sync log stores the same value.
+
+**2. Why: the platform reads some sources.** `provider` means a bounce or a complaint. It stops transactional mail too and cannot be overridden ([[ADR-195 — A Transactional Send Skips the Opt-In Check, Never Provider Suppression]] point 2). `unsubscribe` and `web_push` name the platform's own routes. `source` was free text, and a name over 100 characters made the request fail, and the opt-out with it.
+
+**3. A system that sends its own name now shows as `crm`.** Its last word is therefore the baseline for drift, which it was not before.
+
+Nothing in the Decision section changes.
+
 ## Related ADRs
 
 ### Depends On

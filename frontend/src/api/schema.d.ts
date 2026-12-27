@@ -1908,7 +1908,8 @@ export interface paths {
          *     visible.
          *
          *     An opt-out may carry a `reason`, a code from a fixed list. An unknown one
-         *     never stops it: it is stored as `other`, and `ignored_fields` names it.
+         *     never stops it: it is stored as `other`, and `ignored_fields` names it. In
+         *     the same way a `source` the CRM cannot speak for is stored as `crm`.
          */
         post: operations["sync_recipient_consent_recipients__external_id__consent_post"];
         delete?: never;
@@ -4733,7 +4734,7 @@ export interface components {
              * Source
              * @default crm
              */
-            source: string;
+            source: ("crm" | "form" | "import" | "manual") | null;
             /**
              * Channel
              * @default email

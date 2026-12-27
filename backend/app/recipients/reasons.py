@@ -31,3 +31,18 @@ def reason_from_outside(sent: Any, *, opted_out: bool) -> tuple[str | None, bool
         return None, False
     code = sent.strip().lower() if isinstance(sent, str) else None
     return (code, True) if code in OPT_OUT_REASONS else (OTHER, False)
+
+
+#: What a CRM may name as the source of a consent. The other sources are the
+#: platform's own and mean something: `provider` also stops transactional mail
+#: and cannot be overridden (ADR-195 point 2).
+CRM_SOURCES = ("crm", "form", "import", "manual")
+
+
+def source_from_outside(sent: Any) -> tuple[str, bool]:
+    """The source to store for what a CRM sent, and whether it was used as
+    sent. Never refuses, for the reason `reason_from_outside` does not."""
+    if sent is None or (isinstance(sent, str) and not sent.strip()):
+        return "crm", True
+    source = sent.strip().lower() if isinstance(sent, str) else None
+    return (source, True) if source in CRM_SOURCES else ("crm", False)
