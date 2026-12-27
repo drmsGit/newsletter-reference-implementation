@@ -3,7 +3,11 @@
 #
 #   sh new-secrets.sh [folder]     # default: SECRETS_DIR, else ./secrets
 #
-# One file per secret, readable only by the account running this. The
+# One file per secret, in a folder only the account running this can open. The
+# files the app, its workers and the scheduler read are readable for every
+# account INSIDE that folder: a container sees a file with its owner and mode
+# from the server, and those three do not run as that owner or as root. The
+# others stay 600. Run it again to repair the modes; no value changes. The
 # database password is generated once and written into both files that need
 # it, so they cannot disagree. It also makes Twenty's database password (copy
 # it into twenty/.env), the backup's repository password, and the backup's SSH
@@ -59,6 +63,11 @@ fi
 
 for name in RESEND_API_KEY RESEND_WEBHOOK_SECRET ANTHROPIC_API_KEY SCHEDULER_API_KEY BACKUP_KNOWN_HOSTS; do
   write "$name" ""
+done
+
+# On a Mac, Docker hides this; on Linux the app stops with "Permission denied".
+for name in DATABASE_URL RESEND_API_KEY RESEND_WEBHOOK_SECRET ANTHROPIC_API_KEY SCHEDULER_API_KEY; do
+  chmod 644 "$dir/$name"
 done
 
 echo "secrets are in $dir"

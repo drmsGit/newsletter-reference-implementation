@@ -5,7 +5,7 @@
 #
 # Plain settings come from .env next to this file (copy env.example); it holds
 # no secret. Secrets are files in SECRETS_DIR, one per secret, made by
-# new-secrets.sh and readable only by the administrator account (ADR-152).
+# new-secrets.sh in a folder only the administrator account can open (ADR-152).
 #
 #   docker compose up -d                 # this stack, first
 #   docker compose -f twenty/compose.yml up -d

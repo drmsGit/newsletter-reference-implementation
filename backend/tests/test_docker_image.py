@@ -123,3 +123,15 @@ def test_no_secrets_folder_starts_the_app_unchanged(tmp_path):
         capture_output=True, text=True, check=True,
     )
     assert result.stdout.strip() == "started" and result.stderr == ""
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every file")
+def test_a_secret_it_may_not_read_stops_the_start_and_says_what_to_do(tmp_path):
+    (tmp_path / "DATABASE_URL").write_text("postgresql://u:pw@db/app")
+    (tmp_path / "DATABASE_URL").chmod(0o000)
+    result = subprocess.run(
+        ["sh", str(ENTRYPOINT), "echo", "started"],
+        env={"PATH": os.environ["PATH"], "SECRETS_DIR": str(tmp_path)}, capture_output=True, text=True,
+    )
+    assert result.returncode == 1 and "started" not in result.stdout
+    assert "DATABASE_URL cannot be read" in result.stderr and "new-secrets.sh" in result.stderr

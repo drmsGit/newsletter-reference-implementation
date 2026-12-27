@@ -196,7 +196,7 @@ has.
    and a renewal job); Traefik (container discovery by labels, more than three
    fixed addresses need).
 4. **Secrets as Compose secrets.** One file per secret, in a folder outside the
-   repository, readable only by the administrator account. A short start script
+   repository that only the administrator account can open. A short start script
    in the image turns the mounted files into environment variables before the app
    starts, so the app is unchanged ([[ADR-152 — Secret and Credential Handling]]
    point 1) and the values stay out of `docker inspect` and the compose file.
@@ -268,8 +268,10 @@ stacks. Two networks join them: `own-install-edge` (Caddy, the app, Twenty) and
   Twenty ships it, so it is locked down (`chmod 600`).
 - `backup/`: the nightly backup, a third stack started last (see "Backup and
   restore" below).
-- `new-secrets.sh`: makes the secret files, readable only by their owner. It
-  generates:
+- `new-secrets.sh`: makes the secret files, in a folder only their owner can open.
+  Inside it, the files the app, its workers and the scheduler need are readable
+  for every account, because those containers run as accounts of their own. Run it
+  again if one stops with "cannot be read by this account". It generates:
   - the platform's database password, written into both files that need it;
   - Twenty's database password, `TWENTY_PG_PASSWORD`, which you copy into
     `twenty/.env`;
@@ -277,6 +279,66 @@ stacks. Two networks join them: `own-install-edge` (Caddy, the app, Twenty) and
   - the backup's SSH key pair.
 
   It never overwrites an existing file.
+
+**Secure the server first.** The install protects what runs in the containers. The
+server around them is yours. The commands are for Ubuntu or Debian. None of this has
+been tried on a rented server yet.
+
+1. **Your account at the server's provider:** turn on two-factor sign-in. Whoever gets
+   into that account owns the server, whatever is set on it.
+2. **Sign in with an SSH key, never a password.** Make a key with a passphrase, one key
+   per person, and give it to the provider when you order the server:
+
+   ```bash
+   ssh-keygen -t ed25519
+   ```
+
+   On the server, check that passwords are off. This has to answer
+   `passwordauthentication no`:
+
+   ```bash
+   sudo sshd -T | grep -i '^passwordauthentication'
+   ```
+
+   If it says `yes`, put `PasswordAuthentication no` into
+   `/etc/ssh/sshd_config.d/00-keys-only.conf` and restart `ssh`. Keep your connection
+   open until a second one works.
+3. **A firewall at the provider,** not only one on the server: Docker opens its ports
+   past the server's own firewall (`ufw`). Set it for IPv4 and IPv6, before the first
+   start:
+
+   | Port | While you test | In use |
+   |---|---|---|
+   | 22 (SSH) | your own address | your own address |
+   | 80 | everyone | everyone |
+   | 443 (app and CRM) | your own address | everyone |
+   | everything else | closed | closed |
+
+   Port 80 has to be open for the HTTPS certificates: Let's Encrypt calls it to check
+   that the address is yours. Otherwise it only forwards to HTTPS. If your own address
+   changes, update the rule in the provider's console.
+4. **Security updates on their own:**
+
+   ```bash
+   sudo apt update && sudo apt install unattended-upgrades
+   ```
+
+   They do not cover the containers. Get newer versions of those with
+   `docker compose pull` and `docker compose up -d`, about once a month, after a backup.
+5. **Whoever may use Docker on the server is its administrator** and can read every
+   secret. Add no account to the `docker` group that should not.
+
+**What to leave out while you test.** What is not on the server cannot be taken from it:
+
+- No real people's data.
+- No Resend and no Claude key. Leave those files empty and `SYSTEM_MAIL_PROVIDER=mock`.
+  Sign-in codes are then in the app's log only.
+- No backup key until you know what it opens. If the storage account holds other things
+  too, give the backup a user or folder of its own there.
+
+**Before real use,** start again: remove the containers with their volumes and the
+secrets folder, then run the first start with new passwords. After that, add the keys,
+system mail, the backup and the outside monitor, and open port 443.
 
 **First start**, on the server, as the administrator account:
 
@@ -316,6 +378,10 @@ image CI published from f2ba379:
 
 Not yet tried: real Let's Encrypt certificates, which need a public address
 and DNS.
+
+**Corrected on 2026-12-27.** On Linux the app, its workers and the scheduler could not
+have read their secret files. A Mac hides that. The files' modes were then tried on a
+Linux file system with each container's own account.
 
 ### Backup and restore
 
@@ -406,5 +472,7 @@ back too: restore the backup from step 1. Migrations only go forward.
 
 - The backup against a storage provider rather than a local stand-in.
 - Log shipping beyond Docker's own log files.
+- A test of the server's own security: the steps under "Secure the server first" are
+  written, not tried.
 - Running it on a rented server. When it runs there, this page's status line
   changes and the gaps above get answers.

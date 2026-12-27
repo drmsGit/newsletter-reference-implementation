@@ -25,6 +25,10 @@ if [ -d "$secrets_dir" ]; then
       echo "secrets: $name not applied (already set in the environment)" >&2
       continue
     fi
+    if [ ! -r "$file" ]; then
+      echo "secrets: $name cannot be read by this account ($(id -u)); on the own install, run new-secrets.sh again" >&2
+      exit 1
+    fi
     value=$(cat "$file")
     if [ -z "$value" ]; then
       echo "secrets: ignored $name (empty)" >&2

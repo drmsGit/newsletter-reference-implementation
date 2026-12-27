@@ -123,6 +123,34 @@ def test_the_scheduler_waits_without_a_key(tmp_path):
     assert "waiting for SCHEDULER_API_KEY" in output
 
 
+#: Read inside a container by an account that is not the administrator: the
+#: app's own (uid 10001) and curl's in the scheduler.
+READ_BY_ANOTHER_ACCOUNT = {
+    "DATABASE_URL", "RESEND_API_KEY", "RESEND_WEBHOOK_SECRET", "ANTHROPIC_API_KEY", "SCHEDULER_API_KEY",
+}
+
+
+def test_every_secret_of_a_container_without_root_is_on_that_list():
+    platform = PLATFORM.read_text()
+    mounted = set()
+    for name in ("app", "worker", "scheduler"):
+        listed = re.search(r"\n    secrets:\n((?:      - \w+\n)+)", _service(platform, name)).group(1)
+        mounted |= set(re.findall(r"- (\w+)", listed))
+    assert mounted == READ_BY_ANOTHER_ACCOUNT
+
+
+def test_a_second_run_repairs_a_file_the_app_could_not_read(tmp_path):
+    folder, script = tmp_path / "secrets", ROOT / "new-secrets.sh"
+    subprocess.run(["sh", str(script), str(folder)], check=True, capture_output=True)
+    folder.chmod(0o755)
+    (folder / "DATABASE_URL").chmod(0o600)
+    before = (folder / "DATABASE_URL").read_text()
+    subprocess.run(["sh", str(script), str(folder)], check=True, capture_output=True)
+    assert stat.S_IMODE((folder / "DATABASE_URL").stat().st_mode) == 0o644
+    assert stat.S_IMODE(folder.stat().st_mode) == 0o700, "the folder is what keeps others out"
+    assert (folder / "DATABASE_URL").read_text() == before
+
+
 def test_new_secrets_makes_private_files_and_never_overwrites(tmp_path):
     folder = tmp_path / "secrets"
     script = ROOT / "new-secrets.sh"
@@ -130,7 +158,8 @@ def test_new_secrets_makes_private_files_and_never_overwrites(tmp_path):
     assert stat.S_IMODE(folder.stat().st_mode) == 0o700
     for file in folder.iterdir():
         if file.name != "BACKUP_SSH_KEY.pub":  # the half that goes on the storage
-            assert stat.S_IMODE(file.stat().st_mode) == 0o600, file.name
+            mode = 0o644 if file.name in READ_BY_ANOTHER_ACCOUNT else 0o600
+            assert stat.S_IMODE(file.stat().st_mode) == mode, file.name
     password = (folder / "POSTGRES_PASSWORD").read_text()
     assert len(password) == 48
     assert (folder / "DATABASE_URL").read_text() == f"postgresql://app:{password}@postgres:5432/app"
