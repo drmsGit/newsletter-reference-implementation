@@ -59,8 +59,6 @@ table grouped by feature** instead. The source of truth is the decorators in
 ### Recipients
 | Method | Path | Does |
 |---|---|---|
-| GET | `/ui/recipients` | List recipients (with consent badge) |
-| GET | `/ui/recipients/{recipient_id}` | Recipient detail + live per-category signals |
 
 ### Campaigns & composition
 | Method | Path | Does |

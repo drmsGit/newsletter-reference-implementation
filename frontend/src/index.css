@@ -1715,6 +1715,8 @@ button.results-toggle[data-hovered] { background: var(--brand-surface-2); }
 
 /* --- recipients (render 38) -------------------------------------------------- */
 .person-section { gap: 8px; }
+.section-why { display: block; font-size: 12px; line-height: 16px; }
+.person-section article > p { margin: 4px 0 0; }
 .section-note { margin: 2px 0 0; padding: 0 16px; font-size: 12px; line-height: 16px; }
 .card-rows > table { padding: 0; }
 .group table th:first-child, .group table td:first-child { padding-left: 16px; }

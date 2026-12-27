@@ -32,7 +32,9 @@ expired keys and the prompt's placeholder (task-440.1).
 **Removed 2026-12-27 (task-440.2):** the dashboard, settings, integrations, test
 mail, content, categories, graph and decision slots. `/` leads to the React
 client. The scheduler of the own install now closes expired approvals.
-**Still here:** campaigns, planning and sending, deliveries, audiences, recipients
+**Removed 2026-12-27 (task-440.3):** recipients. The person page says per mail which
+audience it came through, what was chosen and why, and what a click taught.
+**Still here:** campaigns, planning and sending, deliveries, audiences
 and approvals until their part of task-440.3 is built; users, brands and roles
 until task-440.4; sign-in last (task-440.5).
 

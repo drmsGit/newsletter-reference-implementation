@@ -15,20 +15,44 @@ const ANNA = {
   consent: [],
 }
 
+const event = (event_type: string, occurred_at: string, content_title: string | null, taught: [string, number][]) => ({
+  id: occurred_at, event_type, occurred_at, content_title,
+  contributions: taught.map(([category_name, base_weight]) => ({ category_name, base_weight })),
+})
+
 const ACTIVITY = {
-  recipient_id: 7, external_id: 'crm-anna',
+  recipient_id: 7, external_id: 'crm-anna', language: 'de', status: 'active',
+  addresses: [
+    { channel: 'email', value: 'anna@example.invalid', status: 'active', is_primary: true },
+    { channel: 'push', value: 'long-random-token', status: 'expired', is_primary: false },
+  ],
   preferences: [{ category_id: 3, category_name: 'Beach', score: 8.5 }],
   decisions: [{ id: 1, decision_slot_id: 4, content_record_id: 42, content_title: 'Lisbon in spring',
     content_version: 2, score: 9, reason: 'top_score', created_at: '2026-10-01T10:00:00Z' }],
   deliveries: [{ id: 5, send_instance_id: 11, send_instance_name: 'Spring edition', status: 'sent', channel: 'email',
     purpose: 'marketing', exclusion_reason: null, provider: 'mock', provider_message_id: 'm-1',
-    sent_at: '2026-10-01T10:05:00Z', created_at: '2026-10-01T10:00:00Z', events: [] }],
+    sent_at: '2026-10-01T10:05:00Z', created_at: '2026-10-01T10:00:00Z', audience_group_id: 21, audience_group_name: 'Germans',
+    choices: [
+      { content_record_id: 42, content_title: 'Lisbon in spring', why: 'The best match of their interests.' },
+      { content_record_id: 43, content_title: 'Porto', why: null },
+      { content_record_id: 44, content_title: 'Madrid', why: 'The best match of their interests.' },
+    ],
+    events: [
+      event('click', '2026-10-01T12:00:00Z', 'Lisbon in spring', [['Beach', 3]]),
+      event('click', '2026-10-01T11:30:00Z', 'Lisbon in spring', [['Beach', 3], ['City', 1]]),
+      event('open', '2026-10-01T11:00:00Z', null, [['Beach', 0]]),
+      event('delivered', '2026-10-01T10:06:00Z', null, []),
+    ] },
+  { id: 6, send_instance_id: 12, send_instance_name: 'Autumn edition', status: 'excluded', channel: 'email',
+    purpose: 'marketing', exclusion_reason: 'consent: withdrawn', provider: null, provider_message_id: null,
+    sent_at: null, created_at: '2026-09-20T10:00:00Z', audience_group_id: null, audience_group_name: null,
+    choices: [], events: [] }],
   consent_grid: [
     { channel: 'email', purpose: 'marketing', status: 'opted_in', consenting: true, source: 'crm', recorded_at: '2026-09-01T00:00:00Z' },
     { channel: 'push', purpose: 'marketing', status: null, consenting: false, source: null, recorded_at: null },
   ],
-  consent_history: [{ brand_id: 1, brand_name: 'Acme', channel: 'email', purpose: 'marketing', status: 'opted_in',
-    source: 'crm', created_at: '2026-09-01T00:00:00Z' }],
+  consent_history: [{ brand_id: 1, brand_name: 'Acme', channel: 'email', purpose: 'marketing', status: 'opted_out',
+    source: 'provider', reason: 'bounced', created_at: '2026-09-01T00:00:00Z' }],
 }
 
 const GROUPS = {
@@ -123,22 +147,52 @@ describe('one person: why did they get this (task-292)', () => {
     expect(await within(groups).findByText('Matched rule “Language de” · Not agreed to push')).toBeInTheDocument()
   })
 
-  it('lists what was sent, the decisions behind it and their interests, each linked', async () => {
+  it('says who they are: an email as it is, a device without its token', async () => {
     open('/recipients/7', server().handlers)
-    const deliveries = await section('Deliveries')
-    expect(within(deliveries).getByRole('link', { name: 'Spring edition' })).toHaveAttribute('href', '/deliveries/11')
-    expect(within(deliveries).getByText('sent')).toBeInTheDocument()
-    const decisions = await section('Decisions')
-    expect(within(decisions).getByRole('link', { name: 'Lisbon in spring' })).toHaveAttribute('href', '/content/42')
-    expect(within(decisions).getByText('top_score')).toBeInTheDocument()
+    expect(await screen.findByText('anna@example.invalid')).toBeInTheDocument()
+    expect(screen.getByText(/A device for push/)).toHaveTextContent('A device for push · expired, not used')
+    expect(screen.queryByText(/long-random-token/)).not.toBeInTheDocument()
+    expect(screen.getByText('de')).toBeInTheDocument()
+    expect(screen.getByText('active')).toBeInTheDocument()
+  })
+
+  it('explains a mail: the audience, what was chosen and why, what they did and what it raised', async () => {
+    open('/recipients/7', server().handlers)
+    const mail = await screen.findByRole('article', { name: 'Spring edition' })
+    expect(within(mail).getByRole('link', { name: 'Spring edition' })).toHaveAttribute('href', '/deliveries/11')
+    expect(within(mail).getByRole('link', { name: 'Germans' })).toHaveAttribute('href', '/audiences/21')
+    expect(within(mail).getByRole('link', { name: 'Lisbon in spring' })).toHaveAttribute('href', '/content/42')
+    const lines = [...mail.querySelectorAll('p')].map((p) => p.textContent ?? '')
+    expect(lines).toContain('Chosen for them: Lisbon in spring · MadridThe best match of their interests.')
+    expect(lines).toContain('Chosen for them: Porto')
+    const did = lines.slice(-3)
+    expect(did[0]).toMatch(/^Delivered · /)
+    expect(did[1]).toMatch(/^Opened · /)
+    expect(did[1]).not.toMatch(/raised/)
+    expect(did[2]).toMatch(/^Clicked “Lisbon in spring” 2 times · .* · raised their interest in Beach, City$/)
+  })
+
+  it('says why a mail was not sent, and warns that an open can be the program', async () => {
+    open('/recipients/7', server().handlers)
+    const mail = await screen.findByRole('article', { name: 'Autumn edition' })
+    expect(mail).toHaveTextContent(/Not sent · email · .*because: consent: withdrawn/)
+    expect(mail).not.toHaveTextContent(/Through the audience|Chosen for them/)
+    expect(screen.getByText(/can also be a mail program/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Decisions' })).not.toBeInTheDocument()
+  })
+
+  it('shows their interests, and why they opted out', async () => {
+    open('/recipients/7', server().handlers)
     expect(within(await section('Interests')).getByText('Beach')).toBeInTheDocument()
-    expect(within(await section('Consent history')).getByText('Acme')).toBeInTheDocument()
+    const history = await section('Consent history')
+    expect(within(history).getByText('Acme')).toBeInTheDocument()
+    expect(within(history).getByText('Address bounced')).toBeInTheDocument()
   })
 })
 
 describe("the recipient page's tables (task-392 item 17)", () => {
   const section = (name: string) => screen.findByRole('region', { name })
-  it.each(['Consent', 'Audience groups', 'Deliveries', 'Decisions', 'Interests', 'Consent history'])(
+  it.each(['Consent', 'Audience groups', 'Interests', 'Consent history'])(
     '%s is a named table with column headers, each row named by its first cell',
     async (title) => {
       open('/recipients/7', server().handlers)

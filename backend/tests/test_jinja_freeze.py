@@ -45,8 +45,6 @@ FROZEN = {
     ("GET", "/ui/deliveries/send-instances/{send_instance_id}"),
     ("GET", "/ui/login"),
     ("GET", "/ui/login/verify"),
-    ("GET", "/ui/recipients"),
-    ("GET", "/ui/recipients/{recipient_id}"),
     ("GET", "/ui/roles"),
     ("GET", "/ui/users"),
     ("POST", "/ui/approvals/process-expired"),

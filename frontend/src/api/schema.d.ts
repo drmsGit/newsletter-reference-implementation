@@ -7093,6 +7093,12 @@ export interface components {
             recipient_id: number;
             /** External Id */
             external_id: string;
+            /** Addresses */
+            addresses: components["schemas"]["RecipientAddress"][];
+            /** Language */
+            language?: string | null;
+            /** Status */
+            status: string;
             /** Preferences */
             preferences: components["schemas"]["RecipientPreference"][];
             /** Decisions */
@@ -7143,6 +7149,18 @@ export interface components {
             /** Reasons */
             reasons: components["schemas"]["MembershipReason"][];
         };
+        /**
+         * RecipientChoice
+         * @description One content the mail carried because it was picked for this person.
+         */
+        RecipientChoice: {
+            /** Content Record Id */
+            content_record_id: number;
+            /** Content Title */
+            content_title: string;
+            /** Why */
+            why?: string | null;
+        };
         /** RecipientConsentEvent */
         RecipientConsentEvent: {
             /** Brand Id */
@@ -7157,6 +7175,8 @@ export interface components {
             status: string;
             /** Source */
             source?: string | null;
+            /** Reason */
+            reason?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -7247,6 +7267,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Audience Group Id */
+            audience_group_id?: number | null;
+            /** Audience Group Name */
+            audience_group_name?: string | null;
+            /**
+             * Choices
+             * @default []
+             */
+            choices: components["schemas"]["RecipientChoice"][];
             /** Events */
             events: {
                 [key: string]: unknown;

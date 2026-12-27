@@ -240,6 +240,15 @@ class RecipientDecision(BaseModel):
     created_at: datetime
 
 
+class RecipientChoice(BaseModel):
+    """One content the mail carried because it was picked for this person."""
+
+    content_record_id: int
+    content_title: str
+    # Plain words from the strategy that picked it; None when they are not known.
+    why: str | None = None
+
+
 class RecipientDelivery(BaseModel):
     id: int
     send_instance_id: int
@@ -254,6 +263,10 @@ class RecipientDelivery(BaseModel):
     provider_message_id: str | None = None
     sent_at: datetime | None = None
     created_at: datetime
+    # The group it was sent through. Which rule matched then is not recorded.
+    audience_group_id: int | None = None
+    audience_group_name: str | None = None
+    choices: list[RecipientChoice] = []
     # Engagement on this delivery and what it taught (see /delivery/executions/{id}/trace).
     events: list[dict]
 
@@ -265,6 +278,8 @@ class RecipientConsentEvent(BaseModel):
     purpose: str
     status: str
     source: str | None = None
+    # On an opt-out, a code from the fixed list (ADR-163 addendum 2026-12-25).
+    reason: str | None = None
     created_at: datetime
 
 
@@ -274,6 +289,9 @@ class RecipientActivity(BaseModel):
 
     recipient_id: int
     external_id: str
+    addresses: list[RecipientAddress]
+    language: str | None = None
+    status: str
     preferences: list[RecipientPreference]
     decisions: list[RecipientDecision]
     deliveries: list[RecipientDelivery]

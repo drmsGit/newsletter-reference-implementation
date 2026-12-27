@@ -1287,13 +1287,12 @@ class TestSwitchingBrandFromADetailPage:
             ).delete()
             db.commit()
 
-    def test_switching_brand_on_a_recipient_leaves_you_where_you_are(
+    def test_switching_brand_on_a_page_without_a_brand_leaves_you_where_you_are(
         self, db, default_brand, temp_brand, user_on, monkeypatch
     ):
         """Without this the rule above could be "always go to a list", which
-        would be wrong: a recipient carries no brand (ADR-150 point 9), so the
-        row survives the switch. What changes is the consent shown against it,
-        and that is precisely what somebody switching brand there wants to see.
+        would be wrong: the people list belongs to no brand, so the page
+        survives the switch.
         """
         monkeypatch.setenv("SYSTEM_MAIL_PROVIDER", "mock")
         other = temp_brand()
@@ -1304,12 +1303,12 @@ class TestSwitchingBrandFromADetailPage:
                 "/ui/brand",
                 data={
                     "brand_id": str(other.id),
-                    "next": "/ui/recipients/12345",
+                    "next": "/ui/users",
                     "csrf_token": auth.csrf_token_for(token),
                 },
             )
-            assert response.headers["location"] == "/ui/recipients/12345", (
-                "a brand switch bounced the user off a recipient that is still "
+            assert response.headers["location"] == "/ui/users", (
+                "a brand switch bounced the user off a page that is still "
                 "perfectly valid in the new brand"
             )
         finally:
@@ -1318,22 +1317,3 @@ class TestSwitchingBrandFromADetailPage:
             ).delete()
             db.commit()
 
-    def test_a_recipient_that_does_not_exist_answers_instead_of_crashing(
-        self, db, default_brand, user_on, monkeypatch
-    ):
-        """Not a brand case at all — found by probing every detail-by-id route
-        with a nonexistent id while fixing the campaign one. A typo'd URL
-        reached `to_recipient` as None and raised."""
-        monkeypatch.setenv("SYSTEM_MAIL_PROVIDER", "mock")
-        user = user_on(default_brand)
-        client, token = self._client(db, user, default_brand)
-        try:
-            response = client.get("/ui/recipients/99999999")
-
-            assert response.status_code != 500, "a mistyped recipient id crashed"
-            assert response.headers["location"].startswith("/ui/recipients?error=")
-        finally:
-            db.query(SessionDB).filter(
-                SessionDB.token_hash == auth.hash_secret(token)
-            ).delete()
-            db.commit()

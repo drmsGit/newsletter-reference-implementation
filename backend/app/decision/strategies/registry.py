@@ -80,3 +80,12 @@ def get_strategy(name: str) -> DecisionStrategy:
 def list_strategies() -> list[StrategyMeta]:
     _ensure_fresh()
     return [s.meta for s in _REGISTRY.values()]
+
+
+def explain(reason: str | None) -> str | None:
+    """A stored reason in plain words, from the strategy that wrote it — its
+    name is what the reason starts with. None when nobody can read it: a
+    strategy since removed, or an older wording."""
+    _ensure_fresh()
+    strategy = _REGISTRY.get((reason or "").partition(":")[0])
+    return strategy.explain(reason) if strategy and reason else None

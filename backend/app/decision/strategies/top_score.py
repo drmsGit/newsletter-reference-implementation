@@ -1,3 +1,5 @@
+import re
+
 from sqlalchemy.orm import Session
 
 from app.campaigns.db_models import DecisionSlotDB
@@ -31,6 +33,11 @@ class TopScoreStrategy(DecisionStrategy):
             ],
             config_fields=[],
         )
+
+    def explain(self, reason: str) -> str | None:
+        rank = re.search(r", rank (\d+)$", reason)
+        first = f"Number {rank[1]} by content score" if rank and rank[1] != "1" else "The highest content score"
+        return f"{first}, whatever their interests."
 
     def rank(
         self,
