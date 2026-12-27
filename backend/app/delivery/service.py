@@ -1636,11 +1636,14 @@ def _hand_over_batch(db: Session, provider, prepared: list[_Prepared], snapshot,
     while prepared:
         speed = get_send_speed(db)
         size = min(len(prepared), pace.step(speed)) if speed else len(prepared)
-        now, prepared = prepared[:size], prepared[size:]
         # Before anybody is marked as being handed over, so that nobody becomes
         # uncertain by waiting.
-        if not pace.wait_for_turn(db, sum(len(p.addresses) for p in now), given_up):
+        ended = pace.wait_for_turn(db, sum(len(p.addresses) for p in prepared[:size]), speed, given_up)
+        if ended == pace.GIVEN_UP:
             raise Stopping if stopping is not None and stopping() else SendStopped
+        if ended == pace.OTHER_SPEED:
+            continue
+        now, prepared = prepared[:size], prepared[size:]
         _hand_over_now(db, provider, now, snapshot, fan_out, stopping)
         # After a call, never before the first: every turn mails somebody.
         if speed and time.monotonic() - began > pace.LONGEST_TURN:

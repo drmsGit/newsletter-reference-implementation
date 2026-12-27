@@ -29,18 +29,26 @@ def step(speed: int) -> int:
     return max(1, speed // 60 // STEPS_A_MINUTE)
 
 
-def wait_for_turn(db: Session, mails: int, given_up) -> bool:
-    """Wait until `mails` may be handed over. False once `given_up` says so.
-    Nothing is held open while it waits, so what the caller changed is saved."""
+#: What waiting for a turn ended with.
+TURN, GIVEN_UP, OTHER_SPEED = "turn", "given up", "other speed"
+
+
+def wait_for_turn(db: Session, mails: int, speed: int | None, given_up) -> str:
+    """Wait until `mails` may be handed over: TURN. Or GIVEN_UP once `given_up`
+    says so, or OTHER_SPEED when it is no longer `speed`, for which the caller
+    chose how many. Nothing is held open while it waits, so what the caller
+    changed is saved."""
     while True:
-        speed = get_send_speed(db)
+        if get_send_speed(db) != speed:
+            db.commit()
+            return OTHER_SPEED
         seconds = _seconds_left(db, mails, speed) if speed else 0
         db.commit()
         if seconds <= 0:
-            return True
+            return TURN
         time.sleep(min(seconds, 1))
         if given_up():
-            return False
+            return GIVEN_UP
 
 
 def _seconds_left(db: Session, mails: int, speed: int) -> float:
