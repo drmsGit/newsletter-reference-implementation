@@ -465,6 +465,117 @@ Prompted by measuring the finished engine. One defect was found and fixed.
 
 Nothing in the Decision text is edited.
 
+## Addendum 2026-12-27 — an address is looked at again right before the mail goes (task-460)
+
+Prompted by a review finding, reproduced by tests. The user approved the fix on 2026-12-27.
+
+**Before**
+
+- **An address that changed while a portion ran was used unchecked and unclaimed.** The check and the claim happen when the portion begins. Addresses were read again per group of 100, but not compared.
+- **One inbox could get two mails,** one of them meant for someone else. A browser that had changed hands or been turned off still got the earlier person's notification.
+
+**Now**
+
+- **Right before a call to the provider, the addresses of its people are read again.** Who is unchanged and active is handed over.
+- **Anyone else stays unmailed for the moment,** and the rest of the call goes. Once the portion's other people are done, it is given back and taken anew, as with the highest speed. The whole check, consent included, and the claim then run again with the current addresses.
+- **"Changed" means the address itself:** the email, or the push endpoint or token. Renewed keys of the same browser are not a change, and the current keys are used ([[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]]).
+- **A change counts at once,** no longer only from the next group of 100.
+
+**What the new check leads to**
+
+- **A corrected address** gets the mail.
+- **An address someone else holds in this send** is excluded as a duplicate.
+- **No address left** is excluded with the addressability reason.
+- **Where one person has several addresses,** the remaining ones are still used. A reason is recorded only when the person gets nothing at all. A single device dropped before the hand-over is not recorded, just as one turned off before the send is not.
+
+**What it costs**
+
+- **One small query per call.** Measured on a send of 10,000 people: no difference beyond the variation between runs.
+- **A person set aside is prepared twice,** so their slot picks are resolved twice.
+
+**Left open**
+
+- **A change while the provider is answering, or while a refused batch goes out one by one.** The addresses are read once, before the first call.
+- **A change while a call waits after "too fast".** Task-461 covers that wait.
+- **Someone already excluded as the second holder of an address stays excluded in this run,** even if the first holder moves away from it before being mailed.
+
+The code is `_addresses_now` and `_hand_over_now` in `backend/app/delivery/service.py`; the tests are in `backend/tests/test_send_address_changes.py`.
+
+Nothing in the Decision text is edited.
+
+## Addendum 2026-12-27 — a check counts for about a minute (task-461)
+
+Prompted by a review finding, reproduced by tests. The user decided the fix on 2026-12-27.
+
+**Before**
+
+- **Consent was checked when a portion was taken.** With a highest speed the portion was also given back after a minute, but only after a call. Without one, nothing limited how old a check could get.
+- **Three waits could outlast it:**
+  - A lowered speed. A call of 100 mails, charged at 60 an hour, is 100 minutes of waiting.
+  - "Too fast" from the provider, up to five minutes.
+  - Several workers sharing a very low speed, where one can wait several turns.
+
+**Now**
+
+- **Right before each call, a check older than a minute is made again,** with and without a highest speed. It covers the people of that call only: the gate, consent included, and their addresses.
+- **The same is asked after each "too fast" wait,** and before each mail that goes out one by one.
+- **Whoever may no longer be mailed is left out and stays open; the rest go.** The portion is taken anew afterwards, as in the task-460 addendum, and the full check records the reason.
+- **The turn is kept,** so the slowest send still moves on.
+- **A call with fewer people is another call** and gets a new key.
+- **The five minutes of "too fast" are not started again** by a new check.
+- **Where one person has several addresses** and may no longer be reached half way, the remaining addresses get nothing. What the earlier ones answered is recorded.
+
+**The exception**
+
+- **After a lost answer the repeat stays the identical call,** and nobody is taken out. The first call may have been accepted.
+
+**What this changes in earlier addenda**
+
+- **The highest speed:** the last call of the minute may still wait for its turn, but is then checked again.
+- **Task-460, a change while a call waits after "too fast":** closed, for a check older than a minute.
+- **Task-460, a refused batch sent one by one:** narrowed. A change is noticed once the check is a minute old.
+
+**Deliberately unchanged**
+
+- **A finished call is charged at the speed set now,** so the long wait after lowering a speed stays. That is what the company asked for.
+
+**Left open**
+
+- **A wait that ends while the check is under a minute old asks nothing.**
+
+The code is `_Check`, `_no_longer` and `_hand_over_now` in `backend/app/delivery/service.py`, and `still` in `backend/app/delivery/handover.py`; the tests are in `backend/tests/test_send_long_waits.py`.
+
+Nothing in the Decision text is edited.
+
+## Addendum 2026-12-27 — a refused batch is saved person by person (task-462)
+
+Prompted by a review finding, reproduced by tests. The user decided the fix on 2026-12-27.
+
+**Before**
+
+- **The whole batch stayed marked "sending" while its mails went out one by one,** and the outcomes were saved together at the end.
+- **A crash in between left everyone "uncertain".** Those certainly not mailed never got the mail, and those who were mailed had the wrong record.
+
+**Now**
+
+- **A refusal proves that nobody was accepted, so everyone goes back to open,** in the same save that marks the first single mail.
+- **Each person is marked right before their mail, and the outcome is saved right after it.** From that first save on, a crash leaves at most the one person being mailed "uncertain". Known outcomes stay, and the next worker mails the rest.
+- **Someone left out or stopped while their single mail waited** is open again before the next mail goes.
+
+**What this changes in the addendum on batches (task-127.3)**
+
+- **"Outcomes are saved per batch, not per person" and "at most one batch per worker" uncertain after a crash** now hold only for a batch that was not refused.
+
+**Unchanged**
+
+- **After a lost answer to the batch, everybody in it stays "uncertain".** An uncertain person is never tried again.
+
+**What it costs:** two small saves per single mail, only for a refused batch. Not measured.
+
+The code is `alone` in `_hand_over_now` (`backend/app/delivery/service.py`) and in `backend/app/delivery/handover.py`; the tests are in `backend/tests/test_send_refused_batch.py`.
+
+Nothing in the Decision text is edited.
+
 ## Related ADRs
 
 ### Depends On

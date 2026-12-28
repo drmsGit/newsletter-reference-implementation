@@ -250,7 +250,7 @@ def test_after_deleted_content_the_next_person_gets_their_second_choice(db, worl
 
 
 @pytest.mark.usefixtures("one_mail_per_call")
-def test_an_address_changed_during_a_send_counts_from_the_next_group(db, world, liking, monkeypatch):
+def test_an_address_changed_during_a_send_counts_at_once(db, world, liking, monkeypatch):
     monkeypatch.setattr(delivery, "SEND_GROUP", 2)
     before = {}
 
@@ -264,4 +264,4 @@ def test_an_address_changed_during_a_send_counts_from_the_next_group(db, world, 
     _during_delivery(monkeypatch, 1, move)
     people, *_ = liking("abab")
     old = [before[p.id] for p in people]
-    assert [a["email"] for a in world["delivered"]] == [old[0], old[1], f"new-{old[2]}", f"new-{old[3]}"]
+    assert [a["email"] for a in world["delivered"]] == [old[0], *(f"new-{address}" for address in old[1:])]

@@ -19,8 +19,9 @@ from app.settings.service import get_send_speed
 #: seconds, so that little more leaves after a person stops the send.
 STEPS_A_MINUTE = 10
 #: Seconds after which a worker hands a portion back, when there is a speed.
-#: Consent is checked when a portion is taken, and sends take turns by it, so
-#: neither may wait until 500 people went out slowly.
+#: Sends take turns by portion, so none may wait until 500 people went out
+#: slowly. Also how long a check of consent counts, with or without a speed:
+#: after a longer wait it is made again before the call (task-461).
 LONGEST_TURN = 60
 
 
