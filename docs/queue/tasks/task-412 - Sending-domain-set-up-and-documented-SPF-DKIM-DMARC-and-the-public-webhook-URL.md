@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-01T14:10:02Z'
-updated_date: '2026-12-24 10:12'
+updated_date: '2027-01-01 16:15'
 labels:
   - docs
   - backend
@@ -34,4 +34,6 @@ Roadmap 2027, tier A, opened 2026-12-01; listed without a task in docs/business/
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-24, decided with the user: criteria 1 and 2 (the own install sends from its own domain, and receives the provider's webhooks over a public URL) moved to the private repository for the user's own installation. This task keeps the adopter's step-by-step section, written from that experience.
+
+2027-01-01: the section must also cover the unsubscribe button. RFC 8058 wants the DKIM signature to cover both List-Unsubscribe headers, otherwise a mail program may not show the button. The platform sets the headers (ADR-191), the provider signs them. Check it once on a real mail at the first install: the h= list of the DKIM signature names list-unsubscribe and list-unsubscribe-post.
 <!-- SECTION:NOTES:END -->
