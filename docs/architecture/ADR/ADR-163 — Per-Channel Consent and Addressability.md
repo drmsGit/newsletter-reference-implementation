@@ -8,7 +8,7 @@ topic:
   - privacy
   - data-model
 created: 2026-09-01
-modified: 2026-12-27
+modified: 2027-01-01
 source:
   - "Omni-Channel design interview (interview-prep, closed 2026-09-01), Cluster 4 / Q16–Q20"
 depends_on:
@@ -342,6 +342,32 @@ New code that reads before it writes must do the same.
 **4. Existing events keep the time they have.** Nothing recorded proves another. Migration `migrate_0059_consent_written_time.sql` changes the default only.
 
 **What this does not change:** a CRM yes that is really written after an opt-out still wins, as before.
+
+Nothing in the Decision section changes.
+
+## Addendum 2027-01-01 — a CRM yes does not lift an opt-out the CRM has not confirmed yet (task-471)
+
+Decided by the user on 2027-01-01. **Nothing of this is built yet.**
+
+**The problem.** An opt-out made in the platform is not passed on to the CRM today, so the CRM still holds the old yes. A routine contact update (`create_recipient`) or consent sync (`sync_consent_from_crm`, both in `backend/app/recipients/service.py`) that carries it is written after the opt-out, and wins. After an unsubscribe, the person gets mail again without having asked for it. After a bounce or complaint they do not, because provider suppression still stops the send ([[ADR-195 — A Transactional Send Skips the Opt-In Check, Never Provider Suppression]] point 2), but the recorded consent says yes again. This was found by reading the code, not reproduced.
+
+**1. Until the CRM has confirmed the opt-out, a yes from the CRM does not lift it.** This holds for every opt-out the platform writes itself: the unsubscribe button in the mail program, the unsubscribe page (for push too, when the person chooses "everything from the company"), and a bounce or complaint. Turning push off in the browser is not one of them: it only expires the address. The rule applies per person, brand, channel and purpose.
+
+**2. After that, this record applies as before.** A CRM yes written later wins.
+
+**3. A new yes by the person always counts,** confirmed or not. What makes a push sign-up a new yes stays as [[ADR-205 — Web Push Is the First Push Provider, Taken In Server to Server and Expired Per Address]] says. Provider suppression is not consent, and a new yes does not lift it.
+
+**4. This narrows one sentence of the fourth addendum of 2026-12-27:** "a CRM yes that is really written after an opt-out still wins, as before". It now holds only once the CRM has confirmed the opt-out. The sentence is left as written.
+
+**5. The opt-out reaches the CRM the way [[ADR-202 — The CRM Sits Behind an Adapter Contract, Called Through an Outbox]] decides:** writing a consent (point 2, item b) through the outbox (point 5). [[ADR-191 — Unsubscribe Is a Per-Message Token, a Confirm Page and One-Click]] left this to task-135, which was done without it. Task-471 carries it.
+
+**Not chosen: the CRM's yes wins at any time.** An old yes the CRM merely repeats would then undo an opt-out it has not heard of.
+
+**6. Left open for task-471's final design.**
+
+- **What counts as confirmed:** the accepted outbox call, or the CRM sending the opt-out itself. This includes what applies in an installation with no CRM adapter.
+- **How a new yes given through the CRM is told apart from an old one,** for example one from its form. Neither CRM call has a field for the time of the yes today (`RecipientCreate` and `ConsentSyncRequest` in `backend/app/recipients/models.py`).
+- **Whether the ignored yes is still recorded,** and how the answer names it.
 
 Nothing in the Decision section changes.
 
